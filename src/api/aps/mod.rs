@@ -1,0 +1,17 @@
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+mod create;
+mod delete;
+mod get;
+mod list;
+mod types;
+mod update;
+
+pub fn router() -> OpenApiRouter {
+    OpenApiRouter::new()
+        .routes(routes!(list::list_access_points))
+        .routes(routes!(create::create_access_point))
+        .routes(routes!(get::get_access_point))
+        .routes(routes!(update::update_access_point))
+        .routes(routes!(delete::delete_access_point))
+}
