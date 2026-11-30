@@ -1,0 +1,38 @@
+name: Validate OpenAPI
+
+on:
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+# Cancel an in-progress validation when a newer run targets the same PR or branch.
+concurrency:
+  group: openapi-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  openapi:
+    name: Check generated OpenAPI specification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Wait for a quiet period
+        run: sleep 20
+
+      # For pull requests, fetch the current merge ref after the delay so
+      # validation uses the latest PR state rather than an older event SHA.
+      - name: Check out latest change
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Generate OpenAPI specification
+        run: cargo run --bin export_openapi
+
+      - name: Verify specification is up to date
+        run: git diff --exit-code -- docs/openapi.json
