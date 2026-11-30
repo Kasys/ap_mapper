@@ -262,9 +262,9 @@ async fn assign_bssid_normalizes_lowercase_mac() {
 
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
 
-    let stored = sqlx::query!("SELECT mac FROM bssids")
+    let stored: String = sqlx::query_scalar("SELECT mac FROM bssids")
         .fetch_one(&app.db)
         .await
         .unwrap();
-    assert_eq!(stored.mac, "AA:BB:CC:DD:EE:01");
+    assert_eq!(stored, "AA:BB:CC:DD:EE:01");
 }
