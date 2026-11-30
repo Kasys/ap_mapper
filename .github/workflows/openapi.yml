@@ -1,8 +1,14 @@
 name: Validate OpenAPI
 
 on:
-  push:
   pull_request:
+    branches:
+      - master
+
+# Cancel an in-progress validation when a newer commit is pushed to the same PR.
+concurrency:
+  group: openapi-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   openapi:
