@@ -11,10 +11,10 @@ pub async fn insert_bssid(
     bssid: &Bssid,
     ap_id: &str,
 ) -> Result<bool, sqlx::Error> {
-    let existing = sqlx::query!(
+    let existing = sqlx::query_scalar::<_, String>(
         "SELECT mac FROM bssids WHERE mac = ? COLLATE NOCASE",
-        bssid.mac
     )
+    .bind(&bssid.mac)
     .fetch_optional(&mut **tx)
     .await?;
 
@@ -22,17 +22,17 @@ pub async fn insert_bssid(
         return Ok(false);
     }
 
-    sqlx::query!(
+    sqlx::query(
         r#"
         INSERT INTO bssids (mac, ssid, band, frequency, access_point_id)
         VALUES (?, ?, ?, ?, ?)
         "#,
-        bssid.mac,
-        bssid.ssid,
-        bssid.band,
-        bssid.frequency,
-        ap_id
     )
+    .bind(&bssid.mac)
+    .bind(&bssid.ssid)
+    .bind(&bssid.band)
+    .bind(bssid.frequency)
+    .bind(ap_id)
     .execute(&mut **tx)
     .await?;
 
@@ -48,41 +48,41 @@ pub async fn assign_bssid(
     bssid: &Bssid,
     ap_id: &str,
 ) -> Result<(), sqlx::Error> {
-    let existing = sqlx::query!(
+    let existing = sqlx::query_scalar::<_, String>(
         "SELECT mac FROM bssids WHERE mac = ? COLLATE NOCASE",
-        bssid.mac
     )
+    .bind(&bssid.mac)
     .fetch_optional(&mut **tx)
     .await?;
 
     if let Some(existing) = existing {
-        sqlx::query!(
+        sqlx::query(
             r#"
             UPDATE bssids
             SET mac = ?, ssid = ?, band = ?, frequency = ?, access_point_id = ?
             WHERE mac = ?
             "#,
-            bssid.mac,
-            bssid.ssid,
-            bssid.band,
-            bssid.frequency,
-            ap_id,
-            existing.mac
         )
+        .bind(&bssid.mac)
+        .bind(&bssid.ssid)
+        .bind(&bssid.band)
+        .bind(bssid.frequency)
+        .bind(ap_id)
+        .bind(existing)
         .execute(&mut **tx)
         .await?;
     } else {
-        sqlx::query!(
+        sqlx::query(
             r#"
             INSERT INTO bssids (mac, ssid, band, frequency, access_point_id)
             VALUES (?, ?, ?, ?, ?)
             "#,
-            bssid.mac,
-            bssid.ssid,
-            bssid.band,
-            bssid.frequency,
-            ap_id
         )
+        .bind(&bssid.mac)
+        .bind(&bssid.ssid)
+        .bind(&bssid.band)
+        .bind(bssid.frequency)
+        .bind(ap_id)
         .execute(&mut **tx)
         .await?;
     }
