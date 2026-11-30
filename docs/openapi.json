@@ -89,6 +89,16 @@
               }
             }
           },
+          "409": {
+            "description": "The request contains more than one BSSID with the same MAC address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -268,7 +278,7 @@
             }
           },
           "409": {
-            "description": "A BSSID with the specified MAC address already exists",
+            "description": "The request contains more than one BSSID with the same MAC address",
             "content": {
               "application/json": {
                 "schema": {
