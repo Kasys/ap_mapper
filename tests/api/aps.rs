@@ -1547,10 +1547,11 @@ async fn update_access_point_rejects_case_insensitive_duplicate_bssids() {
 
     assert_eq!(response.status(), StatusCode::CONFLICT);
 
-    let stored = sqlx::query!("SELECT name FROM access_points WHERE id = ?", "ap-1")
+    let stored: String = sqlx::query_scalar("SELECT name FROM access_points WHERE id = ?")
+        .bind("ap-1")
         .fetch_one(&app.db)
         .await
         .unwrap();
-    assert_eq!(stored.name, "Test Access Point");
+    assert_eq!(stored, "Test Access Point");
     assert_eq!(count_bssids(&app).await, 0);
 }
