@@ -20,10 +20,10 @@ Keep the initial service API limited to these two persistence methods:
 
 | Method | Responsibility | Call sites |
 |---|---|---|
-| `insert_bssid(conn, bssid, ap_id)` | Insert a new BSSID assigned to an AP. It must not silently overwrite an existing record. | AP create; internally from `assign_bssid` when the MAC does not exist |
+| `insert_bssid(conn, bssid, ap_id)` | Insert a new BSSID assigned to an AP. Returns whether insertion happened; an existing MAC is detected case-insensitively and is not overwritten. | AP create |
 | `assign_bssid(conn, bssid, ap_id)` | Insert or update a BSSID and assign it to the target AP. It may move an existing BSSID from another AP, preserving the current assignment endpoint behavior. | AP update; BSSID assign |
 
-Both methods should accept an existing database connection (or transaction connection) and return `Result<_, sqlx::Error>`. They must not begin or commit transactions themselves. The caller owns transaction boundaries so AP changes and their BSSID changes remain atomic.
+`insert_bssid` returns `Result<bool, sqlx::Error>`; `false` means a case-insensitive MAC match already exists. `assign_bssid` returns `Result<(), sqlx::Error>`. Both accept an existing transaction and must not begin or commit transactions themselves. The caller owns transaction boundaries so AP changes and their BSSID changes remain atomic.
 
 ## MAC validation and normalization
 
@@ -50,7 +50,7 @@ Do not extract operations that currently have only one caller. In particular, AP
 - A BSSID MAC is the primary key and identifies one persistent wireless interface.
 - A BSSID can be assigned to at most one AP.
 - Explicit assignment may move an existing BSSID from another AP.
-- AP create must reject a BSSID that already exists.
+- AP create must reject a BSSID that already exists, including case-only variants.
 - AP update retains its current upsert/reassignment behavior.
 - Removing an assignment preserves the BSSID record by default.
 - Deleting an AP unlinks its BSSIDs by default; optional deletion removes the records.
