@@ -28,11 +28,11 @@ The five basic AP operations have integration tests in `tests/api/aps.rs`.
 
 | Operation | Status | Implementation |
 |---|---|---|
-| Assign | Not started | `src/api/aps/bssids/assign.rs` |
-| Get assignment | Not started | `src/api/aps/bssids/get.rs` |
-| Unassign | Not started | `src/api/aps/bssids/delete.rs` |
+| Assign | Done | `src/api/aps/bssids/assign.rs` |
+| Get assignment | Done | `src/api/aps/bssids/get.rs` |
+| Unassign | Done | `src/api/aps/bssids/delete.rs` |
 
-The route declarations and Utoipa descriptions exist, but the handlers currently contain `todo!()`. Implement the database behavior, validation, error handling, and integration tests.
+The three operations are implemented and covered by integration tests. Assignment validates MAC addresses, creates or updates an unassigned/already-associated BSSID, and rejects an assignment owned by another AP. Unassignment preserves the BSSID record.
 
 ### Floors
 
