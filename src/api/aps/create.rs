@@ -41,9 +41,10 @@ pub struct CreateAccessPointRequest {
     path = "",
     tag = "Access Points",
     summary = "Create an access point",
-    description = "Creates a new access point. The access point ID is \
-                   generated automatically. Optionally, BSSIDs can be \
-                   provided and associated with the access point during creation.",
+    description = "Creates a new access point. The access point ID is \\
+                   generated automatically. Optionally, BSSIDs can be \\
+                   provided and assigned during creation. Existing BSSIDs are moved \\
+                   to the new access point and their metadata is updated.",
     request_body(
         content = CreateAccessPointRequest,
         description = "Access point information"
@@ -56,7 +57,8 @@ pub struct CreateAccessPointRequest {
         ),
         error_codes::FloorNotFound,
         error_codes::InvalidBssidMac,
-            error_codes::InternalServerError
+        error_codes::BssidAlreadyExists,
+        error_codes::InternalServerError
     )
 )]
 pub async fn create_access_point(
@@ -133,28 +135,15 @@ pub async fn create_access_point(
 
     // Assign BSSIDs. Existing records are moved to the new access point.
     for bssid in &bssids {
-        let inserted = bssid_service::insert_bssid(&mut tx, bssid, &id)
+        bssid_service::assign_bssid(&mut tx, bssid, &id)
             .await
             .map_err(|error| {
-                if let sqlx::Error::Database(db_err) = &error
-                    && db_err.is_unique_violation()
-                {
-                    return ApiError::new(
-                        ErrorCode::BssidAlreadyExists,
-                        format!("A BSSID with MAC address '{}' already exists", bssid.mac),
-                    );
-                }
-
-                tracing::error!("Failed to insert BSSID '{}': {error}", bssid.mac);
-                ApiError::new(ErrorCode::InternalServerError, "Failed to create BSSID")
+                tracing::error!(
+                    "Failed to assign BSSID '{}' during AP creation: {error}",
+                    bssid.mac
+                );
+                ApiError::new(ErrorCode::InternalServerError, "Failed to assign BSSID")
             })?;
-
-        if !inserted {
-            return Err(ApiError::new(
-                ErrorCode::BssidAlreadyExists,
-                format!("A BSSID with MAC address '{}' already exists", bssid.mac),
-            ));
-        }
     }
 
     tx.commit().await.map_err(|e| {
