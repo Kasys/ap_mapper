@@ -85,7 +85,7 @@ After committing an updated specification, the workflow explicitly starts OpenAP
 
 ### Pull request validation
 
-The `Validate OpenAPI` workflow runs for pull requests targeting `master`. It regenerates the specification and fails if that changes `docs/openapi.json`. It can also be started manually through GitHub Actions.
+The `Validate OpenAPI` workflow runs for pull requests targeting `master`. It also waits for a 20-second quiet period, cancels older runs for the same pull request, and checks the latest pull-request merge ref. It regenerates the specification and fails if that changes `docs/openapi.json`. It can also be started manually through GitHub Actions.
 
 The expected feature-branch workflow is:
 
