@@ -59,9 +59,10 @@ pub async fn assign_bssid(
         sqlx::query!(
             r#"
             UPDATE bssids
-            SET ssid = ?, band = ?, frequency = ?, access_point_id = ?
+            SET mac = ?, ssid = ?, band = ?, frequency = ?, access_point_id = ?
             WHERE mac = ?
             "#,
+            bssid.mac,
             bssid.ssid,
             bssid.band,
             bssid.frequency,
