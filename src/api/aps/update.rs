@@ -62,6 +62,7 @@ pub struct UpdateAccessPointRequest {
         ),
         error_codes::AccessPointNotFound,
         error_codes::FloorNotFound,
+        error_codes::InvalidBssidMac,
         error_codes::BssidAlreadyExists,
         error_codes::InternalServerError
     )
