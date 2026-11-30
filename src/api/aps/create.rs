@@ -52,6 +52,7 @@ pub struct CreateAccessPointRequest {
             body = AccessPointResponse
         ),
         error_codes::FloorNotFound,
+        error_codes::InvalidBssidMac,
         error_codes::BssidAlreadyExists,
         error_codes::InternalServerError
     )
