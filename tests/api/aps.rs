@@ -1373,7 +1373,6 @@ async fn delete_access_point_without_bssids() {
     assert_eq!(count_bssids(&app).await, 0);
 }
 
-
 #[tokio::test]
 async fn create_access_point_normalizes_lowercase_bssid_mac() {
     let app = setup().await;
@@ -1447,16 +1446,14 @@ async fn create_access_point_rejects_case_insensitive_duplicate_bssids_in_reques
 async fn create_access_point_rejects_existing_bssid_with_different_mac_case() {
     let app = setup().await;
 
-    sqlx::query!(
-        "INSERT INTO bssids (mac, ssid, band, frequency) VALUES (?, ?, ?, ?)",
-        "aa:bb:cc:dd:ee:01",
-        "Existing Network",
-        "5GHz",
-        5180
-    )
-    .execute(&app.db)
-    .await
-    .unwrap();
+    sqlx::query("INSERT INTO bssids (mac, ssid, band, frequency) VALUES (?, ?, ?, ?)")
+        .bind("aa:bb:cc:dd:ee:01")
+        .bind("Existing Network")
+        .bind("5GHz")
+        .bind(5180_i64)
+        .execute(&app.db)
+        .await
+        .unwrap();
 
     let response = request(
         &app,
@@ -1493,11 +1490,11 @@ async fn update_access_point_normalizes_lowercase_bssid_mac() {
     let body: Value = response_json(response).await;
     assert_eq!(body["bssids"][0]["mac"], "AA:BB:CC:DD:EE:01");
 
-    let stored = sqlx::query!("SELECT mac FROM bssids")
+    let stored: String = sqlx::query_scalar("SELECT mac FROM bssids")
         .fetch_one(&app.db)
         .await
         .unwrap();
-    assert_eq!(stored.mac, "AA:BB:CC:DD:EE:01");
+    assert_eq!(stored, "AA:BB:CC:DD:EE:01");
 }
 
 #[tokio::test]
@@ -1557,7 +1554,6 @@ async fn update_access_point_rejects_case_insensitive_duplicate_bssids() {
     assert_eq!(count_bssids(&app).await, 0);
 }
 
-
 #[tokio::test]
 async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
     let app = setup().await;
@@ -1596,10 +1592,19 @@ async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
     .await
     .unwrap();
 
-    assert_eq!(stored.try_get::<String, _>("mac").unwrap(), "AA:BB:CC:DD:EE:01");
-    assert_eq!(stored.try_get::<String, _>("ssid").unwrap(), "Test Network");
     assert_eq!(
-        stored.try_get::<Option<String>, _>("access_point_id").unwrap().as_deref(),
+        stored.try_get::<String, _>("mac").unwrap(),
+        "AA:BB:CC:DD:EE:01"
+    );
+    assert_eq!(
+        stored.try_get::<String, _>("ssid").unwrap(),
+        "Test Network"
+    );
+    assert_eq!(
+        stored
+            .try_get::<Option<String>, _>("access_point_id")
+            .unwrap()
+            .as_deref(),
         Some("ap-2")
     );
     assert_eq!(count_bssids(&app).await, 1);
