@@ -8,3 +8,18 @@ pub struct Bssid {
     pub band: String,
     pub frequency: u32,
 }
+
+/// Validates a colon-separated six-octet MAC address and returns its uppercase form.
+pub fn normalize_mac(mac: &str) -> Option<String> {
+    let octets: Vec<&str> = mac.split(':').collect();
+
+    if octets.len() != 6
+        || octets.iter().any(|octet| {
+            octet.len() != 2 || !octet.bytes().all(|byte| byte.is_ascii_hexdigit())
+        })
+    {
+        return None;
+    }
+
+    Some(mac.to_ascii_uppercase())
+}

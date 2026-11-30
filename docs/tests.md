@@ -17,7 +17,7 @@ The tests use the real Axum router and a separate in-memory database for each te
 
 ## Current test coverage
 
-The current integration tests are in `tests/api/aps.rs`.
+The integration tests are organized by resource under `tests/api/`.
 
 ### Access points
 
@@ -31,11 +31,20 @@ The five basic AP endpoints have integration coverage:
 
 The tests also verify relevant database state for relationship changes and failed operations.
 
+### BSSID assignments
+
+The BSSID assignment endpoints have integration coverage in `tests/api/bssids.rs`:
+
+- Assigning a new BSSID and claiming an existing unassigned BSSID.
+- Updating an assignment already owned by the target AP.
+- Reassigning a BSSID from another AP, and rejecting a missing AP, invalid MAC addresses, and path/body MAC mismatches.
+- Retrieving an assigned BSSID and handling missing assignments.
+- Unassigning while preserving the BSSID record by default, optionally deleting the record, including missing and invalid assignments.
+
 ### Remaining API coverage
 
 The following areas do not yet have dedicated integration-test files in the current test suite:
 
-- BSSID assignment subresource endpoints under `/api/aps/{id}/bssids`.
 - Floor CRUD endpoints.
 - Floor-plan upload, retrieval, and deletion endpoints.
 
