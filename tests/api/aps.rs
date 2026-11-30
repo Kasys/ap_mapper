@@ -1555,3 +1555,52 @@ async fn update_access_point_rejects_case_insensitive_duplicate_bssids() {
     assert_eq!(stored, "Test Access Point");
     assert_eq!(count_bssids(&app).await, 0);
 }
+
+
+#[tokio::test]
+async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_test_access_point(&app, "ap-2", None, None).await;
+
+    sqlx::query(
+        "INSERT INTO bssids (mac, ssid, band, frequency, access_point_id) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind("AA:BB:CC:DD:EE:01")
+    .bind("Old Network")
+    .bind("2.4GHz")
+    .bind(2412_i64)
+    .bind("ap-1")
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let response = request(
+        &app,
+        Method::PATCH,
+        "/api/aps/ap-2",
+        Some(json!({
+            "bssids": [test_bssid("aa:bb:cc:dd:ee:01")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let stored = sqlx::query(
+        "SELECT mac, ssid, access_point_id FROM bssids WHERE mac = ?",
+    )
+    .bind("AA:BB:CC:DD:EE:01")
+    .fetch_one(&app.db)
+    .await
+    .unwrap();
+
+    use sqlx::Row;
+    assert_eq!(stored.try_get::<String, _>("mac").unwrap(), "AA:BB:CC:DD:EE:01");
+    assert_eq!(stored.try_get::<String, _>("ssid").unwrap(), "Test Network");
+    assert_eq!(
+        stored.try_get::<Option<String>, _>("access_point_id").unwrap().as_deref(),
+        Some("ap-2")
+    );
+    assert_eq!(count_bssids(&app).await, 1);
+}
