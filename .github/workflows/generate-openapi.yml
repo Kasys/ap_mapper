@@ -1,0 +1,70 @@
+name: Generate OpenAPI
+
+on:
+  push:
+    branches-ignore:
+      - master
+    paths:
+      - "src/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "build.rs"
+
+# Keep only the newest run for each feature branch.
+# A short delay lets rapid commits collapse into one generation run.
+concurrency:
+  group: generate-openapi-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  generate:
+    name: Generate and commit OpenAPI specification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Wait for a quiet period
+        run: sleep 20
+
+      # Check out the current branch tip after the delay, not the commit
+      # that originally triggered this run.
+      - name: Check out latest branch state
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Generate OpenAPI specification
+        run: cargo run --bin export_openapi
+
+      - name: Check whether the specification changed
+        id: changes
+        run: |
+          if git diff --quiet -- docs/openapi.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit updated specification
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/openapi.json
+          git commit -m "Update generated OpenAPI specification"
+          git push origin "HEAD:$GITHUB_REF"
+
+      # GITHUB_TOKEN pushes do not trigger push or pull_request workflows.
+      # Explicitly dispatch validation against the new branch head instead.
+      - name: Validate updated branch
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run openapi.yml --ref "$GITHUB_REF_NAME"
