@@ -15,10 +15,18 @@ jobs:
   openapi:
     name: Check generated OpenAPI specification
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      - name: Check out repository
+      - name: Wait for a quiet period
+        run: sleep 20
+
+      # For pull requests, fetch the current merge ref after the delay so
+      # validation uses the latest PR state rather than an older event SHA.
+      - name: Check out latest change
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
