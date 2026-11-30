@@ -33,7 +33,7 @@ Keep using `normalize_mac(mac)` from `types.rs` wherever a MAC address enters th
 - BSSID assign, get, and delete must continue normalizing the path MAC.
 - The assign handler must continue checking that the normalized path MAC matches the normalized body MAC.
 
-For collection inputs, normalize all entries before starting database mutations and reject duplicate MAC addresses after normalization. Return the existing `InvalidBssidMac` error for malformed addresses. Endpoint handlers remain responsible for these validation errors.
+For collection inputs, normalize all entries before starting database mutations and reject duplicate MAC addresses after normalization with `BssidAlreadyExists`. Return the existing `InvalidBssidMac` error for malformed addresses. Endpoint handlers remain responsible for these validation errors.
 
 ## Integration plan
 
@@ -70,4 +70,4 @@ Add or extend integration coverage for:
 - BSSID assignment retaining its current behavior after service extraction.
 - Failed validation or database operations leaving no partial AP/BSSID changes.
 
-No database migration or OpenAPI contract change is expected for this refactor. If implementation changes an observable error response or endpoint behavior, update the Utoipa declarations, generated `docs/openapi.json`, and integration tests accordingly.
+No database migration is required. The Utoipa declarations and generated `docs/openapi.json` must document the new `400 InvalidBssidMac` responses and the `409 BssidAlreadyExists` response for AP updates, alongside the integration tests.
