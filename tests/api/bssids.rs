@@ -245,3 +245,26 @@ async fn unassign_bssid_rejects_invalid_mac() {
     let response = request(&app, Method::DELETE, "/api/aps/ap-1/bssids/not-a-mac", None).await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }
+
+
+#[tokio::test]
+async fn assign_bssid_normalizes_lowercase_mac() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+
+    let response = request(
+        &app,
+        Method::PUT,
+        "/api/aps/ap-1/bssids/aa:bb:cc:dd:ee:01",
+        Some(test_bssid("aa:bb:cc:dd:ee:01")),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+
+    let stored = sqlx::query!("SELECT mac FROM bssids")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(stored.mac, "AA:BB:CC:DD:EE:01");
+}
