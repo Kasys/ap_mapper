@@ -69,6 +69,18 @@ Regenerate the OpenAPI specification locally with:
 cargo run --bin export_openapi
 ```
 
-GitHub Actions runs the same command and checks that it leaves `docs/openapi.json` unchanged.
+### Pull request validation
+
+The OpenAPI GitHub Actions workflow runs for pull requests targeting `master`. It regenerates the specification and fails if that changes `docs/openapi.json`.
+
+The expected feature-branch workflow is:
+
+1. Create a feature branch from the latest `master`.
+2. Implement and commit the API changes on that branch. Pushes to the feature branch do not trigger this workflow.
+3. Open a pull request targeting `master`. This triggers OpenAPI validation.
+4. If more commits are pushed to the pull request, GitHub runs validation again. An in-progress run for the same pull request is cancelled when a newer run starts.
+5. Review and merge only after the required validation check passes.
+
+Configure the OpenAPI check as a required status check in the `master` branch protection rules so that changes cannot be merged without successful validation.
 
 Do not use this document as a second API specification.
