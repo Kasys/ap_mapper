@@ -24,7 +24,6 @@ use crate::api::{
         (status = StatusCode::NO_CONTENT, description = "BSSID successfully assigned"),
         error_codes::InvalidBssidMac,
         error_codes::AccessPointNotFound,
-        error_codes::BssidAlreadyAssigned,
         error_codes::InternalServerError
     )
 )]
@@ -83,15 +82,6 @@ pub async fn assign_bssid(
     })?;
 
     if let Some(existing) = existing {
-        if let Some(assigned_ap_id) = existing.access_point_id.as_deref()
-            && assigned_ap_id != id.as_str()
-        {
-            return Err(ApiError::new(
-                ErrorCode::BssidAlreadyAssigned,
-                format!("BSSID '{path_mac}' is already assigned to another access point"),
-            ));
-        }
-
         sqlx::query!(
             r#"
             UPDATE bssids
