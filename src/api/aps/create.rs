@@ -31,8 +31,8 @@ pub struct CreateAccessPointRequest {
     /// Both coordinates must be provided together.
     pub position: Option<Position>,
 
-    /// BSSIDs to associate with the access point during creation.
-    /// Each MAC address must be unique.
+    /// BSSIDs to assign to the access point during creation.
+    /// Existing BSSIDs are moved to this access point and their metadata is updated.
     pub bssids: Option<Vec<Bssid>>,
 }
 
@@ -56,8 +56,7 @@ pub struct CreateAccessPointRequest {
         ),
         error_codes::FloorNotFound,
         error_codes::InvalidBssidMac,
-        error_codes::BssidAlreadyExists,
-        error_codes::InternalServerError
+            error_codes::InternalServerError
     )
 )]
 pub async fn create_access_point(
@@ -132,7 +131,7 @@ pub async fn create_access_point(
         )
     })?;
 
-    // Insert and associate BSSIDs.
+    // Assign BSSIDs. Existing records are moved to the new access point.
     for bssid in &bssids {
         let inserted = bssid_service::insert_bssid(&mut tx, bssid, &id)
             .await
