@@ -30,9 +30,9 @@ The five basic AP operations have integration tests in `tests/api/aps.rs`.
 |---|---|---|
 | Assign | Done | `src/api/aps/bssids/assign.rs` |
 | Get assignment | Done | `src/api/aps/bssids/get.rs` |
-| Unassign | Done | `src/api/aps/bssids/delete.rs` |
+| Delete or unassign | Done | `src/api/aps/bssids/delete.rs` |
 
-The three operations are implemented and covered by integration tests. Assignment validates MAC addresses, creates or updates an unassigned/already-associated BSSID, and moves an existing assignment from another AP when explicitly assigned to the new AP. Unassignment preserves the BSSID record.
+The three operations are implemented and covered by integration tests. Assignment validates MAC addresses, creates or updates an unassigned/already-associated BSSID, and moves an existing assignment from another AP when explicitly assigned to the new AP. Deleting an assignment unlinks the BSSID by default; the `delete_bssid=true` query parameter deletes the BSSID record instead.
 
 ### Floors
 
