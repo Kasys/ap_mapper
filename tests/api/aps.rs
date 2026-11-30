@@ -1392,11 +1392,11 @@ async fn create_access_point_normalizes_lowercase_bssid_mac() {
     let body: Value = response_json(response).await;
     assert_eq!(body["bssids"][0]["mac"], "AA:BB:CC:DD:EE:01");
 
-    let stored = sqlx::query!("SELECT mac FROM bssids")
+    let stored: String = sqlx::query_scalar("SELECT mac FROM bssids")
         .fetch_one(&app.db)
         .await
         .unwrap();
-    assert_eq!(stored.mac, "AA:BB:CC:DD:EE:01");
+    assert_eq!(stored, "AA:BB:CC:DD:EE:01");
 }
 
 #[tokio::test]
@@ -1517,11 +1517,12 @@ async fn update_access_point_rejects_invalid_bssid_before_mutating_ap() {
 
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 
-    let stored = sqlx::query!("SELECT name FROM access_points WHERE id = ?", "ap-1")
+    let stored: String = sqlx::query_scalar("SELECT name FROM access_points WHERE id = ?")
+        .bind("ap-1")
         .fetch_one(&app.db)
         .await
         .unwrap();
-    assert_eq!(stored.name, "Test Access Point");
+    assert_eq!(stored, "Test Access Point");
     assert_eq!(count_bssids(&app).await, 0);
 }
 
