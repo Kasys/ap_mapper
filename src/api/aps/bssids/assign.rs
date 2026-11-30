@@ -35,7 +35,10 @@ pub async fn assign_bssid(
     Json(mut payload): Json<Bssid>,
 ) -> ApiResult<StatusCode> {
     let path_mac = normalize_mac(&bssid).ok_or_else(|| {
-        ApiError::new(ErrorCode::InvalidBssidMac, format!("'{bssid}' is not a valid MAC address"))
+        ApiError::new(
+            ErrorCode::InvalidBssidMac,
+            format!("'{bssid}' is not a valid MAC address"),
+        )
     })?;
     let body_mac = normalize_mac(&payload.mac).ok_or_else(|| {
         ApiError::new(
