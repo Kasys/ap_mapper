@@ -7,7 +7,10 @@ use uuid::Uuid;
 
 use crate::api::{
     aps::types::AccessPointResponse,
-    bssids::{service as bssid_service, types::{Bssid, normalize_mac}},
+    bssids::{
+        service as bssid_service,
+        types::{Bssid, normalize_mac},
+    },
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
     types::Position,
@@ -78,7 +81,10 @@ pub async fn create_access_point(
         if !seen_macs.insert(bssid.mac.clone()) {
             return Err(ApiError::new(
                 ErrorCode::BssidAlreadyExists,
-                format!("BSSID '{}' occurs more than once in the request", bssid.mac),
+                format!(
+                    "BSSID '{}' occurs more than once in the request",
+                    bssid.mac
+                ),
             ));
         }
     }
