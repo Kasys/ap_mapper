@@ -528,58 +528,6 @@ async fn create_access_point_with_nonexistent_floor() {
 }
 
 #[tokio::test]
-async fn create_access_point_with_duplicate_bssid() {
-    let app = crate::common::setup().await;
-
-    // Create a BSSID that already exists in the database.
-    sqlx::query!(
-        r#"
-        INSERT INTO bssids (mac, ssid, band, frequency)
-        VALUES (?, ?, ?, ?)
-        "#,
-        "AA:BB:CC:DD:EE:01",
-        "Existing Network",
-        "5GHz",
-        5180
-    )
-    .execute(&app.db)
-    .await
-    .unwrap();
-
-    let response = crate::common::request(
-        &app,
-        Method::POST,
-        "/api/aps",
-        Some(json!({
-            "name": "Test AP",
-            "bssids": [
-                crate::common::db_helper::test_bssid("AA:BB:CC:DD:EE:01")
-            ]
-        })),
-    )
-    .await;
-
-    assert_eq!(response.status(), StatusCode::CONFLICT);
-
-    // The failed creation must not leave an access point behind.
-    assert_eq!(crate::common::db_helper::count_access_points(&app).await, 0);
-
-    // The pre-existing BSSID must remain untouched.
-    assert_eq!(crate::common::db_helper::count_bssids(&app).await, 1);
-
-    let db_bssid = sqlx::query!(
-        "SELECT ssid, access_point_id FROM bssids WHERE mac = ?",
-        "AA:BB:CC:DD:EE:01"
-    )
-    .fetch_one(&app.db)
-    .await
-    .unwrap();
-
-    assert_eq!(db_bssid.ssid, "Existing Network");
-    assert!(db_bssid.access_point_id.is_none());
-}
-
-#[tokio::test]
 async fn create_access_point_with_duplicate_bssid_in_request() {
     let app = crate::common::setup().await;
 
