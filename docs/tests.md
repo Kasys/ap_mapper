@@ -37,7 +37,7 @@ The BSSID assignment endpoints have integration coverage in `tests/api/bssids.rs
 
 - Assigning a new BSSID and claiming an existing unassigned BSSID.
 - Updating an assignment already owned by the target AP.
-- Rejecting assignment to another AP, a missing AP, invalid MAC addresses, and path/body MAC mismatches.
+- Reassigning a BSSID from another AP, and rejecting a missing AP, invalid MAC addresses, and path/body MAC mismatches.
 - Retrieving an assigned BSSID and handling missing assignments.
 - Unassigning while preserving the BSSID record, including missing and invalid assignments.
 
