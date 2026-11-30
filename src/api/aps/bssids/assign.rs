@@ -26,10 +26,6 @@ use crate::api::bssids::types::Bssid;
         (
             status = 404,
             description = "Access point not found"
-        ),
-        (
-            status = 409,
-            description = "BSSID already assigned to another access point"
         )
     )
 )]

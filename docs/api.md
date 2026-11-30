@@ -1,254 +1,66 @@
-The operations should distinguish between persistent configuration and temporary scan observations. Floors, APs, and their configured BSSIDs are persistent resources. Scan results are observations; discovering a BSSID should not automatically make it part of the configured network map.
+# API design
 
-For the API, use complete resource representations on individual-resource endpoints and compact representations on collection and relationship endpoints. This avoids returning unnecessarily large nested objects while keeping the API convenient.
-1. Floors
-GET /api/floors
-Return a list with summary details, not the full AP objects.
-{
-  "floors": [
-    {
-      "id": "floor-1",
-      "name": "Ground Floor",
-      "image": "ground-floor.png",
-      "ap_count": 5
-    }
-  ]
-}
+This document records API design principles and domain behavior. It does not define the current HTTP contract.
 
+**The authoritative API contract is [`openapi.json`](openapi.json).** It defines the current paths, methods, parameters, request and response schemas, status codes, and documented errors. Do not copy endpoint inventories or schema definitions into this document. If this document and the OpenAPI specification disagree about the API contract, follow the OpenAPI specification.
 
-ap_count is useful for the UI and inexpensive for the backend to calculate.
-POST /api/floors
-Create a floor and return the complete created resource, including its generated ID.
-{
-  "name": "Ground Floor",
-  "image": "ground-floor.png"
-}
+For implementation progress, see [`api_implementation.md`](api_implementation.md).
 
+## Domain model
 
-Response: 201 Created
-{
-  "id": "floor-1",
-  "name": "Ground Floor",
-  "image": "ground-floor.png",
-  "ap_count": 0
-}
+AP Mapper manages persistent network-map configuration and, separately, temporary observations from wireless scans.
 
+### Persistent resources
 
-Returning the full resource is preferable to returning only the ID. The frontend can immediately use the returned representation without another request.
-PATCH /api/floors/{id}
-Use PATCH for partial updates. Use PUT only if you intend to replace the entire resource.
+- **Floor:** A physical location on which access points can be positioned. A floor may have an associated floor-plan image.
+- **Access point (AP):** A physical wireless device. An AP may be assigned to a floor and may have a position on that floor.
+- **BSSID:** A wireless interface identified by its MAC address. A BSSID stores configured metadata such as its SSID, band, and frequency. It may be assigned to an AP.
+- **Floor plan:** Binary image data associated with a floor. It is a separate resource, not part of the ordinary floor JSON representation.
 
-For example:
-{
-  "name": "First Floor"
-}
+### Temporary observations
 
+A scan result describes a BSSID observed during a scan. It is not automatically a configured BSSID.
 
-Return the updated floor representation with 200 OK.
-DELETE /api/floors/{id}
-I recommend not deleting the APs when deleting a floor.
+Keep discovery separate from persistent configuration:
 
-An AP is a physical device. A floor is where it is currently located. Deleting a floor should therefore set the affected APs' floor_id to null, preserving the APs and their BSSIDs.
+1. A scan discovers wireless interfaces.
+2. The frontend presents the observations.
+3. The user decides which observations belong in the managed network map.
+4. Only an explicit user action creates or changes persistent BSSID configuration and assignments.
 
-Return 204 No Content.
+The current OpenAPI specification does not define scan endpoints. Do not assume that scanning is already part of the API.
 
-If you later want to prevent accidental mass changes, you can reject deletion when APs are assigned and require the client to move or unlink them first. For this application, automatic unlinking is simpler.
-GET /api/floors/{id}
-Return the floor and a list of compact AP representations.
-{
-  "id": "floor-1",
-  "name": "Ground Floor",
-  "image": "ground-floor.png",
-  "aps": [
-    {
-      "id": "ap-1",
-      "name": "Reception AP",
-      "position": {
-        "x": 0.45,
-        "y": 0.30
-      }
-    }
-  ]
-}
+## Resource and relationship principles
 
+- Treat an AP as a physical device and a floor as its location. Removing a floor should not remove its APs; their floor assignments should become empty. The database schema supports this with `ON DELETE SET NULL`.
+- Treat a BSSID as an independently stored wireless interface. Removing an AP should normally unlink its BSSIDs rather than delete them. The AP deletion operation exposes an explicit option for deleting associated BSSID records instead.
+- A BSSID must not be assigned to multiple APs at the same time.
+- Keep BSSID assignment operations explicit. They are relationship operations and have their own validation and failure cases.
+- Keep floor-plan binary data separate from floor metadata. Ordinary floor responses should expose metadata or a URL, not embed image bytes.
 
-The AP entries should include the fields needed to display them on the floorplan: ID, name, and position. Don't include their BSSIDs here.
-2. Access points
-GET /api/aps
-Return compact AP summaries. Include enough information for lists and selection controls.
-{
-  "aps": [
-    {
-      "id": "ap-1",
-      "name": "Reception AP",
-      "description": "Main reception area",
-      "floor_id": "floor-1",
-      "position": {
-        "x": 0.45,
-        "y": 0.30
-      },
-      "bssid_count": 3
-    }
-  ]
-}
+## Representation principles
 
+Use compact representations for collections and relationship summaries, and complete representations when retrieving an individual resource. The exact fields and nesting are defined by the schemas in `openapi.json`.
 
-Don't include the BSSID objects in this response. The bssid_count gives the UI useful information without nesting another resource collection.
-POST /api/aps
-Create an AP and return its complete representation with 201 Created.
-{
-  "name": "Reception AP",
-  "description": "Main reception area",
-  "floor_id": "floor-1",
-  "position": {
-    "x": 0.45,
-    "y": 0.30
-  },
-  "bssids": [
-    {
-      "mac": "AA:BB:CC:DD:EE:FF",
-      "ssid": "Office-WiFi",
-      "band": "5GHz",
-      "frequency": 5180
-    }
-  ]
-}
+Avoid adding nested data when the caller does not need it. In particular, a floor representation can include compact AP information needed to display the floor, while an AP representation can include its associated BSSIDs.
 
+## Partial updates
 
-I would allow bssids to be optional. This supports creating an AP before its radios have been identified.
+PATCH requests must distinguish three states for nullable fields:
 
-There is one important distinction: the BSSID MAC address identifies the wireless interface. SSID, band, and frequency are associated metadata, and some of these values can change. The backend should validate the MAC address and prevent the same BSSID from being assigned to multiple APs.
-PATCH /api/aps/{id}
-Use this to update AP properties such as:
-- Name
-- Description
-- Floor assignment
-- Position
-I would keep BSSID assignment out of the generic AP update operation once the API grows. It is a relationship with its own validation and behavior.
+1. The field is omitted: leave the stored value unchanged.
+2. The field is present with `null`: clear the stored value.
+3. The field contains a value: replace the stored value.
 
-For example:
-{
-  "name": "Reception Access Point",
-  "floor_id": "floor-2",
-  "position": {
-    "x": 0.5,
-    "y": 0.4
-  }
-}
+Use the established `serde_with::rust::double_option` approach where appropriate. The request schema and behavior must remain consistent with `openapi.json`.
 
+## Keeping the contract consistent
 
-Return the updated AP representation with 200 OK.
-BSSID relationship operations
-Use explicit endpoints for adding and removing BSSIDs:
-POST   /api/aps/{id}/bssids
-DELETE /api/aps/{id}/bssids/{mac}
+When changing API behavior:
 
+1. Update the handler implementation and its Utoipa documentation.
+2. Regenerate or update `openapi.json`.
+3. Update integration tests to cover the observable behavior.
+4. Update this document only when a domain principle or intended resource behavior changes.
 
-The POST request can contain the BSSID details:
-{
-  "mac": "AA:BB:CC:DD:EE:FF",
-  "ssid": "Office-WiFi",
-  "band": "5GHz",
-  "frequency": 5180
-}
-
-
-This makes the meaning clear: the operation assigns a BSSID to an AP. The backend can reject an assignment if that BSSID already belongs to another AP.
-
-You can still accept an optional bssids array during initial AP creation as a convenience. For subsequent changes, use the relationship endpoints.
-DELETE /api/aps/{id}
-Delete the AP, but do not delete the BSSID records automatically.
-
-Instead, unlink them by setting their ap_id to null. This preserves the BSSID information and allows it to be assigned to another AP later.
-
-Return 204 No Content.
-GET /api/aps/{id}
-Return the full AP representation, including its linked BSSIDs.
-{
-  "id": "ap-1",
-  "name": "Reception AP",
-  "description": "Main reception area",
-  "floor_id": "floor-1",
-  "position": {
-    "x": 0.45,
-    "y": 0.30
-  },
-  "bssids": [
-    {
-      "mac": "AA:BB:CC:DD:EE:FF",
-      "ssid": "Office-WiFi",
-      "band": "5GHz",
-      "frequency": 5180
-    }
-  ]
-}
-
-
-For BSSIDs, include their identity and configured metadata: MAC, SSID, band, and frequency. Don't include transient scan information such as signal strength here. Signal strength belongs to a scan result, not to the persistent BSSID configuration.
-3. What should happen to discovered BSSIDs?
-Do not automatically save every BSSID encountered during scanning.
-
-A scan tells you what is currently visible over the air. It does not tell you which devices belong in your managed AP map.
-
-For example, a scan might discover:
-- Your own APs.
-- Neighboring businesses' APs.
-- Personal hotspots.
-- Temporary or rogue access points.
-- Multiple BSSIDs belonging to the same physical AP.
-Automatically persisting all of them would mix discovery data with your managed configuration.
-
-I recommend three distinct concepts:
-Concept	Meaning	Persistence
-Scan result	A BSSID observed during a scan	Temporary
-Known BSSID	A BSSID registered in your application	Persistent
-AP assignment	The relationship between a known BSSID and an AP	Persistent
-
-A scan result might look like:
-{
-  "mac": "AA:BB:CC:DD:EE:FF",
-  "ssid": "Office-WiFi",
-  "band": "5GHz",
-  "frequency": 5180,
-  "signal_strength": -62
-}
-
-
-The user can then explicitly assign that discovered BSSID to an AP. That operation creates or updates the persistent BSSID record.
-
-This gives you a clean workflow:
-1. The frontend starts a scan.
-2. The backend returns discovered BSSIDs.
-3. The frontend displays discovered BSSIDs, including those not yet configured.
-4. The user selects a BSSID and assigns it to an AP.
-5. The backend persists the BSSID and its AP relationship.
-If you later want scan history, implement it separately. Don't make scan history part of the AP configuration.
-4. Proposed API overview
-Combining the decisions:
-# Floors
-GET     /api/floors
-POST    /api/floors
-GET     /api/floors/{id}
-PATCH   /api/floors/{id}
-DELETE  /api/floors/{id}
-
-# Access points
-File	    Endpoint
-list.rs	  GET     /api/aps
-create.rs	POST    /api/aps
-get.rs	  GET     /api/aps/{id}
-update.rs	PATCH   /api/aps/{id}
-delete.rs	DELETE  /api/aps/{id}
-
-# AP / BSSID relationships
-POST    /api/aps/{id}/bssids
-DELETE  /api/aps/{id}/bssids/{mac}
-
-# Scanning
-POST    /api/scans
-GET     /api/scans/{id}/results
-
-
-One final design rule: use 200 OK with the updated resource for successful PATCH operations, 201 Created with the created resource for POST, and 204 No Content for successful DELETE.
-
-This gives you a consistent API where resource endpoints manage persistent configuration, relationship endpoints manage assignments, and scan endpoints manage temporary observations.
+Do not use this document as a second API specification.

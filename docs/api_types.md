@@ -1,85 +1,102 @@
-axum handlers can use this AppState (found in crate::api::state):
-#[derive(Clone)]
-pub struct AppState {
-    pub db: SqlitePool,
-}
+# Backend and API code reference
 
-axum handlers should just return this type (found in crate::api::error):
-pub type ApiResult<T> = Result<T, ApiError>;
+This document is a navigation aid for the current source code. It explains where shared definitions live and when to use them; it is not a replacement for the implementation.
 
-#[derive(Debug)]
-pub struct ApiError {
-    pub code: ErrorCode,
-    pub detail: String,
-    pub errors: Option<Vec<FieldError>>,
-}
+When exact behavior or fields matter, inspect the referenced Rust source. For the externally visible API contract, use [`openapi.json`](openapi.json).
 
-impl ApiError {
-    pub fn new(code: ErrorCode, detail: impl Into<String>) -> Self {
-        Self {
-            code,
-            detail: detail.into(),
-            errors: None,
-        }
-    }
+## API structure
 
-    pub fn with_errors(mut self, errors: Vec<FieldError>) -> Self {
-        self.errors = Some(errors);
-        self
-    }
-}
+The API is organized under `src/api/`.
 
-#[derive(Debug, Clone, Serialize, ToSchema)]
-pub struct FieldError {
-    pub field: String,
-    pub message: String,
-}
+| Location | Responsibility |
+|---|---|
+| `src/api/mod.rs` | Defines `ApiDoc` and assembles the root API router under `/api` |
+| `src/api/state.rs` | Shared application state |
+| `src/api/error.rs` | Handler result, API errors, error codes, and serialized error response |
+| `src/api/types.rs` | Types shared by multiple API resources |
+| `src/api/aps/` | Access-point routes, handlers, service logic, and types |
+| `src/api/bssids/` | Shared BSSID type definitions |
+| `src/api/floors/` | Floor routes, handlers, and types |
+| `src/api/floors/plan/` | Floor-plan resource handlers |
 
-in the axum handler ApiError gets converted into a response via ApiErrorResponse:
-#[derive(Debug, Serialize, ToSchema)]
-pub struct ApiErrorResponse {
-    #[serde(rename = "type")]
-    pub error_type: String,
-    pub title: String,
-    pub status: u16,
-    pub detail: String,
-    pub code: String,
+Resource-specific modules generally keep their request and response types in a `types.rs` file and their endpoint handlers in files named after the operation.
 
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub errors: Option<Vec<FieldError>>,
-}
+## Shared handler infrastructure
 
-ErrorCodes are defined with this Macro:
-define_error_codes!(
-    pub enum ErrorCode {
-        InternalServerError => (
-            StatusCode::INTERNAL_SERVER_ERROR,
-            "Internal server error",
-            "Internal server error"),
-        FloorNotFound => (
-            StatusCode::NOT_FOUND,
-            "Floor Not Found",
-            "The specified floor does not exist"),
-        BssidAlreadyExists => (
-            StatusCode::CONFLICT,
-            "BSSID Already Exists",
-            "A BSSID with the specified MAC address already exists"),
-        AccessPointNotFound => (
-            StatusCode::NOT_FOUND,
-            "Access Point Not Found",
-            "The specified access point does not exist"),
-    }
-);
+### Application state — `src/api/state.rs`
 
-This makes each error type available under crate::api::error::error_codes for use a an utoipa response, which provides appropriate StatusCode, Description and Body=ApiErrorResponse
-Example:
-responses(
-        (
-            status = StatusCode::CREATED,
-            description = "Access point created successfully",
-            body = AccessPointResponse
-        ),
-        error_codes::FloorNotFound,
-        error_codes::BssidAlreadyExists,
-        error_codes::InternalServerError
-    )
+Use `AppState` for state shared by API handlers. It currently contains the SQLx `SqlitePool` and is constructed with `AppState::new`.
+
+### Handler result — `src/api/error.rs`
+
+Handlers that use the shared API error infrastructure should return:
+
+- `ApiResult<T>`: an alias for `Result<T, ApiError>`.
+- `ApiError`: carries an `ErrorCode`, a detail message, and optional field errors.
+
+Create errors with `ApiError::new`. Use `with_errors` when the response should include field-level details. `ApiError` implements Axum's `IntoResponse`, so handlers can return it directly.
+
+### Error definitions and OpenAPI responses — `src/api/error.rs`
+
+The `define_error_codes!` macro defines the `ErrorCode` variants and generates the `error_codes` module used by Utoipa endpoint declarations.
+
+When adding an API error:
+
+1. Prefer an existing `ErrorCode` if it describes the failure correctly.
+2. Otherwise add a variant through `define_error_codes!`.
+3. Use the generated `error_codes::Variant` in the endpoint's Utoipa `responses` declaration.
+4. Return the corresponding `ApiError` from the handler.
+
+The response body is represented by `ApiErrorResponse`; field-level details use `FieldError`. The conversion and HTTP response behavior are implemented in the same module. Do not create a separate error format for an individual endpoint.
+
+## Shared and resource-specific data types
+
+| Type | Definition | Use |
+|---|---|---|
+| `Position` | `src/api/types.rs` | Shared `x`/`y` coordinates |
+| `Bssid` | `src/api/bssids/types.rs` | Wireless-interface identity and configured metadata |
+| `AccessPointResponse` | `src/api/aps/types.rs` | Complete AP representation, including BSSIDs |
+| `AccessPointSummary` | `src/api/aps/types.rs` | Compact AP representation used by other resources |
+| `FloorResponse` | `src/api/floors/types.rs` | Floor representation, including compact associated AP data |
+
+Keep types shared across resources in `src/api/types.rs` or the appropriate shared resource module. Keep AP-only and floor-only types in their respective resource modules. Reuse an existing type when its semantics match instead of creating a duplicate.
+
+Request types are generally defined alongside their endpoint handlers when they are specific to one operation. Check the existing resource module before introducing another shared type.
+
+## Routing
+
+`src/api/mod.rs` creates the root `OpenApiRouter`, attaches the generated OpenAPI document, and nests resource routers under `/api`.
+
+Each resource module exposes a router assembled from its endpoint handlers using `utoipa_axum`. Keep route definitions close to the handlers they expose. Follow the existing router composition pattern rather than maintaining a separate hand-written route list.
+
+## Database access
+
+| Location | Responsibility |
+|---|---|
+| `src/db/mod.rs` | Creates the SQLite pool and runs migrations |
+| `migrations/` | Versioned database schema changes |
+| `migrations/20261124000000_initial.up.sql` | Initial schema definition |
+
+Handlers access the pool through `AppState`. Use SQLx for database operations and migrations for schema changes. The migration is the authority for the database structure; keep queries and Rust types consistent with it.
+
+## Integration tests
+
+The integration-test helpers live under `tests/common/`:
+
+- `setup` creates a fresh in-memory database, initializes `AppState`, and builds the actual API router.
+- `request` sends requests through the router with `tower::ServiceExt`.
+- `response_json` deserializes JSON response bodies.
+- `db_helper` contains reusable database fixtures and assertions.
+
+See [`tests.md`](tests.md) for the current test coverage and conventions.
+
+## Which reference should I use?
+
+| Question | Start here |
+|---|---|
+| What endpoints, fields, and status codes does the API expose? | `openapi.json` |
+| How should a new endpoint be implemented? | [`Implement-an-Axum-API-Endpoint.md`](Implement-an-Axum-API-Endpoint.md) |
+| Where are shared handler types and error handling defined? | This document, then the referenced source files |
+| What is the current implementation order or progress? | `api_implementation.md` |
+| How should API behavior be tested? | `tests.md` |
+| What are the domain-level API design principles? | `api.md` |

@@ -1,21 +1,75 @@
-1. Recommended implementation order
-1. Access Points
-   - POST /aps – Create DONE
-   - GET /aps – List DONE
-   - GET /aps/{id} – Get DONE
-   - PATCH /aps/{id} – Update DONE
-   - DELETE /aps/{id} – Delete
-2. BSSID assignments
-   - PUT /aps/{id}/bssids/{bssid} – Assign
-   - GET /aps/{id}/bssids/{bssid} – Get
-   - DELETE /aps/{id}/bssids/{bssid} – Unassign
-3. Floors
-   - POST /floors – Create
-   - GET /floors – List
-   - GET /floors/{id} – Get
-   - PATCH /floors/{id} – Update
-   - DELETE /floors/{id} – Delete
-4. Floor plans
-   - PUT /floors/{id}/plan – Upload
-   - GET /floors/{id}/plan – Retrieve
-   - DELETE /floors/{id}/plan – Delete
+# API implementation roadmap
+
+This document tracks implementation progress. It is not an API specification.
+
+The authoritative API contract is [`openapi.json`](openapi.json). Check it for current paths, methods, parameters, schemas, and documented responses. Check the Rust handlers to determine whether an operation is implemented; an operation appearing in OpenAPI does not by itself mean that its handler is complete.
+
+## Status legend
+
+- **Done** – Implemented in the source code.
+- **In progress** – Partially implemented; behavior or tests are incomplete.
+- **Not started** – Handler is still a placeholder or implementation has not begun.
+
+## Current progress
+
+### Access points
+
+| Operation | Status | Implementation |
+|---|---|---|
+| Create | Done | `src/api/aps/create.rs` |
+| List | Done | `src/api/aps/list.rs` |
+| Get | Done | `src/api/aps/get.rs` |
+| Update | Done | `src/api/aps/update.rs` |
+| Delete | Done | `src/api/aps/delete.rs` |
+
+The five basic AP operations have integration tests in `tests/api/aps.rs`.
+
+### BSSID assignments
+
+| Operation | Status | Implementation |
+|---|---|---|
+| Assign | Not started | `src/api/aps/bssids/assign.rs` |
+| Get assignment | Not started | `src/api/aps/bssids/get.rs` |
+| Unassign | Not started | `src/api/aps/bssids/delete.rs` |
+
+The route declarations and Utoipa descriptions exist, but the handlers currently contain `todo!()`. Implement the database behavior, validation, error handling, and integration tests.
+
+### Floors
+
+| Operation | Status | Implementation |
+|---|---|---|
+| Create | Not started | `src/api/floors/create.rs` |
+| List | Not started | `src/api/floors/list.rs` |
+| Get | Not started | `src/api/floors/get.rs` |
+| Update | Not started | `src/api/floors/update.rs` |
+| Delete | Not started | `src/api/floors/delete.rs` |
+
+The endpoint declarations and request/response types exist, but the handlers currently contain `todo!()`. Implement the database behavior and integration tests.
+
+### Floor plans
+
+| Operation | Status | Implementation |
+|---|---|---|
+| Upload | Not started | `src/api/floors/plan/upload.rs` |
+| Get | Not started | `src/api/floors/plan/get.rs` |
+| Delete | Not started | `src/api/floors/plan/delete.rs` |
+
+The endpoint declarations exist, but the handlers currently contain `todo!()`. Implement binary handling, persistence, content-type behavior, error handling, and integration tests.
+
+## Suggested implementation order
+
+The order below is a recommendation, not a dependency imposed by the API contract:
+
+1. Finish BSSID assignment operations.
+2. Implement floor CRUD operations.
+3. Implement floor-plan upload, retrieval, and deletion.
+4. Add or complete integration tests for each operation.
+5. Verify that the generated `openapi.json` matches the handler declarations and actual behavior.
+
+## Related documentation
+
+- [`openapi.json`](openapi.json) – Authoritative API contract.
+- [`api.md`](api.md) – Domain concepts and API design principles.
+- [`api_types.md`](api_types.md) – Source-code reference for shared API types and infrastructure.
+- [`tests.md`](tests.md) – Integration testing conventions.
+- [`agent.md`](agent.md) – Original project premise and architecture.
