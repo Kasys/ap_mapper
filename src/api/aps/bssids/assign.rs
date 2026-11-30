@@ -13,8 +13,7 @@ use crate::api::{
     summary = "Assign a BSSID",
     description = "Assigns a BSSID to an existing access point. The BSSID \
                    MAC address in the request body must match the BSSID \
-                   specified in the path. An existing BSSID assigned to \
-                   another access point cannot be reassigned.",
+                   specified in the path. If the BSSID already exists, its metadata and assignment are updated. This can move the BSSID from another access point.",
     params(
         ("id" = String, Path, description = "Access point ID"),
         ("bssid" = String, Path, description = "BSSID MAC address")
