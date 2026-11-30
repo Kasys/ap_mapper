@@ -69,18 +69,34 @@ Regenerate the OpenAPI specification locally with:
 cargo run --bin export_openapi
 ```
 
+### Automatic generation
+
+The `Generate OpenAPI` workflow runs on pushes to branches other than `master` when Rust source files, Cargo manifests, or `build.rs` change.
+
+To avoid redundant work during rapid development, it:
+
+1. Waits 20 seconds for a quiet period.
+2. Cancels an older run when a newer commit arrives on the same branch.
+3. Checks out the latest branch state after the delay.
+4. Regenerates `docs/openapi.json`.
+5. Commits the generated file only when its contents changed.
+
+After committing an updated specification, the workflow explicitly starts OpenAPI validation for the new branch head. This is necessary because commits made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow.
+
 ### Pull request validation
 
-The OpenAPI GitHub Actions workflow runs for pull requests targeting `master`. It regenerates the specification and fails if that changes `docs/openapi.json`.
+The `Validate OpenAPI` workflow runs for pull requests targeting `master`. It regenerates the specification and fails if that changes `docs/openapi.json`. It can also be started manually through GitHub Actions.
 
 The expected feature-branch workflow is:
 
 1. Create a feature branch from the latest `master`.
-2. Implement and commit the API changes on that branch. Pushes to the feature branch do not trigger this workflow.
-3. Open a pull request targeting `master`. This triggers OpenAPI validation.
-4. If more commits are pushed to the pull request, GitHub runs validation again. An in-progress run for the same pull request is cancelled when a newer run starts.
+2. Implement and commit API changes on that branch.
+3. The generation workflow updates `openapi.json` after a short quiet period, if needed.
+4. Open a pull request targeting `master`. OpenAPI validation runs for the pull request.
 5. Review and merge only after the required validation check passes.
 
-Configure the OpenAPI check as a required status check in the `master` branch protection rules so that changes cannot be merged without successful validation.
+The `Protect master` repository ruleset requires the `Check generated OpenAPI specification` status check before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote feature branch after a successful merge.
+
+The workflow-dispatch handoff for automatically generated commits becomes available once the validation workflow is present on the default branch.
 
 Do not use this document as a second API specification.
