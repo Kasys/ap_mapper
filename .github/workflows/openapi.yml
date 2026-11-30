@@ -4,10 +4,11 @@ on:
   pull_request:
     branches:
       - master
+  workflow_dispatch:
 
-# Cancel an in-progress validation when a newer commit is pushed to the same PR.
+# Cancel an in-progress validation when a newer run targets the same PR or branch.
 concurrency:
-  group: openapi-${{ github.event.pull_request.number }}
+  group: openapi-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
