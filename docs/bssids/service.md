@@ -16,7 +16,7 @@ The canonical MAC representation remains uppercase, colon-separated six-octet he
 
 ## Proposed reusable methods
 
-Keep the initial service API limited to these two persistence methods:
+Keep the service API limited to this reusable persistence method:
 
 | Method | Responsibility | Call sites |
 |---|---|---|
@@ -36,7 +36,7 @@ For collection inputs, normalize all entries before starting database mutations 
 
 ## Integration plan
 
-1. Add `bssids/service.rs` with `insert_bssid` and `assign_bssid`.
+1. Keep `bssids/service.rs` focused on the shared `assign_bssid` operation.
 2. Update AP create to validate and normalize its complete BSSID list, then call `assign_bssid` for each entry. Existing BSSIDs are moved to the newly created AP.
 3. Update AP update to validate and normalize its complete BSSID list, then use `assign_bssid` for the supplied entries while preserving its current replacement behavior.
 4. Update the BSSID assign handler to call `assign_bssid` after its existing path/body validation and AP existence check.
@@ -65,9 +65,9 @@ Add or extend integration coverage for:
 - Lowercase MAC input being stored and returned in canonical uppercase form.
 - Invalid MACs rejected by AP create and AP update.
 - Duplicate MACs within one AP request rejected after normalization.
-- AP create rejecting an already registered MAC, including a case-only variant.
+- AP create reassigning an already registered MAC from another AP, including a case-only variant.
 - AP update retaining its current upsert/reassignment behavior.
 - BSSID assignment retaining its current behavior after service extraction.
 - Failed validation or database operations leaving no partial AP/BSSID changes.
 
-No database migration is required. The Utoipa declarations and generated `docs/openapi.json` must document the new `400 InvalidBssidMac` responses and the `409 BssidAlreadyExists` response for AP updates, alongside the integration tests.
+No database migration is required. The Utoipa declarations and generated `docs/openapi.json` must document the `400 InvalidBssidMac` and `409 BssidAlreadyExists` responses alongside the integration tests. The conflict response now describes duplicate MACs within one request; an existing database record is reassigned instead.
