@@ -1,5 +1,6 @@
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
+use sqlx::Row;
 
 use crate::common::{
     db_helper::{
@@ -1595,7 +1596,6 @@ async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
     .await
     .unwrap();
 
-    use sqlx::Row;
     assert_eq!(stored.try_get::<String, _>("mac").unwrap(), "AA:BB:CC:DD:EE:01");
     assert_eq!(stored.try_get::<String, _>("ssid").unwrap(), "Test Network");
     assert_eq!(
