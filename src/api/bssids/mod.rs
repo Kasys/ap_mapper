@@ -1,1 +1,1 @@
-pub mod types;
+pub(super) mod types;

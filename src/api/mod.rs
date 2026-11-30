@@ -4,6 +4,8 @@
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
+use crate::api::{error::ApiErrorResponse, state::AppState};
+
 #[derive(OpenApi)]
 #[openapi(
     info(
@@ -20,14 +22,23 @@ use utoipa_axum::router::OpenApiRouter;
             name = "Floors",
             description = "Operations for managing floors and their associated access points."
         )
-    )
+    ),
+    components(schemas(ApiErrorResponse))
 )]
 pub struct ApiDoc;
 
 mod aps;
 mod bssids;
+pub mod error;
+mod floors;
+pub mod state;
 mod types;
 
-pub fn router() -> OpenApiRouter {
-    OpenApiRouter::with_openapi(ApiDoc::openapi()).nest("/api/aps", aps::router())
+pub fn router() -> OpenApiRouter<AppState> {
+    OpenApiRouter::with_openapi(ApiDoc::openapi()).nest(
+        "/api",
+        OpenApiRouter::new()
+            .merge(aps::router())
+            .merge(floors::router()),
+    )
 }

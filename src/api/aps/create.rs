@@ -1,15 +1,33 @@
-use axum::{Json, http::StatusCode};
+use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use uuid::Uuid;
 
-use crate::api::{aps::types::AccessPointResponse, bssids::types::Bssid, types::Position};
+use crate::api::{
+    aps::types::AccessPointResponse,
+    bssids::types::Bssid,
+    error::{ApiError, ApiResult, ErrorCode, error_codes},
+    state::AppState,
+    types::Position,
+};
 
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateAccessPointRequest {
+    /// Display name of the access point.
     pub name: String,
+
+    /// Optional description of the access point.
     pub description: Option<String>,
+
+    /// ID of an existing floor to assign the access point to.
     pub floor_id: Option<String>,
+
+    /// Position of the access point on the floor plan.
+    /// Both coordinates must be provided together.
     pub position: Option<Position>,
+
+    /// BSSIDs to associate with the access point during creation.
+    /// Each MAC address must be unique.
     pub bssids: Option<Vec<Bssid>>,
 }
 
@@ -27,14 +45,114 @@ pub struct CreateAccessPointRequest {
     ),
     responses(
         (
-            status = 201,
+            status = StatusCode::CREATED,
             description = "Access point created successfully",
             body = AccessPointResponse
-        )
+        ),
+        error_codes::FloorNotFound,
+        error_codes::BssidAlreadyExists,
+        error_codes::InternalServerError
     )
 )]
 pub async fn create_access_point(
+    State(state): State<AppState>,
     Json(payload): Json<CreateAccessPointRequest>,
-) -> Result<(StatusCode, Json<AccessPointResponse>), StatusCode> {
-    todo!()
+) -> ApiResult<(StatusCode, Json<AccessPointResponse>)> {
+    let id = Uuid::new_v4().to_string();
+
+    let bssids = payload.bssids.unwrap_or_default();
+
+    let mut tx = state.db.begin().await.map_err(|e| {
+        tracing::error!("Failed to start database transaction: {e}");
+
+        ApiError::new(
+            ErrorCode::InternalServerError,
+            "Failed to start database transaction",
+        )
+    })?;
+
+    // Insert access point
+    sqlx::query!(
+        r#"
+        INSERT INTO access_points
+            (id, name, description, floor_id, position_x, position_y)
+        VALUES (?, ?, ?, ?, ?, ?)
+        "#,
+        &id,
+        &payload.name,
+        &payload.description,
+        &payload.floor_id,
+        payload.position.as_ref().map(|p| p.x),
+        payload.position.as_ref().map(|p| p.y),
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(|e| {
+        if let sqlx::Error::Database(db_err) = &e
+            && db_err.is_foreign_key_violation()
+        {
+            return ApiError::new(
+                ErrorCode::FloorNotFound,
+                "The specified floor does not exist",
+            );
+        }
+
+        tracing::error!("Failed to create access point: {e}");
+
+        ApiError::new(
+            ErrorCode::InternalServerError,
+            "Failed to create access point",
+        )
+    })?;
+
+    // Insert and associate BSSIDs
+    for bssid in &bssids {
+        sqlx::query!(
+            r#"
+            INSERT INTO bssids
+                (mac, ssid, band, frequency, access_point_id)
+            VALUES (?, ?, ?, ?, ?)
+            "#,
+            &bssid.mac,
+            &bssid.ssid,
+            &bssid.band,
+            bssid.frequency,
+            &id,
+        )
+        .execute(&mut *tx)
+        .await
+        .map_err(|e| {
+            if let sqlx::Error::Database(db_err) = &e
+                && db_err.is_unique_violation()
+            {
+                return ApiError::new(
+                    ErrorCode::BssidAlreadyExists,
+                    format!("A BSSID with MAC address '{}' already exists", bssid.mac),
+                );
+            }
+
+            tracing::error!("Failed to insert BSSID: {e}");
+
+            ApiError::new(ErrorCode::InternalServerError, "Failed to create BSSID")
+        })?;
+    }
+
+    tx.commit().await.map_err(|e| {
+        tracing::error!("Failed to commit transaction: {e}");
+        ApiError::new(
+            ErrorCode::InternalServerError,
+            "Failed to commit transaction",
+        )
+    })?;
+
+    let response = AccessPointResponse {
+        id,
+        name: payload.name,
+        description: payload.description,
+        floor_id: payload.floor_id,
+        position: payload.position,
+        bssids,
+    };
+
+    Ok((StatusCode::CREATED, Json(response)))
 }
