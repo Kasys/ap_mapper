@@ -100,6 +100,22 @@ define_error_codes!(
             StatusCode::CONFLICT,
             "BSSID Already Exists",
             "A BSSID with the specified MAC address already exists"),
+        InvalidBssidMac => (
+            StatusCode::BAD_REQUEST,
+            "Invalid BSSID MAC Address",
+            "The specified BSSID is not a valid colon-separated MAC address"),
+        BssidMacMismatch => (
+            StatusCode::BAD_REQUEST,
+            "BSSID MAC Address Mismatch",
+            "The BSSID MAC address in the request body must match the path parameter"),
+        BssidAlreadyAssigned => (
+            StatusCode::CONFLICT,
+            "BSSID Already Assigned",
+            "The BSSID is already assigned to another access point"),
+        BssidAssignmentNotFound => (
+            StatusCode::NOT_FOUND,
+            "BSSID Assignment Not Found",
+            "The specified access point or BSSID assignment does not exist"),
         AccessPointNotFound => (
             StatusCode::NOT_FOUND,
             "Access Point Not Found",
