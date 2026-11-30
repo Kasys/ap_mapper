@@ -1563,7 +1563,7 @@ async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
     sqlx::query(
         "INSERT INTO bssids (mac, ssid, band, frequency, access_point_id) VALUES (?, ?, ?, ?, ?)",
     )
-    .bind("AA:BB:CC:DD:EE:01")
+    .bind("aa:bb:cc:dd:ee:01")
     .bind("Old Network")
     .bind("2.4GHz")
     .bind(2412_i64)
@@ -1577,7 +1577,7 @@ async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
         Method::PATCH,
         "/api/aps/ap-2",
         Some(json!({
-            "bssids": [test_bssid("aa:bb:cc:dd:ee:01")]
+            "bssids": [test_bssid("AA:BB:CC:DD:EE:01")]
         })),
     )
     .await;
