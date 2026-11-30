@@ -173,6 +173,63 @@ async fn unassign_bssid_preserves_bssid_record() {
     assert!(bssid.access_point_id.is_none());
 }
 
+
+#[tokio::test]
+async fn delete_bssid_removes_bssid_record_when_requested() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_bssid(&app, "AA:BB:CC:DD:EE:01", Some("ap-1")).await;
+
+    let response = request(
+        &app,
+        Method::DELETE,
+        "/api/aps/ap-1/bssids/AA:BB:CC:DD:EE:01?delete_bssid=true",
+        None,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(count_bssids(&app).await, 0);
+
+    let bssid = sqlx::query!(
+        "SELECT mac FROM bssids WHERE mac = ?",
+        "AA:BB:CC:DD:EE:01"
+    )
+    .fetch_optional(&app.db)
+    .await
+    .unwrap();
+
+    assert!(bssid.is_none());
+}
+
+#[tokio::test]
+async fn delete_bssid_preserves_record_when_delete_option_is_false() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_bssid(&app, "AA:BB:CC:DD:EE:01", Some("ap-1")).await;
+
+    let response = request(
+        &app,
+        Method::DELETE,
+        "/api/aps/ap-1/bssids/AA:BB:CC:DD:EE:01?delete_bssid=false",
+        None,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(count_bssids(&app).await, 1);
+
+    let bssid = sqlx::query!(
+        "SELECT access_point_id FROM bssids WHERE mac = ?",
+        "AA:BB:CC:DD:EE:01"
+    )
+    .fetch_one(&app.db)
+    .await
+    .unwrap();
+
+    assert!(bssid.access_point_id.is_none());
+}
+
 #[tokio::test]
 async fn unassign_bssid_returns_not_found_for_missing_assignment() {
     let app = setup().await;
