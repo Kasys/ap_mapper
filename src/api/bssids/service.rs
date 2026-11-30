@@ -1,0 +1,90 @@
+use sqlx::{Sqlite, Transaction};
+
+use super::types::Bssid;
+
+/// Inserts a BSSID assigned to an access point.
+///
+/// Returns `Ok(false)` when a BSSID with the same MAC address already exists,
+/// comparing MAC addresses case-insensitively.
+pub async fn insert_bssid(
+    tx: &mut Transaction<'_, Sqlite>,
+    bssid: &Bssid,
+    ap_id: &str,
+) -> Result<bool, sqlx::Error> {
+    let existing = sqlx::query!(
+        "SELECT mac FROM bssids WHERE mac = ? COLLATE NOCASE",
+        bssid.mac
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+
+    if existing.is_some() {
+        return Ok(false);
+    }
+
+    sqlx::query!(
+        r#"
+        INSERT INTO bssids (mac, ssid, band, frequency, access_point_id)
+        VALUES (?, ?, ?, ?, ?)
+        "#,
+        bssid.mac,
+        bssid.ssid,
+        bssid.band,
+        bssid.frequency,
+        ap_id
+    )
+    .execute(&mut **tx)
+    .await?;
+
+    Ok(true)
+}
+
+/// Inserts or updates a BSSID and assigns it to an access point.
+///
+/// An existing BSSID is located case-insensitively and updated in place,
+/// preserving compatibility with records created before MAC normalization.
+pub async fn assign_bssid(
+    tx: &mut Transaction<'_, Sqlite>,
+    bssid: &Bssid,
+    ap_id: &str,
+) -> Result<(), sqlx::Error> {
+    let existing = sqlx::query!(
+        "SELECT mac FROM bssids WHERE mac = ? COLLATE NOCASE",
+        bssid.mac
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+
+    if let Some(existing) = existing {
+        sqlx::query!(
+            r#"
+            UPDATE bssids
+            SET ssid = ?, band = ?, frequency = ?, access_point_id = ?
+            WHERE mac = ?
+            "#,
+            bssid.ssid,
+            bssid.band,
+            bssid.frequency,
+            ap_id,
+            existing.mac
+        )
+        .execute(&mut **tx)
+        .await?;
+    } else {
+        sqlx::query!(
+            r#"
+            INSERT INTO bssids (mac, ssid, band, frequency, access_point_id)
+            VALUES (?, ?, ?, ?, ?)
+            "#,
+            bssid.mac,
+            bssid.ssid,
+            bssid.band,
+            bssid.frequency,
+            ap_id
+        )
+        .execute(&mut **tx)
+        .await?;
+    }
+
+    Ok(())
+}
