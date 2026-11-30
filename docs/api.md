@@ -63,4 +63,12 @@ When changing API behavior:
 3. Update integration tests to cover the observable behavior.
 4. Update this document only when a domain principle or intended resource behavior changes.
 
+Regenerate the OpenAPI specification locally with:
+
+```sh
+cargo run --bin export_openapi
+```
+
+GitHub Actions runs the same command and checks that it leaves `docs/openapi.json` unchanged.
+
 Do not use this document as a second API specification.
