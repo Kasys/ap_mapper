@@ -79,7 +79,7 @@ async fn assign_bssid_updates_existing_assignment_on_same_ap() {
 }
 
 #[tokio::test]
-async fn assign_bssid_rejects_assignment_to_another_ap() {
+async fn assign_bssid_reassigns_from_another_ap() {
     let app = setup().await;
     insert_test_access_point(&app, "ap-1", None, None).await;
     insert_test_access_point(&app, "ap-2", None, None).await;
@@ -88,13 +88,13 @@ async fn assign_bssid_rejects_assignment_to_another_ap() {
     let response = request(&app, Method::PUT, "/api/aps/ap-2/bssids/AA:BB:CC:DD:EE:01",
         Some(test_bssid("AA:BB:CC:DD:EE:01"))).await;
 
-    assert_eq!(response.status(), StatusCode::CONFLICT);
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
     let bssid = sqlx::query!(
         "SELECT ssid, access_point_id FROM bssids WHERE mac = ?",
         "AA:BB:CC:DD:EE:01"
     ).fetch_one(&app.db).await.unwrap();
-    assert_eq!(bssid.ssid, "Stored Network");
-    assert_eq!(bssid.access_point_id.as_deref(), Some("ap-1"));
+    assert_eq!(bssid.ssid, "Test Network");
+    assert_eq!(bssid.access_point_id.as_deref(), Some("ap-2"));
 }
 
 #[tokio::test]
