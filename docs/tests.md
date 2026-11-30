@@ -17,7 +17,7 @@ The tests use the real Axum router and a separate in-memory database for each te
 
 ## Current test coverage
 
-The current integration tests are in `tests/api/aps.rs`.
+The integration tests are organized by resource under `tests/api/`.
 
 ### Access points
 
