@@ -84,18 +84,18 @@ Handlers access the pool through `AppState`. Use SQLx for database operations an
 The integration-test helpers live under `tests/common/`:
 
 - `setup` creates a fresh in-memory database, initializes `AppState`, and builds the actual API router.
-- `request` sends requests through the router with `tower::ServiceExt`, without starting a network listener.
+- `request` sends requests through the router with `tower::ServiceExt`.
 - `response_json` deserializes JSON response bodies.
 - `db_helper` contains reusable database fixtures and assertions.
 
-Follow [`tests.md`](tests.md) for the testing approach and expected coverage.
+See [`tests.md`](tests.md) for the current test coverage and conventions.
 
 ## Which reference should I use?
 
 | Question | Start here |
 |---|---|
 | What endpoints, fields, and status codes does the API expose? | `openapi.json` |
-| How should a new endpoint be structured? | `Implement-an-Axum-API-Endpoint.md`, if available in the working documentation |
+| How should a new endpoint be implemented? | [`Implement-an-Axum-API-Endpoint.md`](Implement-an-Axum-API-Endpoint.md) |
 | Where are shared handler types and error handling defined? | This document, then the referenced source files |
 | What is the current implementation order or progress? | `api_implementation.md` |
 | How should API behavior be tested? | `tests.md` |
