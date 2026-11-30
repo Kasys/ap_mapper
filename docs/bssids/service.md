@@ -2,84 +2,59 @@
 
 ## Goal
 
-Centralize BSSID persistence and MAC-address handling in `src/api/bssids/service.rs`.
+Centralize the BSSID persistence operations that are useful to more than one endpoint in `src/api/bssids/service.rs`.
 
-The service is shared by the BSSID assignment handlers and the AP handlers. It owns reusable BSSID operations, not HTTP behavior. Handlers remain responsible for translating service outcomes into `ApiError`, choosing status codes, and defining the API contract.
+The service is shared by AP and BSSID handlers. It owns reusable database operations, not HTTP behavior. Handlers remain responsible for request validation, translating SQLx errors into `ApiError`, choosing status codes, and defining the API contract.
 
-## Current duplication
-
-BSSID persistence is currently spread across:
-
-- `src/api/aps/create.rs`: inserts BSSIDs while creating an AP.
-- `src/api/aps/update.rs`: unlinks the current set, then inserts or updates the replacement set.
-- `src/api/aps/delete.rs`: deletes associated BSSIDs when requested; otherwise relies on the foreign-key `ON DELETE SET NULL` behavior.
-- `src/api/aps/bssids/assign.rs`: looks up, inserts, updates, and reassigns one BSSID.
-- `src/api/aps/bssids/get.rs`: retrieves one assigned BSSID.
-- `src/api/aps/bssids/delete.rs`: unassigns or deletes one assigned BSSID.
-- `src/api/aps/service.rs`: retrieves the BSSIDs associated with an AP as part of the AP response.
-
-MAC normalization is currently implemented in `src/api/bssids/types.rs`, but AP create and update do not call it. Consequently, those endpoints can persist non-normalized or invalid MAC strings and do not consistently detect equivalent addresses with different casing.
-
-## Proposed module boundary
+## Module placement
 
 Add `src/api/bssids/service.rs` and expose it to sibling API modules from `src/api/bssids/mod.rs`.
 
-Keep the service independent of Axum and `ApiError`. Its functions should accept an existing database connection (or transaction connection) and return `Result<_, sqlx::Error>`. This lets callers compose several operations in one transaction and preserve their own endpoint-specific error mapping.
+Keep the `Bssid` data type and MAC normalization helper in `src/api/bssids/types.rs`. In particular, `normalize_mac` is a pure BSSID-specific helper, not a service method. AP and BSSID handlers should reuse it from there rather than implementing their own validation or moving it into a generic utilities module.
 
-Keep `Bssid` as the shared data type in `types.rs`. Keep MAC validation/normalization as a pure helper there unless implementation reveals a strong reason to move it. The canonical representation should remain uppercase, colon-separated six-octet hexadecimal (the format already accepted by `normalize_mac`).
+The canonical MAC representation remains uppercase, colon-separated six-octet hexadecimal.
 
-## Proposed methods
+## Proposed reusable methods
 
-The following is the initial service API to implement. Exact signatures can be adjusted to fit SQLx's connection types, but the behavior should remain explicit.
+Keep the initial service API limited to these two persistence methods:
 
-| Method | Responsibility |
-|---|---|
-| `get_bssid(conn, mac)` | Retrieve a BSSID by canonical MAC; return `None` when absent. |
-| `get_assigned_bssid(conn, ap_id, mac)` | Retrieve a BSSID only when it is assigned to the specified AP. |
-| `list_bssids_for_ap(conn, ap_id)` | Return the AP's BSSIDs in deterministic MAC order. |
-| `insert_bssid(conn, bssid, ap_id)` | Insert a new BSSID; do not silently overwrite an existing record. |
-| `update_bssid(conn, bssid)` | Update metadata for an existing BSSID without changing its assignment. |
-| `assign_bssid(conn, bssid, ap_id)` | Insert or update the BSSID and assign it to the target AP. This explicitly supports moving a BSSID from another AP, matching the current assignment endpoint. |
-| `unassign_bssid(conn, ap_id, mac)` | Clear the assignment only when the BSSID belongs to the specified AP; return whether a row was changed. |
-| `delete_assigned_bssid(conn, ap_id, mac)` | Delete only when the BSSID belongs to the specified AP; return whether a row was changed. |
-| `unlink_all_from_ap(conn, ap_id)` | Clear all assignments for an AP. |
-| `delete_all_for_ap(conn, ap_id)` | Delete all BSSID records assigned to an AP. |
-| `replace_bssids_for_ap(conn, ap_id, bssids)` | Replace an AP's assignment set using the same validation and assignment semantics as the AP update endpoint. This should be a composition of the smaller methods, not a second implementation of their SQL. |
+| Method | Responsibility | Call sites |
+|---|---|---|
+| `insert_bssid(conn, bssid, ap_id)` | Insert a new BSSID assigned to an AP. It must not silently overwrite an existing record. | AP create; internally from `assign_bssid` when the MAC does not exist |
+| `assign_bssid(conn, bssid, ap_id)` | Insert or update a BSSID and assign it to the target AP. It may move an existing BSSID from another AP, preserving the current assignment endpoint behavior. | AP update; BSSID assign |
 
-The service should not begin or commit transactions itself. The caller owns transaction boundaries so AP creation/update/deletion and their BSSID changes remain atomic.
+Both methods should accept an existing database connection (or transaction connection) and return `Result<_, sqlx::Error>`. They must not begin or commit transactions themselves. The caller owns transaction boundaries so AP changes and their BSSID changes remain atomic.
 
-## MAC validation and canonicalization
+## MAC validation and normalization
 
-Before any BSSID is persisted or looked up from user input:
+Keep using `normalize_mac(mac)` from `types.rs` wherever a MAC address enters through user input:
 
-1. Validate that the MAC contains exactly six two-character hexadecimal octets separated by colons.
-2. Normalize it to uppercase.
-3. Use the normalized value consistently for duplicate detection, database writes, path/body comparison, and response values.
+- AP create and update must normalize every supplied BSSID before making database mutations.
+- BSSID assign, get, and delete must continue normalizing the path MAC.
+- The assign handler must continue checking that the normalized path MAC matches the normalized body MAC.
 
-Apply this to every BSSID entry in AP create and AP update, as well as the existing assignment, retrieval, and deletion endpoints.
+For collection inputs, normalize all entries before starting database mutations and reject duplicate MAC addresses after normalization. Return the existing `InvalidBssidMac` error for malformed addresses. Endpoint handlers remain responsible for these validation errors.
 
-For collection inputs, normalize every item before starting database mutations. Reject duplicate MAC addresses within the same request after normalization (for example, two entries that differ only by letter casing). Return the existing `InvalidBssidMac` error for malformed addresses. Use the existing duplicate-record behavior for conflicts; do not silently change the API's error contract as part of the refactor.
+## Integration plan
 
-## Endpoint integration plan
+1. Add `bssids/service.rs` with `insert_bssid` and `assign_bssid`.
+2. Update AP create to validate and normalize its complete BSSID list, then call `insert_bssid` for each entry.
+3. Update AP update to validate and normalize its complete BSSID list, then use `assign_bssid` for the supplied entries while preserving its current replacement behavior.
+4. Update the BSSID assign handler to call `assign_bssid` after its existing path/body validation and AP existence check.
+5. Keep all multi-step operations inside the endpoint's existing SQL transaction.
 
-1. Implement the reusable query and mutation methods in `bssids/service.rs`.
-2. Update `aps/service.rs` to call `bssids::service::list_bssids_for_ap` instead of querying the BSSID table directly.
-3. Update BSSID assignment handlers to use the service for lookup, assignment, unassignment, and deletion. Keep path validation and HTTP error mapping in the handlers.
-4. Update AP create to normalize and validate the complete BSSID list before inserting the AP, then use `insert_bssid` for each entry.
-5. Update AP update to normalize and validate the complete replacement list before changing any rows, then use `replace_bssids_for_ap`.
-6. Update AP delete to use `delete_all_for_ap` when `delete_bssids=true`. When false, retain the current foreign-key unlink behavior or call `unlink_all_from_ap` explicitly; choose one approach and test it.
-7. Keep all multi-step operations inside the endpoint's existing SQL transaction.
+Do not extract operations that currently have only one caller. In particular, AP response retrieval remains in `aps/service.rs`; individual BSSID retrieval and deletion remain in their handlers for now.
 
-## Behavior decisions to preserve
+## Behavior to preserve
 
 - A BSSID MAC is the primary key and identifies one persistent wireless interface.
 - A BSSID can be assigned to at most one AP.
 - Explicit assignment may move an existing BSSID from another AP.
+- AP create must reject a BSSID that already exists.
+- AP update retains its current upsert/reassignment behavior.
 - Removing an assignment preserves the BSSID record by default.
 - Deleting an AP unlinks its BSSIDs by default; optional deletion removes the records.
-- AP create must reject a BSSID that already exists.
-- AP update currently upserts supplied BSSIDs and can therefore claim/reassign existing records. Preserve this behavior unless the API contract is deliberately changed in a separate decision.
-- The database schema remains unchanged; the existing `bssids.mac` primary key and `access_point_id` foreign key already enforce identity and single-AP assignment.
+- The database schema remains unchanged.
 
 ## Tests
 
@@ -92,7 +67,7 @@ Add or extend integration coverage for:
 - Duplicate MACs within one AP request rejected after normalization.
 - AP create rejecting an already registered MAC, including a case-only variant.
 - AP update retaining its current upsert/reassignment behavior.
-- BSSID assignment, retrieval, unassignment, and deletion retaining their current behavior after service extraction.
+- BSSID assignment retaining its current behavior after service extraction.
 - Failed validation or database operations leaving no partial AP/BSSID changes.
 
 No database migration or OpenAPI contract change is expected for this refactor. If implementation changes an observable error response or endpoint behavior, update the Utoipa declarations, generated `docs/openapi.json`, and integration tests accordingly.
