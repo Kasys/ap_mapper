@@ -20,10 +20,9 @@ Keep the initial service API limited to these two persistence methods:
 
 | Method | Responsibility | Call sites |
 |---|---|---|
-| `insert_bssid(conn, bssid, ap_id)` | Insert a new BSSID assigned to an AP. Returns whether insertion happened; an existing MAC is detected case-insensitively and is not overwritten. | AP create |
-| `assign_bssid(conn, bssid, ap_id)` | Insert or update a BSSID and assign it to the target AP. It may move an existing BSSID from another AP, preserving the current assignment endpoint behavior. | AP update; BSSID assign |
+| `assign_bssid(conn, bssid, ap_id)` | Insert or update a BSSID and assign it to the target AP. It may move an existing BSSID from another AP, including during AP creation. | AP create; AP update; BSSID assign |
 
-`insert_bssid` returns `Result<bool, sqlx::Error>`; `false` means a case-insensitive MAC match already exists. `assign_bssid` returns `Result<(), sqlx::Error>`. Both accept an existing transaction and must not begin or commit transactions themselves. The caller owns transaction boundaries so AP changes and their BSSID changes remain atomic.
+`assign_bssid` returns `Result<(), sqlx::Error>`. It accepts an existing transaction and must not begin or commit transactions itself. The caller owns transaction boundaries so AP changes and their BSSID changes remain atomic.
 
 ## MAC validation and normalization
 
@@ -38,7 +37,7 @@ For collection inputs, normalize all entries before starting database mutations 
 ## Integration plan
 
 1. Add `bssids/service.rs` with `insert_bssid` and `assign_bssid`.
-2. Update AP create to validate and normalize its complete BSSID list, then call `insert_bssid` for each entry.
+2. Update AP create to validate and normalize its complete BSSID list, then call `assign_bssid` for each entry. Existing BSSIDs are moved to the newly created AP.
 3. Update AP update to validate and normalize its complete BSSID list, then use `assign_bssid` for the supplied entries while preserving its current replacement behavior.
 4. Update the BSSID assign handler to call `assign_bssid` after its existing path/body validation and AP existence check.
 5. Keep all multi-step operations inside the endpoint's existing SQL transaction.
@@ -50,8 +49,9 @@ Do not extract operations that currently have only one caller. In particular, AP
 - A BSSID MAC is the primary key and identifies one persistent wireless interface.
 - A BSSID can be assigned to at most one AP.
 - Explicit assignment may move an existing BSSID from another AP.
-- AP create must reject a BSSID that already exists, including case-only variants.
-- AP update retains its current upsert/reassignment behavior.
+- AP create, AP update, and the dedicated BSSID assign endpoint all use the same upsert/reassignment behavior.
+- Supplying an existing BSSID to any of these assignment operations moves it to the target AP and updates its metadata.
+- Duplicate MAC addresses within one request are rejected after normalization.
 - Removing an assignment preserves the BSSID record by default.
 - Deleting an AP unlinks its BSSIDs by default; optional deletion removes the records.
 - The database schema remains unchanged.
