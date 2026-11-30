@@ -23,7 +23,6 @@ use crate::api::{
     responses(
         (status = StatusCode::NO_CONTENT, description = "BSSID successfully assigned"),
         error_codes::InvalidBssidMac,
-        error_codes::BssidMacMismatch,
         error_codes::AccessPointNotFound,
         error_codes::BssidAlreadyAssigned,
         error_codes::InternalServerError
@@ -46,7 +45,7 @@ pub async fn assign_bssid(
 
     if path_mac != body_mac {
         return Err(ApiError::new(
-            ErrorCode::BssidMacMismatch,
+            ErrorCode::InvalidBssidMac,
             "The BSSID MAC address in the request body must match the path parameter",
         ));
     }
