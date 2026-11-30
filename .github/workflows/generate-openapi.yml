@@ -33,7 +33,7 @@ jobs:
       # Check out the current branch tip after the delay, not the commit
       # that originally triggered this run.
       - name: Check out latest branch state
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           ref: ${{ github.ref }}
 
