@@ -103,11 +103,7 @@ define_error_codes!(
         InvalidBssidMac => (
             StatusCode::BAD_REQUEST,
             "Invalid BSSID MAC Address",
-            "The specified BSSID is not a valid colon-separated MAC address"),
-        BssidMacMismatch => (
-            StatusCode::BAD_REQUEST,
-            "BSSID MAC Address Mismatch",
-            "The BSSID MAC address in the request body must match the path parameter"),
+            "The BSSID MAC address is invalid or does not match the path parameter"),
         BssidAlreadyAssigned => (
             StatusCode::CONFLICT,
             "BSSID Already Assigned",
