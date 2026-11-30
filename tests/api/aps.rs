@@ -1443,34 +1443,66 @@ async fn create_access_point_rejects_case_insensitive_duplicate_bssids_in_reques
 }
 
 #[tokio::test]
-async fn create_access_point_rejects_existing_bssid_with_different_mac_case() {
+async fn create_access_point_reassigns_existing_bssid_with_different_mac_case() {
     let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
 
-    sqlx::query("INSERT INTO bssids (mac, ssid, band, frequency) VALUES (?, ?, ?, ?)")
-        .bind("aa:bb:cc:dd:ee:01")
-        .bind("Existing Network")
-        .bind("5GHz")
-        .bind(5180_i64)
-        .execute(&app.db)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO bssids (mac, ssid, band, frequency, access_point_id) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind("aa:bb:cc:dd:ee:01")
+    .bind("Old Network")
+    .bind("2.4GHz")
+    .bind(2412_i64)
+    .bind("ap-1")
+    .execute(&app.db)
+    .await
+    .unwrap();
 
     let response = request(
         &app,
         Method::POST,
         "/api/aps",
         Some(json!({
-            "name": "Test AP",
+            "name": "New AP",
             "bssids": [test_bssid("AA:BB:CC:DD:EE:01")]
         })),
     )
     .await;
 
-    assert_eq!(response.status(), StatusCode::CONFLICT);
-    assert_eq!(count_access_points(&app).await, 0);
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let body: Value = response_json(response).await;
+    let new_ap_id = body["id"].as_str().unwrap();
+    assert_eq!(body["bssids"][0]["mac"], "AA:BB:CC:DD:EE:01");
+
+    let stored = sqlx::query(
+        "SELECT mac, ssid, access_point_id FROM bssids WHERE mac = ?",
+    )
+    .bind("AA:BB:CC:DD:EE:01")
+    .fetch_one(&app.db)
+    .await
+    .unwrap();
+
+    assert_eq!(
+        stored.try_get::<String, _>("mac").unwrap(),
+        "AA:BB:CC:DD:EE:01"
+    );
+    assert_eq!(
+        stored.try_get::<String, _>("ssid").unwrap(),
+        "Test Network"
+    );
+    assert_eq!(
+        stored
+            .try_get::<Option<String>, _>("access_point_id")
+            .unwrap()
+            .as_deref(),
+        Some(new_ap_id)
+    );
+    assert_eq!(count_access_points(&app).await, 2);
     assert_eq!(count_bssids(&app).await, 1);
 }
 
+#[tokio::test]
 #[tokio::test]
 async fn update_access_point_normalizes_lowercase_bssid_mac() {
     let app = setup().await;
