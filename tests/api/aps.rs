@@ -1503,7 +1503,6 @@ async fn create_access_point_reassigns_existing_bssid_with_different_mac_case() 
 }
 
 #[tokio::test]
-#[tokio::test]
 async fn update_access_point_normalizes_lowercase_bssid_mac() {
     let app = setup().await;
     insert_test_access_point(&app, "ap-1", None, None).await;
