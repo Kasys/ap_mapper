@@ -99,7 +99,7 @@ define_error_codes!(
         BssidAlreadyExists => (
             StatusCode::CONFLICT,
             "BSSID Already Exists",
-            "A BSSID with the specified MAC address already exists"),
+            "The request contains more than one BSSID with the same MAC address"),
         InvalidBssidMac => (
             StatusCode::BAD_REQUEST,
             "Invalid BSSID MAC Address",

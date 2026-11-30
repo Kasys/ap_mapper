@@ -24,9 +24,9 @@ The integration tests are organized by resource under `tests/api/`.
 The five basic AP endpoints have integration coverage:
 
 - `GET /api/aps` – empty, one and multiple APs; floor and position values; BSSID counts.
-- `POST /api/aps` – name-only and optional fields; floor, position and BSSID creation; missing floors; duplicate BSSIDs; missing required name; rollback of failed creation.
+- `POST /api/aps` – name-only and optional fields; floor, position and BSSID creation; lowercase MAC normalization; invalid and case-insensitive duplicate MAC rejection; reassignment of an existing BSSID from another AP; missing floors; missing required name; rollback of failed creation.
 - `GET /api/aps/{id}` – existing and nonexistent APs; BSSID lists; floor and position.
-- `PATCH /api/aps/{id}` – individual and combined updates; omitted and nullable fields; floor and position changes; BSSID replacement; invalid floor and nonexistent AP.
+- `PATCH /api/aps/{id}` – individual and combined updates; omitted and nullable fields; floor and position changes; BSSID replacement and reassignment; lowercase MAC normalization; invalid and case-insensitive duplicate MAC rejection; invalid floor and nonexistent AP.
 - `DELETE /api/aps/{id}` – existing and nonexistent APs; BSSID unlinking; optional BSSID deletion.
 
 The tests also verify relevant database state for relationship changes and failed operations.
@@ -35,7 +35,7 @@ The tests also verify relevant database state for relationship changes and faile
 
 The BSSID assignment endpoints have integration coverage in `tests/api/bssids.rs`:
 
-- Assigning a new BSSID and claiming an existing unassigned BSSID.
+- Assigning a new BSSID and claiming an existing unassigned BSSID, including lowercase MAC normalization.
 - Updating an assignment already owned by the target AP.
 - Reassigning a BSSID from another AP, and rejecting a missing AP, invalid MAC addresses, and path/body MAC mismatches.
 - Retrieving an assigned BSSID and handling missing assignments.

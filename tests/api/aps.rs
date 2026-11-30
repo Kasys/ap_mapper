@@ -1,5 +1,6 @@
 use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
+use sqlx::Row;
 
 use crate::common::{
     db_helper::{
@@ -524,58 +525,6 @@ async fn create_access_point_with_nonexistent_floor() {
 
     assert_eq!(crate::common::db_helper::count_access_points(&app).await, 0);
     assert_eq!(crate::common::db_helper::count_bssids(&app).await, 0);
-}
-
-#[tokio::test]
-async fn create_access_point_with_duplicate_bssid() {
-    let app = crate::common::setup().await;
-
-    // Create a BSSID that already exists in the database.
-    sqlx::query!(
-        r#"
-        INSERT INTO bssids (mac, ssid, band, frequency)
-        VALUES (?, ?, ?, ?)
-        "#,
-        "AA:BB:CC:DD:EE:01",
-        "Existing Network",
-        "5GHz",
-        5180
-    )
-    .execute(&app.db)
-    .await
-    .unwrap();
-
-    let response = crate::common::request(
-        &app,
-        Method::POST,
-        "/api/aps",
-        Some(json!({
-            "name": "Test AP",
-            "bssids": [
-                crate::common::db_helper::test_bssid("AA:BB:CC:DD:EE:01")
-            ]
-        })),
-    )
-    .await;
-
-    assert_eq!(response.status(), StatusCode::CONFLICT);
-
-    // The failed creation must not leave an access point behind.
-    assert_eq!(crate::common::db_helper::count_access_points(&app).await, 0);
-
-    // The pre-existing BSSID must remain untouched.
-    assert_eq!(crate::common::db_helper::count_bssids(&app).await, 1);
-
-    let db_bssid = sqlx::query!(
-        "SELECT ssid, access_point_id FROM bssids WHERE mac = ?",
-        "AA:BB:CC:DD:EE:01"
-    )
-    .fetch_one(&app.db)
-    .await
-    .unwrap();
-
-    assert_eq!(db_bssid.ssid, "Existing Network");
-    assert!(db_bssid.access_point_id.is_none());
 }
 
 #[tokio::test]
@@ -1370,4 +1319,272 @@ async fn delete_access_point_without_bssids() {
 
     assert_eq!(count_access_points(&app).await, 0);
     assert_eq!(count_bssids(&app).await, 0);
+}
+
+#[tokio::test]
+async fn create_access_point_normalizes_lowercase_bssid_mac() {
+    let app = setup().await;
+
+    let response = request(
+        &app,
+        Method::POST,
+        "/api/aps",
+        Some(json!({
+            "name": "Test AP",
+            "bssids": [test_bssid("aa:bb:cc:dd:ee:01")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let body: Value = response_json(response).await;
+    assert_eq!(body["bssids"][0]["mac"], "AA:BB:CC:DD:EE:01");
+
+    let stored: String = sqlx::query_scalar("SELECT mac FROM bssids")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(stored, "AA:BB:CC:DD:EE:01");
+}
+
+#[tokio::test]
+async fn create_access_point_rejects_invalid_bssid_mac_before_inserting_ap() {
+    let app = setup().await;
+
+    let response = request(
+        &app,
+        Method::POST,
+        "/api/aps",
+        Some(json!({
+            "name": "Test AP",
+            "bssids": [test_bssid("not-a-mac")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(count_access_points(&app).await, 0);
+    assert_eq!(count_bssids(&app).await, 0);
+}
+
+#[tokio::test]
+async fn create_access_point_rejects_case_insensitive_duplicate_bssids_in_request() {
+    let app = setup().await;
+
+    let response = request(
+        &app,
+        Method::POST,
+        "/api/aps",
+        Some(json!({
+            "name": "Test AP",
+            "bssids": [
+                test_bssid("aa:bb:cc:dd:ee:01"),
+                test_bssid("AA:BB:CC:DD:EE:01")
+            ]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+    assert_eq!(count_access_points(&app).await, 0);
+    assert_eq!(count_bssids(&app).await, 0);
+}
+
+#[tokio::test]
+async fn create_access_point_reassigns_existing_bssid_with_different_mac_case() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+
+    sqlx::query(
+        "INSERT INTO bssids (mac, ssid, band, frequency, access_point_id) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind("aa:bb:cc:dd:ee:01")
+    .bind("Old Network")
+    .bind("2.4GHz")
+    .bind(2412_i64)
+    .bind("ap-1")
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let response = request(
+        &app,
+        Method::POST,
+        "/api/aps",
+        Some(json!({
+            "name": "New AP",
+            "bssids": [test_bssid("AA:BB:CC:DD:EE:01")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let body: Value = response_json(response).await;
+    let new_ap_id = body["id"].as_str().unwrap();
+    assert_eq!(body["bssids"][0]["mac"], "AA:BB:CC:DD:EE:01");
+
+    let stored = sqlx::query(
+        "SELECT mac, ssid, access_point_id FROM bssids WHERE mac = ?",
+    )
+    .bind("AA:BB:CC:DD:EE:01")
+    .fetch_one(&app.db)
+    .await
+    .unwrap();
+
+    assert_eq!(
+        stored.try_get::<String, _>("mac").unwrap(),
+        "AA:BB:CC:DD:EE:01"
+    );
+    assert_eq!(
+        stored.try_get::<String, _>("ssid").unwrap(),
+        "Test Network"
+    );
+    assert_eq!(
+        stored
+            .try_get::<Option<String>, _>("access_point_id")
+            .unwrap()
+            .as_deref(),
+        Some(new_ap_id)
+    );
+    assert_eq!(count_access_points(&app).await, 2);
+    assert_eq!(count_bssids(&app).await, 1);
+}
+
+#[tokio::test]
+async fn update_access_point_normalizes_lowercase_bssid_mac() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+
+    let response = request(
+        &app,
+        Method::PATCH,
+        "/api/aps/ap-1",
+        Some(json!({
+            "bssids": [test_bssid("aa:bb:cc:dd:ee:01")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body: Value = response_json(response).await;
+    assert_eq!(body["bssids"][0]["mac"], "AA:BB:CC:DD:EE:01");
+
+    let stored: String = sqlx::query_scalar("SELECT mac FROM bssids")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(stored, "AA:BB:CC:DD:EE:01");
+}
+
+#[tokio::test]
+async fn update_access_point_rejects_invalid_bssid_before_mutating_ap() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+
+    let response = request(
+        &app,
+        Method::PATCH,
+        "/api/aps/ap-1",
+        Some(json!({
+            "name": "Changed name",
+            "bssids": [test_bssid("invalid")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+
+    let stored: String = sqlx::query_scalar("SELECT name FROM access_points WHERE id = ?")
+        .bind("ap-1")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(stored, "Test Access Point");
+    assert_eq!(count_bssids(&app).await, 0);
+}
+
+#[tokio::test]
+async fn update_access_point_rejects_case_insensitive_duplicate_bssids() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+
+    let response = request(
+        &app,
+        Method::PATCH,
+        "/api/aps/ap-1",
+        Some(json!({
+            "name": "Changed name",
+            "bssids": [
+                test_bssid("aa:bb:cc:dd:ee:01"),
+                test_bssid("AA:BB:CC:DD:EE:01")
+            ]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+
+    let stored: String = sqlx::query_scalar("SELECT name FROM access_points WHERE id = ?")
+        .bind("ap-1")
+        .fetch_one(&app.db)
+        .await
+        .unwrap();
+    assert_eq!(stored, "Test Access Point");
+    assert_eq!(count_bssids(&app).await, 0);
+}
+
+#[tokio::test]
+async fn update_access_point_reassigns_existing_bssid_from_another_ap() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_test_access_point(&app, "ap-2", None, None).await;
+
+    sqlx::query(
+        "INSERT INTO bssids (mac, ssid, band, frequency, access_point_id) VALUES (?, ?, ?, ?, ?)",
+    )
+    .bind("aa:bb:cc:dd:ee:01")
+    .bind("Old Network")
+    .bind("2.4GHz")
+    .bind(2412_i64)
+    .bind("ap-1")
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let response = request(
+        &app,
+        Method::PATCH,
+        "/api/aps/ap-2",
+        Some(json!({
+            "bssids": [test_bssid("AA:BB:CC:DD:EE:01")]
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let stored = sqlx::query(
+        "SELECT mac, ssid, access_point_id FROM bssids WHERE mac = ?",
+    )
+    .bind("AA:BB:CC:DD:EE:01")
+    .fetch_one(&app.db)
+    .await
+    .unwrap();
+
+    assert_eq!(
+        stored.try_get::<String, _>("mac").unwrap(),
+        "AA:BB:CC:DD:EE:01"
+    );
+    assert_eq!(
+        stored.try_get::<String, _>("ssid").unwrap(),
+        "Test Network"
+    );
+    assert_eq!(
+        stored
+            .try_get::<Option<String>, _>("access_point_id")
+            .unwrap()
+            .as_deref(),
+        Some("ap-2")
+    );
+    assert_eq!(count_bssids(&app).await, 1);
 }

@@ -1,7 +1,10 @@
 use axum::{Json, extract::{Path, State}, http::StatusCode};
 
 use crate::api::{
-    bssids::types::{Bssid, normalize_mac},
+    bssids::{
+        service as bssid_service,
+        types::{Bssid, normalize_mac},
+    },
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
 };
@@ -32,7 +35,10 @@ pub async fn assign_bssid(
     Json(mut payload): Json<Bssid>,
 ) -> ApiResult<StatusCode> {
     let path_mac = normalize_mac(&bssid).ok_or_else(|| {
-        ApiError::new(ErrorCode::InvalidBssidMac, format!("'{bssid}' is not a valid MAC address"))
+        ApiError::new(
+            ErrorCode::InvalidBssidMac,
+            format!("'{bssid}' is not a valid MAC address"),
+        )
     })?;
     let body_mac = normalize_mac(&payload.mac).ok_or_else(|| {
         ApiError::new(
@@ -69,55 +75,12 @@ pub async fn assign_bssid(
         ));
     }
 
-    let existing = sqlx::query!(
-        "SELECT mac, access_point_id FROM bssids WHERE mac = ? COLLATE NOCASE",
-        &path_mac
-    )
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!("Failed to check BSSID {path_mac}: {error}");
-        ApiError::new(ErrorCode::InternalServerError, "Failed to assign BSSID")
-    })?;
-
-    if let Some(existing) = existing {
-        sqlx::query!(
-            r#"
-            UPDATE bssids
-            SET ssid = ?, band = ?, frequency = ?, access_point_id = ?
-            WHERE mac = ?
-            "#,
-            payload.ssid,
-            payload.band,
-            payload.frequency,
-            id,
-            existing.mac
-        )
-        .execute(&mut *tx)
+    bssid_service::assign_bssid(&mut tx, &payload, &id)
         .await
         .map_err(|error| {
-            tracing::error!("Failed to update BSSID {path_mac}: {error}");
+            tracing::error!("Failed to assign BSSID {path_mac} to access point {id}: {error}");
             ApiError::new(ErrorCode::InternalServerError, "Failed to assign BSSID")
         })?;
-    } else {
-        sqlx::query!(
-            r#"
-            INSERT INTO bssids (mac, ssid, band, frequency, access_point_id)
-            VALUES (?, ?, ?, ?, ?)
-            "#,
-            payload.mac,
-            payload.ssid,
-            payload.band,
-            payload.frequency,
-            id
-        )
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| {
-            tracing::error!("Failed to insert BSSID {path_mac}: {error}");
-            ApiError::new(ErrorCode::InternalServerError, "Failed to assign BSSID")
-        })?;
-    }
 
     tx.commit().await.map_err(|error| {
         tracing::error!("Failed to commit BSSID assignment: {error}");

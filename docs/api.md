@@ -35,7 +35,8 @@ The current OpenAPI specification does not define scan endpoints. Do not assume 
 - Treat an AP as a physical device and a floor as its location. Removing a floor should not remove its APs; their floor assignments should become empty. The database schema supports this with `ON DELETE SET NULL`.
 - Treat a BSSID as an independently stored wireless interface. Removing an AP should normally unlink its BSSIDs rather than delete them. The AP deletion operation exposes an explicit option for deleting associated BSSID records instead.
 - A BSSID must not be assigned to multiple APs at the same time.
-- Keep BSSID assignment operations explicit. They are relationship operations and have their own validation and failure cases. Deleting an individual assignment unlinks the BSSID by default; the caller can explicitly request deletion of the BSSID record as well.
+- Supplying a BSSID as part of AP creation or replacement, or through the dedicated assignment endpoint, explicitly assigns it to the target AP. If the BSSID already exists, the operation moves it from its previous AP and updates its metadata.
+- Reject duplicate MAC addresses within a single request after normalization. Deleting an individual assignment unlinks the BSSID by default; the caller can explicitly request deletion of the BSSID record as well.
 - Keep floor-plan binary data separate from floor metadata. Ordinary floor responses should expose metadata or a URL, not embed image bytes.
 
 ## Representation principles

@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::{
     Json,
     extract::{Path, State},
@@ -9,7 +11,10 @@ use utoipa::ToSchema;
 
 use crate::api::{
     aps::{service, types::AccessPointResponse},
-    bssids::types::Bssid,
+    bssids::{
+        service as bssid_service,
+        types::{Bssid, normalize_mac},
+    },
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
     types::Position,
@@ -60,6 +65,8 @@ pub struct UpdateAccessPointRequest {
         ),
         error_codes::AccessPointNotFound,
         error_codes::FloorNotFound,
+        error_codes::InvalidBssidMac,
+        error_codes::BssidAlreadyExists,
         error_codes::InternalServerError
     )
 )]
@@ -68,6 +75,35 @@ pub async fn update_access_point(
     Path(id): Path<String>,
     Json(payload): Json<UpdateAccessPointRequest>,
 ) -> ApiResult<(StatusCode, Json<AccessPointResponse>)> {
+    let bssids = if let Some(mut bssids) = payload.bssids {
+        let mut seen_macs = HashSet::with_capacity(bssids.len());
+
+        // Validate and normalize the complete replacement list before
+        // changing the access point or its current BSSID assignments.
+        for bssid in &mut bssids {
+            bssid.mac = normalize_mac(&bssid.mac).ok_or_else(|| {
+                ApiError::new(
+                    ErrorCode::InvalidBssidMac,
+                    format!("'{}' is not a valid MAC address", bssid.mac),
+                )
+            })?;
+
+            if !seen_macs.insert(bssid.mac.clone()) {
+                return Err(ApiError::new(
+                    ErrorCode::BssidAlreadyExists,
+                    format!(
+                    "BSSID '{}' occurs more than once in the request",
+                    bssid.mac
+                ),
+                ));
+            }
+        }
+
+        Some(bssids)
+    } else {
+        None
+    };
+
     let mut tx = state.db.begin().await.map_err(|error| {
         tracing::error!("Failed to begin access point update transaction: {error}");
         ApiError::new(
@@ -134,7 +170,7 @@ pub async fn update_access_point(
     }
 
     // Replace BSSID assignments if the field was provided.
-    if let Some(bssids) = payload.bssids {
+    if let Some(bssids) = bssids {
         // Remove the current assignments.
         sqlx::query!(
             r#"
@@ -155,38 +191,16 @@ pub async fn update_access_point(
         })?;
 
         // Insert or update the supplied BSSIDs.
-        for bssid in bssids {
-            let result = sqlx::query!(
-                r#"
-                INSERT INTO bssids (
-                    mac,
-                    ssid,
-                    band,
-                    frequency,
-                    access_point_id
-                )
-                VALUES (?, ?, ?, ?, ?)
-                ON CONFLICT(mac) DO UPDATE SET
-                    ssid = excluded.ssid,
-                    band = excluded.band,
-                    frequency = excluded.frequency,
-                    access_point_id = excluded.access_point_id
-                "#,
-                bssid.mac,
-                bssid.ssid,
-                bssid.band,
-                bssid.frequency,
-                id
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(|error| {
-                tracing::error!(
-                    "Failed to update BSSID {} for access point {id}: {error}",
-                    bssid.mac
-                );
-                ApiError::new(ErrorCode::InternalServerError, "Failed to update BSSID")
-            })?;
+        for bssid in &bssids {
+            bssid_service::assign_bssid(&mut tx, bssid, &id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(
+                        "Failed to assign BSSID {} to access point {id}: {error}",
+                        bssid.mac
+                    );
+                    ApiError::new(ErrorCode::InternalServerError, "Failed to update BSSID")
+                })?;
         }
     }
 

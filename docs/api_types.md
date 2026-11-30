@@ -15,7 +15,7 @@ The API is organized under `src/api/`.
 | `src/api/error.rs` | Handler result, API errors, error codes, and serialized error response |
 | `src/api/types.rs` | Types shared by multiple API resources |
 | `src/api/aps/` | Access-point routes, handlers, service logic, and types |
-| `src/api/bssids/` | Shared BSSID type definitions |
+| `src/api/bssids/` | Shared BSSID types, MAC normalization, and persistence service |
 | `src/api/floors/` | Floor routes, handlers, and types |
 | `src/api/floors/plan/` | Floor-plan resource handlers |
 
