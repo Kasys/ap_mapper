@@ -1,7 +1,10 @@
 use axum::{Json, extract::{Path, State}, http::StatusCode};
 
 use crate::api::{
-    bssids::{service as bssid_service, types::{Bssid, normalize_mac}},
+    bssids::{
+        service as bssid_service,
+        types::{Bssid, normalize_mac},
+    },
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
 };
