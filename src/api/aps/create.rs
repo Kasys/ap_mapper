@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 use utoipa::ToSchema;
@@ -5,7 +7,7 @@ use uuid::Uuid;
 
 use crate::api::{
     aps::types::AccessPointResponse,
-    bssids::types::Bssid,
+    bssids::{service as bssid_service, types::{Bssid, normalize_mac}},
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
     types::Position,
@@ -60,7 +62,25 @@ pub async fn create_access_point(
 ) -> ApiResult<(StatusCode, Json<AccessPointResponse>)> {
     let id = Uuid::new_v4().to_string();
 
-    let bssids = payload.bssids.unwrap_or_default();
+    let mut bssids = payload.bssids.unwrap_or_default();
+    let mut seen_macs = HashSet::with_capacity(bssids.len());
+
+    // Validate and normalize the complete list before making database changes.
+    for bssid in &mut bssids {
+        bssid.mac = normalize_mac(&bssid.mac).ok_or_else(|| {
+            ApiError::new(
+                ErrorCode::InvalidBssidMac,
+                format!("'{}' is not a valid MAC address", bssid.mac),
+            )
+        })?;
+
+        if !seen_macs.insert(bssid.mac.clone()) {
+            return Err(ApiError::new(
+                ErrorCode::BssidAlreadyExists,
+                format!("BSSID '{}' occurs more than once in the request", bssid.mac),
+            ));
+        }
+    }
 
     let mut tx = state.db.begin().await.map_err(|e| {
         tracing::error!("Failed to start database transaction: {e}");
@@ -105,36 +125,30 @@ pub async fn create_access_point(
         )
     })?;
 
-    // Insert and associate BSSIDs
+    // Insert and associate BSSIDs.
     for bssid in &bssids {
-        sqlx::query!(
-            r#"
-            INSERT INTO bssids
-                (mac, ssid, band, frequency, access_point_id)
-            VALUES (?, ?, ?, ?, ?)
-            "#,
-            &bssid.mac,
-            &bssid.ssid,
-            &bssid.band,
-            bssid.frequency,
-            &id,
-        )
-        .execute(&mut *tx)
-        .await
-        .map_err(|e| {
-            if let sqlx::Error::Database(db_err) = &e
-                && db_err.is_unique_violation()
-            {
-                return ApiError::new(
-                    ErrorCode::BssidAlreadyExists,
-                    format!("A BSSID with MAC address '{}' already exists", bssid.mac),
-                );
-            }
+        let inserted = bssid_service::insert_bssid(&mut tx, bssid, &id)
+            .await
+            .map_err(|error| {
+                if let sqlx::Error::Database(db_err) = &error
+                    && db_err.is_unique_violation()
+                {
+                    return ApiError::new(
+                        ErrorCode::BssidAlreadyExists,
+                        format!("A BSSID with MAC address '{}' already exists", bssid.mac),
+                    );
+                }
 
-            tracing::error!("Failed to insert BSSID: {e}");
+                tracing::error!("Failed to insert BSSID '{}': {error}", bssid.mac);
+                ApiError::new(ErrorCode::InternalServerError, "Failed to create BSSID")
+            })?;
 
-            ApiError::new(ErrorCode::InternalServerError, "Failed to create BSSID")
-        })?;
+        if !inserted {
+            return Err(ApiError::new(
+                ErrorCode::BssidAlreadyExists,
+                format!("A BSSID with MAC address '{}' already exists", bssid.mac),
+            ));
+        }
     }
 
     tx.commit().await.map_err(|e| {
