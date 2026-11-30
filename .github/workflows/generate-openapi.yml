@@ -67,4 +67,4 @@ jobs:
         if: steps.changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run openapi.yml --ref "$GITHUB_REF_NAME"
+        run: gh workflow run validate-openapi.yml --ref "$GITHUB_REF_NAME"
