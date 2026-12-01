@@ -1,5 +1,7 @@
 # AP Mapper
 
+This is the central entry point for project-specific documentation. Start here, then consult the documents relevant to the task. The repository is the source of truth for AP Mapper's architecture, conventions, and collaboration workflow.
+
 ## Project premise
 
 AP Mapper is a WLAN Access Point Survey and Mapping Application. It combines wireless-network discovery with a visual mapping interface. Users can identify individual access points, assign names and descriptions, and position them on floor plans or other background images.
@@ -62,15 +64,41 @@ The schema defines the relationships and constraints. In particular:
 
 Older JSON examples for `aps.json`, `bssids.json`, and `floors.json` describe an early project sketch. They are not the current persistence model.
 
-## Project documentation
+## Documentation and sources of truth
 
-Use the following sources when working on the project:
+Consult the relevant source before making recommendations or changes:
 
-- `docs/openapi.json` – authoritative API contract.
-- `migrations/20261124000000_initial.up.sql` – authoritative current database schema.
-- `docs/api.md` – domain concepts and API design principles.
-- `docs/api_implementation.md` – implementation progress and suggested order.
-- `docs/Implement-an-Axum-API-Endpoint.md` – endpoint implementation conventions and collaboration workflow.
-- `docs/tests.md` – integration testing infrastructure, current coverage, and testing conventions.
+| Area | Source of truth / guidance |
+|---|---|
+| API contract: paths, methods, parameters, schemas, statuses, documented errors | `docs/openapi.json` |
+| Database schema | `migrations/20261124000000_initial.up.sql` |
+| API domain concepts and design principles | `docs/api.md` |
+| API implementation progress and suggested order | `docs/api_implementation.md` |
+| API handler and error conventions | `docs/api_types.md` |
+| Endpoint implementation guidance | `docs/Implement-an-Axum-API-Endpoint.md` |
+| Rust documentation conventions | `docs/documentation.md` |
+| Integration testing infrastructure, coverage, and conventions | `docs/tests.md` |
+| Collaboration, branch, commit, push, and pull-request workflow | `docs/development-workflow.md` |
 
-The current repository implementation takes precedence over outdated project sketches or assumptions.
+The current source code determines what is actually implemented. The OpenAPI specification is the authoritative HTTP contract, and the initial migration is the authoritative current database schema. If documentation conflicts with the implementation or its designated source of truth, identify the discrepancy rather than silently choosing a behavior.
+
+## General development principles
+
+- Inspect the existing implementation before making changes.
+- Follow the established project structure and coding conventions.
+- Prefer small, focused changes over unnecessary refactoring.
+- Avoid duplicating existing functionality.
+- Keep API behavior, database structure, OpenAPI documentation, and tests consistent.
+- Consider error handling and validation as part of every implementation.
+- Do not silently introduce behavior that changes existing API contracts.
+- Do not invent missing requirements. Ask when an important design decision is unclear.
+
+When implementing a feature, consider its effects on:
+
+1. Database structure and relationships.
+2. API endpoints and request/response types.
+3. Error handling.
+4. Integration tests.
+5. OpenAPI documentation.
+
+Follow `docs/development-workflow.md` for all repository collaboration and Git operations.

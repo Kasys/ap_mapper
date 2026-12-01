@@ -1,0 +1,80 @@
+# Development workflow
+
+This document defines the collaboration workflow for changes to AP Mapper. It applies to implementation, documentation, configuration, and workflow changes.
+
+## 1. Inspect before changing
+
+- Inspect the current repository state and the relevant source files before proposing or implementing changes.
+- Read `docs/agent.md` first when the task depends on project architecture or conventions.
+- Consult the task-specific sources of truth linked from `docs/agent.md`.
+- Treat the current implementation as authoritative for what exists. Treat each document according to the responsibility assigned to it.
+- Do not infer missing requirements. Ask before making consequential decisions that are not covered by the project documentation.
+
+## 2. Create or continue a task branch
+
+For a new task:
+
+1. Fetch the latest `master`.
+2. Create a dedicated branch from that commit.
+3. Use a descriptive branch name, such as `feature/add-floor-plan-endpoints`, `fix/bssid-assignment-validation`, or `docs/update-development-guidance`.
+
+For follow-up changes to an existing task, continue on its existing branch unless instructed otherwise.
+
+Never implement or commit task changes directly on `master`.
+
+## 3. Implement and document
+
+- Keep changes focused and follow existing project conventions.
+- Add or update tests where appropriate.
+- Keep source code, database schema, API contract, tests, and documentation consistent.
+- Update every document whose information is affected. Remove obsolete or contradictory guidance.
+- Do not make consequential architectural decisions silently.
+
+## 4. Verify
+
+Run relevant checks whenever the available environment permits. For Rust changes, consider:
+
+- `cargo fmt --check`
+- `cargo check`
+- `cargo test --locked`
+
+Also run relevant feature-specific checks. Report exactly which checks were run, which passed or failed, and which could not be run. Never claim a check passed unless it was executed successfully.
+
+## 5. Commit and push
+
+- Commit changes to the task branch with a descriptive commit message.
+- Push the task branch to GitHub.
+- Never push directly to `master`.
+- Do not overwrite user changes or push unrelated modifications.
+- Report the branch name, resulting commit(s), and a link to the branch or pull request.
+
+A pull request may be created when useful for review. The user retains final authority over the implementation.
+
+## 6. Synchronize with master
+
+The default approach is to create a task branch from the latest `master`. If `master` advances while work is in progress, synchronization is a deliberate decision:
+
+- Do not merge `master` into a feature branch unless the user explicitly instructs you to do so.
+- When explicitly instructed, merge the latest `master` into the current feature branch. Resolve conflicts carefully, preserving the intent of both sides, then verify, commit, and push the result.
+- A general request to prepare a branch, update a PR, or create a PR does not grant permission to merge `master` into the feature branch.
+
+## 7. Pull requests and final merge
+
+- Create or update a pull request targeting `master` when requested or useful for review.
+- Report the checks and review status accurately.
+- The user reviews and merges the feature branch into `master`.
+- Never merge a feature branch into `master` yourself.
+- Do not close or delete branches, create releases, or perform unrelated repository operations unless explicitly requested.
+
+## 8. Reporting
+
+For implementation work, summarize:
+
+1. Branch name.
+2. Changes made and relevant design decisions.
+3. Checks executed and their results.
+4. Checks not executed and why.
+5. Commit SHA(s).
+6. Branch or pull request link.
+
+Keep explanations concise and distinguish verified facts from assumptions.

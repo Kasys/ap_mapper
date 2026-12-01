@@ -70,32 +70,50 @@ Regenerate the OpenAPI specification locally with:
 cargo run --bin export_openapi
 ```
 
+### Keeping feature branches up to date
+
+`master` is the integration branch and the source of truth for shared changes. When a feature branch should include changes that have landed on `master`, merge `master` into the feature branch:
+
+```sh
+git fetch origin
+git switch <feature-branch>
+git merge origin/master
+git push
+```
+
+Do not rebase the feature branch as the normal synchronization method. Pull requests are squash-merged, so any merge commit used to bring `master` into the feature branch remains on that feature branch; the squash merge adds the feature's final changes to `master` without carrying over the feature branch's merge history.
+
+Do not keep feature branches continuously synchronized with `master`. The default is to merge `origin/master` into the feature branch once, just before opening the pull request. Merge it earlier only when changes on `master` affect the feature or when synchronizing sooner helps resolve conflicts. Resolve conflicts on the feature branch and push the resulting merge commit. Do not merge feature branches directly into `master`; complete the pull request using the repository's squash-merge workflow.
+
 ### Automatic generation
 
-The `Generate OpenAPI` workflow runs for pull requests targeting `master` and can also be started manually. It regenerates `docs/openapi.json`.
+The `Generate OpenAPI` workflow runs on pushes to branches other than `master` when Rust source files, Cargo manifests, or `build.rs` change. It can also be started manually.
 
-For pull requests from branches in this repository, the workflow commits the generated file back to the source branch when it changes. For pull requests from forks, it fails when the generated file is out of date because it cannot push to the fork.
+To avoid redundant work during rapid development, it:
+
+1. Waits 20 seconds for a quiet period.
+2. Cancels an older run when a newer commit arrives on the same branch.
+3. Checks out the latest branch state after the delay.
+4. Regenerates `docs/openapi.json`.
+5. Commits the generated file only when its contents changed.
+
+Commits made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow. After committing an updated specification, the generation workflow therefore explicitly starts OpenAPI validation and the Tests workflow for the new branch head. These checks are independent and run concurrently; neither waits for or depends on the other. The Tests workflow is dispatched only when `workflow_dispatch` is available on the default branch. The guard is needed because GitHub only allows manual dispatch of workflows that are present on the default branch.
+
+### Pull request validation
+
+The `Validate OpenAPI` workflow runs for pull requests targeting `master`. It waits for a 20-second quiet period, cancels older runs for the same pull request, and checks the latest pull-request merge ref. It regenerates the specification and fails if that changes `docs/openapi.json`. It can also be started manually through GitHub Actions.
+
+The `Tests` workflow runs `cargo test --locked` for pull requests targeting `master`. It uses the same quiet-period debounce and cancellation behavior before checking out the latest pull-request state. It also supports manual dispatch so a generated-file commit can be tested even though the `GITHUB_TOKEN` push does not trigger a new pull-request run.
 
 The expected feature-branch workflow is:
 
 1. Create a feature branch from the latest `master`.
-2. Implement and commit API changes on that branch.
-3. The generation workflow runs for the pull request and updates `openapi.json` when needed.
-4. Wait for the required OpenAPI and test checks to pass before merging.
+2. Implement and commit changes on that branch.
+3. If changes on `master` affect the feature, merge `origin/master` into the branch when needed. Otherwise, do this once just before opening the pull request.
+4. The generation workflow updates `openapi.json` after a short quiet period, if needed.
+5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
+6. Review and squash-merge only after the required checks pass.
 
-### Pull request validation
-
-The `Tests` workflow runs `cargo test --locked` for pull requests targeting `master`.
-
-The separate `Validate OpenAPI` workflow currently runs only when manually dispatched. It regenerates the specification and fails if that changes `docs/openapi.json`.
-
-The active `Protect master` ruleset requires both of these pull-request status checks:
-
-- `Generate and commit OpenAPI specification`
-- `Run tests`
-
-It also requires pull requests and linear history, prevents branch deletion and force pushes, and permits squash or rebase merges only. The ruleset currently requires no approving review. The feature author remains responsible for ensuring that relevant documentation, tests, and implementation are consistent before requesting a merge; use the [pull request checklist](../.github/pull_request_template.md) as part of that review.
-
-The OpenAPI generation workflow may push a generated-file commit to the feature branch. This does not bypass the required checks: the latest pull-request head must pass the required status checks before it can be merged.
+The `Protect master` repository ruleset requires both `Check generated OpenAPI specification` and `Run tests` before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote feature branch after a successful merge.
 
 Do not use this document as a second API specification.
