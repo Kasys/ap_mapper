@@ -1,3 +1,5 @@
+//! Database operations shared by access-point endpoints.
+
 use sqlx::{Sqlite, Transaction};
 
 use crate::api::{aps::types::AccessPointResponse, bssids::types::Bssid, types::Position};
@@ -5,6 +7,14 @@ use crate::api::{aps::types::AccessPointResponse, bssids::types::Bssid, types::P
 /// Retrieves an access point, including its associated BSSIDs.
 ///
 /// Returns `None` if the access point does not exist.
+/// Loads an access point and all BSSIDs currently assigned to it.
+///
+/// Returns no resource when the ID does not exist. Both queries use the
+/// caller's transaction so the returned representation shares one snapshot.
+///
+/// # Errors
+///
+/// Returns the SQLx error if either database query fails.
 pub async fn get_access_point(
     tx: &mut Transaction<'_, Sqlite>,
     id: &str,

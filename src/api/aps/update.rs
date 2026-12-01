@@ -1,3 +1,5 @@
+//! Handler and request type for partially updating access points.
+
 use std::collections::HashSet;
 
 use axum::{
@@ -20,6 +22,7 @@ use crate::api::{
     types::Position,
 };
 
+/// Fields that may be changed on an existing access point.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateAccessPointRequest {
     /// New access point name.
@@ -70,6 +73,17 @@ pub struct UpdateAccessPointRequest {
         error_codes::InternalServerError
     )
 )]
+/// Applies the requested changes and returns the complete updated access point.
+///
+/// The supplied BSSID list replaces the current assignments. MAC addresses
+/// are normalized and checked for duplicates before the transaction begins.
+/// Resource updates, assignment replacement, and response retrieval share
+/// one transaction so the update is atomic.
+///
+/// # Errors
+///
+/// Returns an API error if the AP or referenced floor does not exist, a BSSID
+/// MAC is invalid or duplicated, or a database operation fails.
 pub async fn update_access_point(
     State(state): State<AppState>,
     Path(id): Path<String>,

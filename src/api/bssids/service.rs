@@ -1,3 +1,5 @@
+//! Database operations for assigning BSSIDs to access points.
+
 use sqlx::{Sqlite, Transaction};
 
 use super::types::Bssid;
@@ -6,6 +8,15 @@ use super::types::Bssid;
 ///
 /// An existing BSSID is located case-insensitively and updated in place,
 /// preserving compatibility with records created before MAC normalization.
+/// Inserts a BSSID or updates its existing record, assigning it to an access point.
+///
+/// Existing records are matched case-insensitively and updated in place. This
+/// preserves compatibility with records created before MAC normalization.
+/// The caller owns the transaction and must commit or roll it back.
+///
+/// # Errors
+///
+/// Returns the SQLx error if looking up, inserting, or updating the record fails.
 pub async fn assign_bssid(
     tx: &mut Transaction<'_, Sqlite>,
     bssid: &Bssid,

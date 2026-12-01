@@ -114,6 +114,6 @@ The expected feature-branch workflow is:
 5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
 6. Review and squash-merge only after the required checks pass.
 
-The `Protect master` repository ruleset requires the `Check generated OpenAPI specification` status check before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote feature branch after a successful merge.
+The `Protect master` repository ruleset requires both `Check generated OpenAPI specification` and `Run tests` before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote feature branch after a successful merge.
 
 Do not use this document as a second API specification.

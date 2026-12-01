@@ -113,7 +113,7 @@ responses(
 
 - Reuse existing request and response structs wherever possible.
 - Consult `api_types.md` for the project's API types and handler conventions.
-- Add Rust doc comments to every field of all request and response structs involved in the endpoint, including structs that already exist. Do not limit field documentation to newly introduced structs.
+- Document fields when their meaning, units, optionality, or constraints are not self-evident. Follow [`documentation.md`](documentation.md) for Rustdoc conventions; do not mechanically document every field.
 - Derive the necessary traits, such as `Debug`, `Deserialize`, `Serialize` and `ToSchema`, according to their purpose.
 - Keep the API response consistent with the existing OpenAPI specification.
 - Avoid introducing redundant structs or unnecessary abstractions.
@@ -131,6 +131,21 @@ responses(
 - Include all necessary imports.
 - Return complete, compilable Rust code rather than pseudocode or isolated snippets.
 
+### 6. Documentation maintenance
+
+Documentation is part of the endpoint implementation, not a follow-up task. Before considering the endpoint complete:
+
+- Review the existing documentation in `docs/` and identify every document whose content may be affected.
+- Update Rustdoc when code responsibilities, contracts, invariants, side effects, or error behavior change.
+- Update Utoipa declarations and regenerate `docs/openapi.json` when the HTTP contract changes.
+- Update `api.md` when domain behavior or API design principles change.
+- Update `api_implementation.md` when implementation progress changes.
+- Update `api_types.md` when source locations, shared types, or handler conventions change.
+- Update `tests.md` when testing conventions or documented coverage changes.
+- Remove or revise obsolete plans and statements rather than leaving contradictory documentation behind.
+
+Review all existing documents, but change only those whose information is affected. A feature is not complete while relevant documentation is stale or contradictory.
+
 ---
 
 ## Two-step workflow
@@ -143,6 +158,7 @@ Before writing any implementation, inspect:
 - The existing `utoipa` documentation.
 - Existing request and response structs.
 - The relevant database tables and relationships in `20261124000000_initial.up.sql`.
+- `documentation.md` for Rustdoc and documentation-maintenance conventions.
 - Existing error codes and API conventions.
 - Relevant implementation details in `api_types.md`.
 
@@ -205,7 +221,7 @@ After I have answered the clarification questions and approved the error codes, 
 Provide:
 
 1. All necessary imports.
-2. Any new or modified request/response structs, ensuring every field has a Rust doc comment, including fields in existing structs used by the endpoint.
+2. Any new or modified request/response structs, with field documentation where the field's meaning, units, optionality, or constraints are not self-evident.
 3. The complete `utoipa::path` documentation, including every possible success and error response.
 4. The complete handler implementation.
 
@@ -223,7 +239,7 @@ Ensure that:
 - The response accurately reflects the resulting database state.
 - The return type follows the project's `ApiResult<T>` / `Result<T, ApiError>` conventions and always explicitly includes the success `StatusCode`, even for default success statuses (for example, `Result<(StatusCode, Json<T>), ApiError>`).
 - All imports are actually used; in particular, do not include an unused `ApiError` import when `ApiResult<T>` is sufficient.
-- Every field in all request and response structs involved in the endpoint has a Rust doc comment, including fields in pre-existing structs.
+- Rustdoc follows `documentation.md`, including meaningful field documentation without mechanically documenting self-evident fields.
 - The actual success status code matches the `utoipa` documentation.
 
 Return complete, compilable Rust code rather than pseudocode or isolated snippets.

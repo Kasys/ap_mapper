@@ -1,3 +1,5 @@
+//! Handler for assigning a BSSID to an access point.
+
 use axum::{Json, extract::{Path, State}, http::StatusCode};
 
 use crate::api::{
@@ -29,6 +31,15 @@ use crate::api::{
         error_codes::InternalServerError
     )
 )]
+/// Creates or updates the BSSID record and assigns it to the requested AP.
+///
+/// The normalized MAC address in the path must match the normalized address
+/// in the request body. An existing record may be reassigned from another AP.
+///
+/// # Errors
+///
+/// Returns an API error for invalid or mismatched MAC addresses, a missing
+/// access point, or a database failure.
 pub async fn assign_bssid(
     State(state): State<AppState>,
     Path((id, bssid)): Path<(String, String)>,

@@ -1,3 +1,5 @@
+//! Handler for retrieving one access point.
+
 use axum::{
     Json,
     extract::{Path, State},
@@ -36,6 +38,12 @@ use crate::api::aps::types::AccessPointResponse;
         error_codes::InternalServerError
     )
 )]
+/// Retrieves the complete access-point representation.
+///
+/// # Errors
+///
+/// Returns an API error if the database operation fails or the requested
+/// access point does not exist.
 pub async fn get_access_point(
     State(state): State<AppState>,
     Path(id): Path<String>,

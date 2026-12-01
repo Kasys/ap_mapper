@@ -1,3 +1,5 @@
+//! Shared setup and HTTP helpers for API integration tests.
+
 use axum::{
     Router,
     body::{Body, to_bytes},
@@ -13,12 +15,19 @@ use ap_mapper::{api, api::state::AppState, db};
 
 pub mod db_helper;
 
+/// Test application containing the real router and its isolated database.
 pub struct TestApp {
+    /// Router configured with the test application's state.
     pub router: Router,
+    /// In-memory database used by the router and test assertions.
     pub db: SqlitePool,
 }
 
-/// Creates a fresh application with an in-memory database.
+/// Builds the application with a fresh migrated in-memory database.
+///
+/// # Panics
+///
+/// Panics if the test database cannot be initialized.
 pub async fn setup() -> TestApp {
     let db = db::init_in_memory()
         .await
@@ -31,7 +40,13 @@ pub async fn setup() -> TestApp {
     TestApp { router, db }
 }
 
-/// Sends an HTTP request to the application.
+/// Sends an HTTP request through the application router without opening a network listener.
+///
+/// A JSON body is serialized and its content type is set when provided.
+///
+/// # Panics
+///
+/// Panics if the request cannot be built or the router returns a service error.
 pub async fn request(app: &TestApp, method: Method, uri: &str, body: Option<Value>) -> Response {
     let mut builder = Request::builder().method(method).uri(uri);
 
@@ -50,7 +65,11 @@ pub async fn request(app: &TestApp, method: Method, uri: &str, body: Option<Valu
         .unwrap()
 }
 
-/// Deserializes an HTTP response body into JSON.
+/// Reads a response body and deserializes it as JSON.
+///
+/// # Panics
+///
+/// Panics if the body cannot be read or does not contain valid JSON for T.
 pub async fn response_json<T: DeserializeOwned>(response: Response) -> T {
     let body = to_bytes(response.into_body(), usize::MAX)
         .await

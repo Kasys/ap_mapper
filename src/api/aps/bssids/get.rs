@@ -1,3 +1,5 @@
+//! Handler for retrieving a BSSID assigned to an access point.
+
 use axum::{Json, extract::{Path, State}};
 
 use crate::api::{
@@ -23,6 +25,14 @@ use crate::api::{
         error_codes::InternalServerError
     )
 )]
+/// Retrieves a BSSID only when it is assigned to the specified access point.
+///
+/// The path MAC address is validated and normalized before querying.
+///
+/// # Errors
+///
+/// Returns an API error for an invalid MAC address, a missing assignment,
+/// or a database failure.
 pub async fn get_bssid(
     State(state): State<AppState>,
     Path((id, bssid)): Path<(String, String)>,

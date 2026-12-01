@@ -1,3 +1,5 @@
+//! Handler and response types for listing access points.
+
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -53,6 +55,11 @@ pub struct AccessPointListItem {
         error_codes::InternalServerError
     )
 )]
+/// Lists access points with their floor assignment, position, and BSSID count.
+///
+/// # Errors
+///
+/// Returns an API error if the database query fails.
 pub async fn list_access_points(
     State(state): State<AppState>,
 ) -> Result<(StatusCode, Json<AccessPointsResponse>), ApiError> {

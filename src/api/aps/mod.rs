@@ -1,3 +1,5 @@
+//! Access-point endpoints and the persistence logic shared by them.
+
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::api::state::AppState;
@@ -11,6 +13,7 @@ pub(super) mod service;
 pub(super) mod types;
 mod update;
 
+/// Builds the access-point routes, including nested BSSID assignment routes.
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new().nest(
         "/aps",
