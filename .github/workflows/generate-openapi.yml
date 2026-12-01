@@ -67,3 +67,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET_REF: ${{ github.ref_name }}
         run: gh workflow run validate-openapi.yml --ref "$TARGET_REF"
+
+      - name: Trigger tests for the generated commit
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_REF: ${{ github.ref_name }}
+        run: |
+          # workflow_dispatch must be present on the default branch before GitHub
+          # allows the workflow to be dispatched. This guard keeps the first PR
+          # that introduces this trigger from failing before it is merged.
+          if gh workflow view test.yml --yaml --ref master | grep -q 'workflow_dispatch:'; then
+            gh workflow run test.yml --ref "$TARGET_REF"
+          else
+            echo "::notice::The Tests workflow does not support workflow_dispatch on master yet; its pull-request run remains in place."
+          fi
