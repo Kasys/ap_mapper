@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   generate:
+    if: github.ref_name != 'master'
     name: Generate and commit OpenAPI specification
     runs-on: ubuntu-latest
     timeout-minutes: 10
