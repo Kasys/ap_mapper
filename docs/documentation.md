@@ -186,18 +186,41 @@ Prefer small, focused examples over large blocks that reproduce application setu
 
 ## 8. Keeping Documentation Accurate
 
-Treat documentation changes as part of implementation changes.
+Treat documentation changes as part of implementation changes. Documentation review is required for every feature, fix, and refactor that changes behavior, structure, conventions, or project decisions. Do not defer it to a later cleanup task.
 
-When changing a module, type, or function:
+When changing a module, type, function, endpoint, database behavior, or workflow:
 
-1. Check whether its existing Rustdoc still describes the actual behavior.
-2. Update the comments when responsibilities, contracts, constraints, side effects, or error conditions change.
-3. Update Utoipa documentation when externally visible API behavior changes.
-4. Update general project documentation only when project-wide guidance or design decisions change.
+1. Check whether the existing Rustdoc still describes the actual code and its behavior.
+2. Update Rustdoc when responsibilities, contracts, invariants, constraints, side effects, or error conditions change.
+3. Update Utoipa declarations and regenerate `docs/openapi.json` when the externally visible HTTP contract changes.
+4. Update `api.md` when domain behavior or API design principles change.
+5. Update `api_implementation.md` when implementation status or the recommended implementation order changes.
+6. Update `api_types.md` when source locations, shared types, routing, or handler conventions change.
+7. Update `tests.md` when test infrastructure, testing conventions, or the documented test coverage changes.
+8. Update other project documents when the information they describe changes. Remove completed plans, obsolete instructions, and contradictory statements instead of leaving them behind.
 
-Do not copy the full OpenAPI contract into Rustdoc or general Markdown documentation. Link to the relevant source of truth instead.
+Review every existing document in `docs/` when completing a feature. This is a completeness check, not a requirement to edit every file. Change only documents whose content is affected, and leave unrelated documentation untouched.
 
-## 9. Validation
+Do not copy the full OpenAPI contract into Rustdoc or general Markdown documentation. Link to the relevant source of truth instead. When two documents describe the same subject, make their roles clear and avoid maintaining duplicate inventories or conflicting rules.
+
+## 9. Feature Completion and Merge Readiness
+
+A feature is not ready for review or merge until its implementation, tests, and relevant documentation describe the same behavior.
+
+Use this checklist before marking a feature branch complete:
+
+- [ ] Review all files under `docs/` for information affected by the change.
+- [ ] Update Rustdoc for changed Rust contracts and responsibilities.
+- [ ] Update Utoipa declarations and regenerate `docs/openapi.json` if the HTTP contract changed.
+- [ ] Update domain, architecture, source-reference, roadmap, and testing documents where their content changed.
+- [ ] Remove or revise obsolete plans, completed tasks, outdated examples, and contradictory instructions.
+- [ ] Check links and references to renamed, moved, or removed files and source items.
+- [ ] Ensure documented behavior, error cases, and test coverage match the implementation.
+- [ ] Run the relevant tests and documentation checks; report checks that could not be run.
+
+Keep feature branches focused. Do not include unrelated edits or leave known documentation drift for the next feature. The goal is for a merge into `master` to leave the main branch internally consistent and ready for the next change, without requiring a documentation-cleanup follow-up.
+
+## 10. Validation
 
 Check that Rust documentation builds and that examples remain valid.
 
@@ -215,7 +238,7 @@ cargo test
 
 Consider enabling the `missing_docs` lint for public items when the public API is ready for that level of enforcement. Do not use it as a reason to add meaningless comments, and do not require every private helper to have documentation.
 
-## 10. Further Reading
+## 11. Further Reading
 
 These references provide the Rust documentation conventions used by this project:
 
