@@ -19,8 +19,13 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - name: Check out source
+      - name: Wait for a quiet period
+        run: sleep 20
+
+      - name: Check out latest pull request state
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.number && format('refs/pull/{0}/merge', github.event.pull_request.number) || github.ref }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
