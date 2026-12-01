@@ -70,4 +70,5 @@ The order below is a recommendation, not a dependency imposed by the API contrac
 - [`api.md`](api.md) – Domain concepts and API design principles.
 - [`api_types.md`](api_types.md) – Source-code reference for shared API types and infrastructure.
 - [`tests.md`](tests.md) – Integration testing conventions.
+- [`documentation.md`](documentation.md) – Rustdoc conventions and documentation-maintenance requirements.
 - [`agent.md`](agent.md) – Original project premise and architecture.
