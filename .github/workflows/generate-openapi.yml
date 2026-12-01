@@ -1,24 +1,17 @@
 name: Generate OpenAPI
 
 on:
-  push:
-    branches-ignore:
+  pull_request:
+    branches:
       - master
-    paths:
-      - "src/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "build.rs"
-
-# Keep only the newest run for each feature branch.
-# A short delay lets rapid commits collapse into one generation run.
-concurrency:
-  group: generate-openapi-${{ github.ref }}
-  cancel-in-progress: true
+    types:
+      - opened
+      - synchronize
+      - reopened
+  workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   generate:
@@ -27,15 +20,11 @@ jobs:
     timeout-minutes: 10
 
     steps:
-      - name: Wait for a quiet period
-        run: sleep 20
-
-      # Check out the current branch tip after the delay, not the commit
-      # that originally triggered this run.
-      - name: Check out latest branch state
+      - name: Check out source branch
         uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
@@ -53,18 +42,18 @@ jobs:
           fi
 
       - name: Commit updated specification
-        if: steps.changes.outputs.changed == 'true'
+        if: steps.changes.outputs.changed == 'true' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          TARGET_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/openapi.json
           git commit -m "Update generated OpenAPI specification"
-          git push origin "HEAD:$GITHUB_REF"
+          git push origin "HEAD:$TARGET_REF"
 
-      # GITHUB_TOKEN pushes do not trigger push or pull_request workflows.
-      # Explicitly dispatch validation against the new branch head instead.
-      - name: Validate updated branch
-        if: steps.changes.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run validate-openapi.yml --ref "$GITHUB_REF_NAME"
+      - name: Report changes from fork pull requests
+        if: steps.changes.outputs.changed == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        run: |
+          echo "::error::The OpenAPI specification is out of date. Update docs/openapi.json in the fork branch and push the change."
+          exit 1
