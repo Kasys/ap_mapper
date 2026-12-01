@@ -83,7 +83,7 @@ git push
 
 Do not rebase the feature branch as the normal synchronization method. Pull requests are squash-merged, so any merge commit used to bring `master` into the feature branch remains on that feature branch; the squash merge adds the feature's final changes to `master` without carrying over the feature branch's merge history.
 
-There is no need to merge `master` into a feature branch after every change on `master`. Do it when those changes affect the feature, and again before final review or merge if the branch needs to include the latest shared changes. Resolve conflicts on the feature branch and push the resulting merge commit. Do not merge feature branches directly into `master`; complete the pull request using the repository's squash-merge workflow.
+Do not keep feature branches continuously synchronized with `master`. The default is to merge `origin/master` into the feature branch once, just before opening the pull request. Merge it earlier only when changes on `master` affect the feature or when synchronizing sooner helps resolve conflicts. Resolve conflicts on the feature branch and push the resulting merge commit. Do not merge feature branches directly into `master`; complete the pull request using the repository's squash-merge workflow.
 
 ### Automatic generation
 
@@ -97,7 +97,7 @@ To avoid redundant work during rapid development, it:
 4. Regenerates `docs/openapi.json`.
 5. Commits the generated file only when its contents changed.
 
-Commits made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow. After committing an updated specification, the generation workflow therefore explicitly starts OpenAPI validation for the new branch head. It also starts the Tests workflow when `workflow_dispatch` is available on the default branch. The guard is needed because GitHub only allows manual dispatch of workflows that are present on the default branch. The generated OpenAPI file is documentation-only, but rerunning the tests gives the latest branch head a fresh test result.
+Commits made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow. After committing an updated specification, the generation workflow therefore explicitly starts OpenAPI validation and the Tests workflow for the new branch head. These checks are independent and run concurrently; neither waits for or depends on the other. The Tests workflow is dispatched only when `workflow_dispatch` is available on the default branch. The guard is needed because GitHub only allows manual dispatch of workflows that are present on the default branch.
 
 ### Pull request validation
 
@@ -109,9 +109,9 @@ The expected feature-branch workflow is:
 
 1. Create a feature branch from the latest `master`.
 2. Implement and commit changes on that branch.
-3. Merge `origin/master` into the feature branch when relevant changes land on `master`.
+3. If changes on `master` affect the feature, merge `origin/master` into the branch when needed. Otherwise, do this once just before opening the pull request.
 4. The generation workflow updates `openapi.json` after a short quiet period, if needed.
-5. Open a pull request targeting `master`. OpenAPI validation and tests run for the pull request.
+5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
 6. Review and squash-merge only after the required checks pass.
 
 The `Protect master` repository ruleset requires the `Check generated OpenAPI specification` status check before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote feature branch after a successful merge.
