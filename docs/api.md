@@ -94,7 +94,7 @@ The active `Protect master` ruleset requires both of these pull-request status c
 - `Generate and commit OpenAPI specification`
 - `Run tests`
 
-It also requires pull requests and linear history, prevents branch deletion and force pushes, and permits squash or rebase merges only. The ruleset currently requires no approving review. The feature author remains responsible for ensuring that relevant documentation, tests, and implementation are consistent before requesting a merge.
+It also requires pull requests and linear history, prevents branch deletion and force pushes, and permits squash or rebase merges only. The ruleset currently requires no approving review. The feature author remains responsible for ensuring that relevant documentation, tests, and implementation are consistent before requesting a merge; use the [pull request checklist](../.github/pull_request_template.md) as part of that review.
 
 The OpenAPI generation workflow may push a generated-file commit to the feature branch. This does not bypass the required checks: the latest pull-request head must pass the required status checks before it can be merged.
 
