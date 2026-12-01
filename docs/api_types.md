@@ -96,6 +96,7 @@ See [`tests.md`](tests.md) for the current test coverage and conventions.
 |---|---|
 | What endpoints, fields, and status codes does the API expose? | `openapi.json` |
 | How should a new endpoint be implemented? | [`Implement-an-Axum-API-Endpoint.md`](Implement-an-Axum-API-Endpoint.md) |
+| How should Rustdoc and project documentation be maintained? | [`documentation.md`](documentation.md) |
 | Where are shared handler types and error handling defined? | This document, then the referenced source files |
 | What is the current implementation order or progress? | `api_implementation.md` |
 | How should API behavior be tested? | `tests.md` |
