@@ -218,7 +218,7 @@ Use this checklist before marking a feature branch complete:
 - [ ] Ensure documented behavior, error cases, and test coverage match the implementation.
 - [ ] Run the relevant tests and documentation checks; report checks that could not be run.
 
-Keep feature branches focused. Do not include unrelated edits or leave known documentation drift for the next feature. The goal is for a merge into `master` to leave the main branch internally consistent and ready for the next change, without requiring a documentation-cleanup follow-up.
+Keep feature branches focused. Do not include unrelated edits or leave known documentation drift for the next feature. The [pull request template](../.github/pull_request_template.md) repeats this checklist at review time. The goal is for a merge into `master` to leave the main branch internally consistent and ready for the next change, without requiring a documentation-cleanup follow-up.
 
 ## 10. Validation
 
