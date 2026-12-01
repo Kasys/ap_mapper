@@ -1,3 +1,5 @@
+//! Handler for unassigning or deleting a BSSID from an access point.
+
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
@@ -36,6 +38,12 @@ pub struct DeleteBssidQuery {
         error_codes::InternalServerError
     )
 )]
+/// Removes the BSSID assignment, optionally deleting the BSSID record as well.
+///
+/// # Errors
+///
+/// Returns an API error for an invalid MAC address, a missing assignment,
+/// or a database failure.
 pub async fn delete_bssid(
     State(state): State<AppState>,
     Path((id, bssid)): Path<(String, String)>,

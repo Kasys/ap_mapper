@@ -1,3 +1,5 @@
+//! Handler and request type for updating floors.
+
 use axum::{Json, extract::Path, http::StatusCode};
 use serde::Deserialize;
 use serde_with::rust::double_option;
@@ -5,13 +7,17 @@ use utoipa::ToSchema;
 
 use crate::api::floors::types::FloorResponse;
 
+/// Fields that may be changed on an existing floor.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct UpdateFloorRequest {
+    /// Replacement floor name; omitted values leave the name unchanged.
     pub name: Option<String>,
 
+    /// Description patch: omitted preserves it and null clears it.
     #[serde(default, with = "double_option")]
     pub description: Option<Option<String>>,
 
+    /// Replacement level value; omitted values leave the level unchanged.
     pub level: Option<i32>,
 }
 
@@ -43,6 +49,11 @@ pub struct UpdateFloorRequest {
         )
     )
 )]
+/// Applies the supplied changes to a floor and returns the updated resource.
+///
+/// # Panics
+///
+/// This handler is currently a placeholder and panics until the endpoint is implemented.
 pub async fn update_floor(
     Path(id): Path<String>,
     Json(payload): Json<UpdateFloorRequest>,

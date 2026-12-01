@@ -1,3 +1,5 @@
+//! Shared API error types, response serialization, and error-code definitions.
+
 use axum::{
     Json,
     http::StatusCode,
@@ -7,8 +9,13 @@ use heck::{ToKebabCase, ToShoutySnakeCase};
 use serde::Serialize;
 use utoipa::ToSchema;
 
+/// Result type used by API handlers.
 pub type ApiResult<T> = Result<T, ApiError>;
 
+/// Defines API error variants and their stable HTTP and response metadata.
+///
+/// Each variant provides its status code, title, and description. The macro
+/// also generates Utoipa response marker types for endpoint documentation.
 macro_rules! define_error_codes {
     (
         $vis:vis enum $name:ident {
@@ -17,14 +24,17 @@ macro_rules! define_error_codes {
             ),+ $(,)?
         }
     ) => {
+        #[doc = "Stable API error identifiers and their HTTP response metadata."]
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         $vis enum $name {
             $(
+                #[doc = $description]
                 $variant,
             )+
         }
 
         impl $name {
+            /// Returns the HTTP status associated with this error code.
             pub const fn status_code(self) -> axum::http::StatusCode {
                 match self {
                     $(
@@ -33,6 +43,7 @@ macro_rules! define_error_codes {
                 }
             }
 
+            /// Returns the human-readable title associated with this error code.
             pub const fn title(self) -> &'static str {
                 match self {
                     $(
@@ -41,6 +52,7 @@ macro_rules! define_error_codes {
                 }
             }
 
+            /// Returns the default description associated with this error code.
             pub const fn description(self) -> &'static str {
                 match self {
                     $(
@@ -50,8 +62,10 @@ macro_rules! define_error_codes {
             }
         }
 
+        #[doc = "Utoipa response marker types for the corresponding API error codes."]
         $vis mod error_codes {
             $(
+                #[doc = $description]
                 pub struct $variant;
 
                 impl utoipa::IntoResponses for $variant {
@@ -116,34 +130,47 @@ define_error_codes!(
 );
 
 impl ErrorCode {
+    /// Returns the kebab-case identifier used in the error type URI.
     pub fn slug(self) -> String {
         self.code().to_kebab_case()
     }
 
+    /// Returns the stable uppercase identifier serialized in API responses.
     pub fn code(self) -> String {
         format!("{self:?}").to_shouty_snake_case()
     }
 
+    /// Returns the URI identifying this error category.
     pub fn error_type(self) -> String {
         format!("https://api.example.com/errors/{}", self.slug())
     }
 }
 
+/// Identifies a validation problem with a specific request field.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct FieldError {
+    /// Name of the invalid request field.
     pub field: String,
+    /// Explanation of the validation failure.
     pub message: String,
 }
 
+/// Problem-details response body returned for API errors.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct ApiErrorResponse {
+    /// URI identifying the error category.
     #[serde(rename = "type")]
     pub error_type: String,
+    /// Short human-readable error title.
     pub title: String,
+    /// HTTP status code.
     pub status: u16,
+    /// Request-specific explanation of the failure.
     pub detail: String,
+    /// Stable machine-readable error identifier.
     pub code: String,
 
+    /// Optional field-level validation errors.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub errors: Option<Vec<FieldError>>,
 }
@@ -161,14 +188,19 @@ impl From<ApiError> for ApiErrorResponse {
     }
 }
 
+/// Internal error returned by API handlers and converted into an HTTP response.
 #[derive(Debug)]
 pub struct ApiError {
+    /// Category determining the HTTP status and stable error metadata.
     pub code: ErrorCode,
+    /// Request-specific detail included in the response.
     pub detail: String,
+    /// Optional field-level validation details.
     pub errors: Option<Vec<FieldError>>,
 }
 
 impl ApiError {
+    /// Creates an API error with the supplied category and detail.
     pub fn new(code: ErrorCode, detail: impl Into<String>) -> Self {
         Self {
             code,
@@ -177,11 +209,13 @@ impl ApiError {
         }
     }
 
+    /// Attaches field-level validation errors to this API error.
     pub fn with_errors(mut self, errors: Vec<FieldError>) -> Self {
         self.errors = Some(errors);
         self
     }
 
+    /// Builds the serializable response body without consuming the error.
     pub fn response(&self) -> ApiErrorResponse {
         ApiErrorResponse {
             error_type: self.code.error_type(),

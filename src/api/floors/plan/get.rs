@@ -1,3 +1,5 @@
+//! Handler for retrieving a floor-plan image.
+
 use axum::{extract::Path, http::StatusCode, response::Response};
 
 #[utoipa::path(
@@ -17,6 +19,11 @@ use axum::{extract::Path, http::StatusCode, response::Response};
         (status = 404, description = "Floor or floor plan not found")
     )
 )]
+/// Returns the binary floor-plan image associated with the requested floor.
+///
+/// # Panics
+///
+/// This handler is currently a placeholder and panics until the endpoint is implemented.
 pub async fn get_floor_plan(Path(id): Path<String>) -> Result<Response, StatusCode> {
     todo!()
 }

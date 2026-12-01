@@ -1,5 +1,5 @@
+//! Floor resource endpoints and their response types.
 use utoipa_axum::{router::OpenApiRouter, routes};
-
 use crate::api::state::AppState;
 
 mod create;
@@ -10,6 +10,7 @@ mod plan;
 pub(super) mod types;
 mod update;
 
+/// Builds the floor routes and nests the binary floor-plan resource routes.
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new().nest(
         "/floors",

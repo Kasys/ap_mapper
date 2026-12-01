@@ -60,11 +60,9 @@ The endpoint declarations exist, but the handlers currently contain `todo!()`. I
 
 The order below is a recommendation, not a dependency imposed by the API contract:
 
-1. Finish BSSID assignment operations.
-2. Implement floor CRUD operations.
-3. Implement floor-plan upload, retrieval, and deletion.
-4. Add or complete integration tests for each operation.
-5. Verify that the generated `openapi.json` matches the handler declarations and actual behavior.
+1. Implement floor CRUD operations and add their integration tests.
+2. Implement floor-plan upload, retrieval, and deletion, with integration tests for each operation.
+3. Verify that the generated `openapi.json` matches the handler declarations and actual behavior.
 
 ## Related documentation
 
@@ -72,4 +70,5 @@ The order below is a recommendation, not a dependency imposed by the API contrac
 - [`api.md`](api.md) – Domain concepts and API design principles.
 - [`api_types.md`](api_types.md) – Source-code reference for shared API types and infrastructure.
 - [`tests.md`](tests.md) – Integration testing conventions.
+- [`documentation.md`](documentation.md) – Rustdoc conventions and documentation-maintenance requirements.
 - [`agent.md`](agent.md) – Original project premise and architecture.

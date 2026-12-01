@@ -1,3 +1,5 @@
+//! Handler and request type for creating access points.
+
 use std::collections::HashSet;
 
 use axum::{Json, extract::State, http::StatusCode};
@@ -16,6 +18,7 @@ use crate::api::{
     types::Position,
 };
 
+/// Input used to create an access point and optionally assign BSSIDs.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateAccessPointRequest {
     /// Display name of the access point.
@@ -61,6 +64,16 @@ pub struct CreateAccessPointRequest {
         error_codes::InternalServerError
     )
 )]
+/// Creates an access point and assigns any BSSIDs included in the request.
+///
+/// All supplied MAC addresses are normalized and checked for duplicates
+/// before database changes begin. AP creation and BSSID assignments commit
+/// together in one transaction.
+///
+/// # Errors
+///
+/// Returns an API error for a missing floor, an invalid or duplicate BSSID
+/// MAC address, or a database failure.
 pub async fn create_access_point(
     State(state): State<AppState>,
     Json(payload): Json<CreateAccessPointRequest>,
