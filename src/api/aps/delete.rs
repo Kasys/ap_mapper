@@ -1,3 +1,5 @@
+//! Handler for deleting an access point.
+
 use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
@@ -36,6 +38,14 @@ pub struct DeleteAccessPointQuery {
         error_codes::InternalServerError
     )
 )]
+/// Deletes an access point and either unlinks or deletes its BSSIDs.
+///
+/// The operation is transactional: a failure does not leave the AP partially
+/// deleted or its BSSID handling partially applied.
+///
+/// # Errors
+///
+/// Returns an API error if the transaction fails or the access point does not exist.
 pub async fn delete_access_point(
     State(state): State<AppState>,
     Path(id): Path<String>,

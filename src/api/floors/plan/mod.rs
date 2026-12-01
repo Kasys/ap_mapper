@@ -1,9 +1,10 @@
+//! Binary floor-plan upload, retrieval, and deletion endpoints.
 use utoipa_axum::{router::OpenApiRouter, routes};
-
 mod delete;
 mod get;
 mod upload;
 
+/// Builds the floor-plan routes nested beneath a floor resource.
 pub fn router<S: Send + Sync + Clone + 'static>() -> OpenApiRouter<S> {
     OpenApiRouter::new().nest(
         "/{id}/plan",

@@ -1,3 +1,5 @@
+//! Handler for deleting floors.
+
 use axum::{extract::Path, http::StatusCode};
 
 #[utoipa::path(
@@ -14,6 +16,11 @@ use axum::{extract::Path, http::StatusCode};
         (status = 404, description = "Floor not found")
     )
 )]
+/// Deletes a floor and clears the floor assignment of its access points.
+///
+/// # Panics
+///
+/// This handler is currently a placeholder and panics until the endpoint is implemented.
 pub async fn delete_floor(Path(id): Path<String>) -> Result<StatusCode, StatusCode> {
     todo!()
 }

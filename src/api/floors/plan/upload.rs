@@ -1,3 +1,5 @@
+//! Handler for uploading or replacing a floor-plan image.
+
 use axum::{body::Bytes, extract::Path, http::StatusCode};
 
 #[utoipa::path(
@@ -20,6 +22,11 @@ use axum::{body::Bytes, extract::Path, http::StatusCode};
         (status = 415, description = "Unsupported media type")
     )
 )]
+/// Stores the supplied binary image as the floor's floor plan.
+///
+/// # Panics
+///
+/// This handler is currently a placeholder and panics until the endpoint is implemented.
 pub async fn upload_floor_plan(Path(id): Path<String>, body: Bytes) -> StatusCode {
     todo!()
 }

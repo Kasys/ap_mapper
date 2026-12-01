@@ -1,3 +1,5 @@
+//! Integration tests for BSSID assignment, retrieval, and deletion endpoints.
+
 use axum::http::{Method, StatusCode};
 use serde_json::Value;
 
