@@ -10,7 +10,7 @@ The API is organized under `src/api/`.
 
 | Location | Responsibility |
 |---|---|
-| `src/api/mod.rs` | Defines `ApiDoc` and assembles the root API router under `/api` |
+| `src/api/mod.rs` | Defines `ApiDoc`, assembles the `/api` routes, and builds the complete application router with static floor-plan serving |
 | `src/api/state.rs` | Shared application state |
 | `src/api/error.rs` | Handler result, API errors, error codes, and serialized error response |
 | `src/api/types.rs` | Types shared by multiple API resources |
@@ -25,7 +25,7 @@ Resource-specific modules generally keep their request and response types in a `
 
 ### Application state — `src/api/state.rs`
 
-Use `AppState` for state shared by API handlers. It currently contains the SQLx `SqlitePool` and is constructed with `AppState::new`.
+Use `AppState` for state shared by API handlers. It contains the SQLx `SqlitePool` and the floor-plan storage directory. Production code uses `AppState::new`; tests can use `AppState::with_floor_plan_dir` to isolate files.
 
 ### Handler result — `src/api/error.rs`
 
@@ -65,7 +65,7 @@ Request types are generally defined alongside their endpoint handlers when they 
 
 ## Routing
 
-`src/api/mod.rs` creates the root `OpenApiRouter`, attaches the generated OpenAPI document, and nests resource routers under `/api`.
+`src/api/mod.rs` creates the root `OpenApiRouter`, attaches the generated OpenAPI document, and nests resource routers under `/api`. Its `app_router` function adds the public `/floorplans` `ServeDir` service outside the API prefix and returns the router together with the OpenAPI document.
 
 Each resource module exposes a router assembled from its endpoint handlers using `utoipa_axum`. Keep route definitions close to the handlers they expose. Follow the existing router composition pattern rather than maintaining a separate hand-written route list.
 

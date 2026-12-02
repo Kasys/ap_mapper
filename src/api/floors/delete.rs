@@ -9,6 +9,7 @@ use serde::Deserialize;
 use crate::api::{
     aps::service as ap_service,
     error::{ApiError, ApiResult, ErrorCode, error_codes},
+    floors::plan::storage::{file_path_for_url, remove_staged_file, stage_file},
     state::AppState,
 };
 
@@ -28,7 +29,7 @@ pub struct DeleteFloorQuery {
     path = "/{id}",
     tag = "Floors",
     summary = "Delete a floor",
-    description = "Deletes a floor and its floor-plan reference. By default, associated access points are preserved and unlinked. Access points can optionally be deleted; their BSSIDs are preserved and unlinked by default, or deleted when delete_bssids=true. delete_bssids=true requires delete_access_points=true.",
+    description = "Deletes a floor and its floor-plan image. By default, associated access points are preserved and unlinked. Access points can optionally be deleted; their BSSIDs are preserved and unlinked by default, or deleted when delete_bssids=true. delete_bssids=true requires delete_access_points=true.",
     params(
         ("id" = String, Path, description = "Floor ID"),
         ("delete_access_points" = Option<bool>, Query,
@@ -46,16 +47,16 @@ pub struct DeleteFloorQuery {
         error_codes::InternalServerError
     )
 )]
-/// Deletes a floor and handles its access points and BSSIDs according to the query options.
+/// Deletes a floor and handles its access points, BSSIDs, and floor-plan image.
 ///
-/// The database changes are performed in one transaction. The current application
-/// stores only the floor-plan URL in the database; deleting the floor removes that
-/// reference. Binary floor-plan storage is not implemented yet.
+/// Database changes are performed in one transaction. If a floor-plan file exists,
+/// it is temporarily renamed and restored if the transaction fails. Filesystem and
+/// SQLite changes are compensating operations, not a crash-safe atomic transaction.
 ///
 /// # Errors
 ///
 /// Returns an API error if the floor does not exist, the deletion options are
-/// inconsistent, or a database operation fails.
+/// inconsistent, or a database or filesystem operation fails.
 pub async fn delete_floor(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -72,6 +73,39 @@ pub async fn delete_floor(
         tracing::error!("Failed to begin floor deletion transaction: {error}");
         ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
     })?;
+
+    let floor = sqlx::query!(
+        "SELECT floor_plan_url FROM floors WHERE id = ?",
+        &id
+    )
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| {
+        tracing::error!("Failed to load floor {id} for deletion: {error}");
+        ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+    })?;
+
+    let Some(floor) = floor else {
+        return Err(ApiError::new(
+            ErrorCode::FloorNotFound,
+            format!("Floor with ID '{id}' does not exist"),
+        ));
+    };
+
+    let mut staged_path = None;
+    let mut restore_guard = None;
+    if let Some(url) = floor.floor_plan_url.as_deref() {
+        if let Some(path) = file_path_for_url(&state.floor_plan_dir, url) {
+            let staged = stage_file(&path).map_err(|error| {
+                tracing::error!("Failed to stage floor-plan file {}: {error}", path.display());
+                ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+            })?;
+            if let Some((staged_file, restore)) = staged {
+                staged_path = Some(staged_file);
+                restore_guard = Some(std::mem::DropGuard::new(path, restore));
+            }
+        }
+    }
 
     if query.delete_access_points {
         let access_point_ids = sqlx::query_scalar!(
@@ -124,6 +158,13 @@ pub async fn delete_floor(
         tracing::error!("Failed to commit floor deletion: {error}");
         ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
     })?;
+
+    if let Some(guard) = restore_guard {
+        let _ = std::mem::DropGuard::dismiss(guard);
+    }
+    if let Some(path) = staged_path {
+        remove_staged_file(&path);
+    }
 
     Ok(StatusCode::NO_CONTENT)
 }

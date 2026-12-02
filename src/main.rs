@@ -2,8 +2,6 @@
 
 use utoipa_swagger_ui::SwaggerUi;
 
-use crate::api::state::AppState;
-
 use anyhow::Result;
 
 pub use ap_mapper::{api, db};
@@ -20,11 +18,9 @@ pub use ap_mapper::{api, db};
 #[tokio::main]
 async fn main() -> Result<()> {
     let db = db::init("sqlite://data/ap-mapper.db").await?;
+    let app_state = api::state::AppState::new(db);
 
-    let app_state = AppState::new(db);
-
-    let (router, openapi) = api::router().with_state(app_state).split_for_parts();
-
+    let (router, openapi) = api::app_router(app_state);
     let app = router.merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", openapi));
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")

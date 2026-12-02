@@ -56,7 +56,17 @@ The deletion tests also verify the resulting AP/BSSID database state and removal
 
 ### Floor plans
 
-Floor-plan upload, retrieval, and standalone deletion do not yet have dedicated integration-test coverage. Binary floor-plan storage is not implemented.
+`tests/api/floor_plans.rs` covers:
+
+- Uploading known and unrecognized `image/*` media types, UUID-based filenames, extension selection, database URL persistence, and replacement/removal of the previous file.
+- Rejecting non-image media types and request bodies larger than 100 MiB without changing persisted state.
+- Missing floors, missing plan references, and missing referenced files during retrieval.
+- Returning image bytes with the inferred content type and serving the same image through its public static URL.
+- Standalone deletion, including missing floor/reference responses and clearing a stale reference when its file is already missing.
+- Rollback compensation: replacement restores the previous file after a database update failure; standalone and floor deletion restore staged files when their database operation fails.
+- Floor deletion removing an associated image and succeeding when the referenced file is already missing.
+
+The tests use an isolated temporary directory for each application instance; they do not depend on `/data/floorplans` or leave test files behind.
 
 ## Test maintenance during implementation
 
