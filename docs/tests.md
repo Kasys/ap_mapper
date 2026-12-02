@@ -42,14 +42,21 @@ The BSSID assignment endpoints have integration coverage in `tests/api/bssids.rs
 - Unassigning while preserving the BSSID record by default, optionally deleting the record, including missing and invalid assignments.
 - Case-insensitive database matching for GET, unassign, and delete operations when the stored MAC uses different casing; primary-key uniqueness checks.
 
-### Remaining API coverage
+### Floors
 
-The following areas do not yet have dedicated integration-test files in the current test suite:
+The basic Floor CRUD endpoints have integration coverage in `tests/api/floors.rs`:
 
-- Floor CRUD endpoints.
-- Floor-plan upload, retrieval, and deletion endpoints.
+- `POST /api/floors` – generated IDs, complete response, optional description, and persistence.
+- `GET /api/floors` – empty and populated results, name/level ordering, duplicate names, and AP counts.
+- `GET /api/floors/{id}` – complete floor data, associated AP summaries and positions, and missing floors.
+- `PATCH /api/floors/{id}` – supplied-field updates, description setting and clearing, omitted-field preservation, and missing floors.
+- `DELETE /api/floors/{id}` – default AP unlinking, optional AP deletion, optional recursive BSSID deletion, invalid option combinations, and missing floors.
 
-Add tests for these operations as their handlers are implemented. Keep BSSID subresource tests separate from the basic AP endpoint tests.
+The deletion tests also verify the resulting AP/BSSID database state and removal of the floor row (and therefore its stored floor-plan URL reference).
+
+### Floor plans
+
+Floor-plan upload, retrieval, and standalone deletion do not yet have dedicated integration-test coverage. Binary floor-plan storage is not implemented.
 
 ## Test maintenance during implementation
 

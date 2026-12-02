@@ -70,3 +70,43 @@ pub async fn get_access_point(
         bssids,
     }))
 }
+
+/// Deletes an access point and either unlinks or deletes its BSSIDs.
+///
+/// Returns `None` if the access point does not exist. BSSID deletion and AP
+/// deletion use the caller's transaction so callers can combine this
+/// operation atomically with other database changes.
+///
+/// # Errors
+///
+/// Returns the SQLx error if either deletion fails.
+pub async fn delete_access_point(
+    tx: &mut Transaction<'_, Sqlite>,
+    id: &str,
+    delete_bssids: bool,
+) -> Result<Option<String>, sqlx::Error> {
+    if delete_bssids {
+        sqlx::query!(
+            r#"
+            DELETE FROM bssids
+            WHERE access_point_id = ?
+            "#,
+            id
+        )
+        .execute(&mut **tx)
+        .await?;
+    }
+
+    let result = sqlx::query!(
+        r#"
+        DELETE FROM access_points
+        WHERE id = ?
+        RETURNING id
+        "#,
+        id
+    )
+    .fetch_optional(&mut **tx)
+    .await?;
+
+    Ok(result.map(|row| row.id))
+}

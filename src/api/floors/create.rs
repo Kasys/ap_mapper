@@ -1,10 +1,15 @@
 //! Handler and request type for creating floors.
 
-use axum::{Json, http::StatusCode};
+use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use uuid::Uuid;
 
-use crate::api::floors::types::FloorResponse;
+use crate::api::{
+    error::{ApiError, ApiResult, ErrorCode, error_codes},
+    floors::types::FloorResponse,
+    state::AppState,
+};
 
 /// Input used to create a floor.
 #[derive(Debug, Deserialize, ToSchema)]
@@ -29,19 +34,50 @@ pub struct CreateFloorRequest {
     ),
     responses(
         (
-            status = 201,
+            status = StatusCode::CREATED,
             description = "Floor created successfully",
             body = FloorResponse
-        )
+        ),
+        error_codes::InternalServerError
     )
 )]
 /// Creates a floor and returns its resource representation.
 ///
-/// # Panics
+/// # Errors
 ///
-/// This handler is currently a placeholder and panics until the endpoint is implemented.
+/// Returns an API error if the database operation fails.
 pub async fn create_floor(
+    State(state): State<AppState>,
     Json(payload): Json<CreateFloorRequest>,
-) -> Result<(StatusCode, Json<FloorResponse>), StatusCode> {
-    todo!()
+) -> ApiResult<(StatusCode, Json<FloorResponse>)> {
+    let id = Uuid::new_v4().to_string();
+
+    sqlx::query!(
+        r#"
+        INSERT INTO floors (id, name, description, level)
+        VALUES (?, ?, ?, ?)
+        "#,
+        &id,
+        &payload.name,
+        &payload.description,
+        payload.level
+    )
+    .execute(&state.db)
+    .await
+    .map_err(|error| {
+        tracing::error!("Failed to create floor: {error}");
+        ApiError::new(ErrorCode::InternalServerError, "Failed to create floor")
+    })?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(FloorResponse {
+            id,
+            name: payload.name,
+            description: payload.description,
+            level: payload.level,
+            floor_plan_url: None,
+            access_points: Vec::new(),
+        }),
+    ))
 }

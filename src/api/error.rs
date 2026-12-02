@@ -110,6 +110,10 @@ define_error_codes!(
             StatusCode::NOT_FOUND,
             "Floor Not Found",
             "The specified floor does not exist"),
+        InvalidFloorDeletionOptions => (
+            StatusCode::BAD_REQUEST,
+            "Invalid Floor Deletion Options",
+            "Deleting BSSIDs requires deleting their associated access points"),
         BssidAlreadyExists => (
             StatusCode::CONFLICT,
             "BSSID Already Exists",
@@ -191,7 +195,7 @@ impl From<ApiError> for ApiErrorResponse {
 /// Internal error returned by API handlers and converted into an HTTP response.
 #[derive(Debug)]
 pub struct ApiError {
-    /// Category determining the HTTP status and stable error metadata.
+    /// Category determining the HTTP status and stable response metadata.
     pub code: ErrorCode,
     /// Request-specific detail included in the response.
     pub detail: String,

@@ -1,26 +1,129 @@
-//! Handler for deleting floors.
+//! Handler for deleting floors and optionally their access points.
 
-use axum::{extract::Path, http::StatusCode};
+use axum::{
+    extract::{Path, Query, State},
+    http::StatusCode,
+};
+use serde::Deserialize;
+
+use crate::api::{
+    aps::service as ap_service,
+    error::{ApiError, ApiResult, ErrorCode, error_codes},
+    state::AppState,
+};
+
+/// Options controlling how associated access points and BSSIDs are handled.
+#[derive(Debug, Default, Deserialize)]
+pub struct DeleteFloorQuery {
+    /// Delete access points assigned to the floor instead of unlinking them.
+    #[serde(default)]
+    pub delete_access_points: bool,
+    /// Delete BSSIDs belonging to deleted access points.
+    #[serde(default)]
+    pub delete_bssids: bool,
+}
 
 #[utoipa::path(
     delete,
     path = "/{id}",
     tag = "Floors",
     summary = "Delete a floor",
-    description = "Deletes a floor and unlinks all associated access points.",
+    description = "Deletes a floor and its floor-plan reference. By default, associated access points are preserved and unlinked. Access points can optionally be deleted; their BSSIDs are preserved and unlinked by default, or deleted when delete_bssids=true. delete_bssids=true requires delete_access_points=true.",
     params(
-        ("id" = String, Path, description = "Floor ID")
+        ("id" = String, Path, description = "Floor ID"),
+        ("delete_access_points" = Option<bool>, Query,
+            description = "Whether to delete associated access points instead of unlinking them (default: false)"),
+        ("delete_bssids" = Option<bool>, Query,
+            description = "Whether to delete BSSIDs belonging to deleted access points (default: false); requires delete_access_points=true")
     ),
     responses(
-        (status = 204, description = "Floor successfully deleted"),
-        (status = 404, description = "Floor not found")
+        (
+            status = StatusCode::NO_CONTENT,
+            description = "Floor successfully deleted"
+        ),
+        error_codes::FloorNotFound,
+        error_codes::InvalidFloorDeletionOptions,
+        error_codes::InternalServerError
     )
 )]
-/// Deletes a floor and clears the floor assignment of its access points.
+/// Deletes a floor and handles its access points and BSSIDs according to the query options.
 ///
-/// # Panics
+/// The database changes are performed in one transaction. The current application
+/// stores only the floor-plan URL in the database; deleting the floor removes that
+/// reference. Binary floor-plan storage is not implemented yet.
 ///
-/// This handler is currently a placeholder and panics until the endpoint is implemented.
-pub async fn delete_floor(Path(id): Path<String>) -> Result<StatusCode, StatusCode> {
-    todo!()
+/// # Errors
+///
+/// Returns an API error if the floor does not exist, the deletion options are
+/// inconsistent, or a database operation fails.
+pub async fn delete_floor(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<DeleteFloorQuery>,
+) -> ApiResult<StatusCode> {
+    if query.delete_bssids && !query.delete_access_points {
+        return Err(ApiError::new(
+            ErrorCode::InvalidFloorDeletionOptions,
+            "delete_bssids=true requires delete_access_points=true",
+        ));
+    }
+
+    let mut tx = state.db.begin().await.map_err(|error| {
+        tracing::error!("Failed to begin floor deletion transaction: {error}");
+        ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+    })?;
+
+    if query.delete_access_points {
+        let access_point_ids = sqlx::query_scalar!(
+            "SELECT id FROM access_points WHERE floor_id = ?",
+            &id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!("Failed to list access points for floor {id}: {error}");
+            ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+        })?;
+
+        for access_point_id in access_point_ids {
+            // The IDs were just queried in this transaction, so the result is not needed here.
+            let _ = ap_service::delete_access_point(
+                &mut tx,
+                &access_point_id,
+                query.delete_bssids,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(
+                    "Failed to delete access point {access_point_id} for floor {id}: {error}"
+                );
+                ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+            })?;
+        }
+    }
+
+    let deleted = sqlx::query!(
+        "DELETE FROM floors WHERE id = ? RETURNING id",
+        &id
+    )
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| {
+        tracing::error!("Failed to delete floor {id}: {error}");
+        ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+    })?;
+
+    if deleted.is_none() {
+        return Err(ApiError::new(
+            ErrorCode::FloorNotFound,
+            format!("Floor with ID '{id}' does not exist"),
+        ));
+    }
+
+    tx.commit().await.map_err(|error| {
+        tracing::error!("Failed to commit floor deletion: {error}");
+        ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+    })?;
+
+    Ok(StatusCode::NO_CONTENT)
 }
