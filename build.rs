@@ -14,6 +14,7 @@ fn main() {
     println!("cargo:rerun-if-changed=migrations");
 
     let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
         .build()
         .expect("failed to create build-script Tokio runtime");
 
