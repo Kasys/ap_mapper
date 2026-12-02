@@ -29,7 +29,7 @@ const MAX_UPLOAD_SIZE: usize = 100 * 1024 * 1024;
         ("id" = String, Path, description = "Unique identifier of the floor")
     ),
     request_body(
-        content = Vec<u8>,
+        content = [u8],
         content_type = "image/*",
         description = "Raw floor-plan image binary data"
     ),
