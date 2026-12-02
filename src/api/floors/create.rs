@@ -57,9 +57,9 @@ pub async fn create_floor(
         INSERT INTO floors (id, name, description, level)
         VALUES (?, ?, ?, ?)
         "#,
-        id,
-        payload.name,
-        payload.description,
+        &id,
+        &payload.name,
+        &payload.description,
         payload.level
     )
     .execute(&state.db)

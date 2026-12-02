@@ -74,7 +74,7 @@ pub async fn delete_floor(
 
     let exists = sqlx::query_scalar!(
         "SELECT id FROM floors WHERE id = ?",
-        id
+        &id
     )
     .fetch_optional(&mut *tx)
     .await
@@ -99,7 +99,7 @@ pub async fn delete_floor(
                     SELECT id FROM access_points WHERE floor_id = ?
                 )
                 "#,
-                id
+                &id
             )
             .execute(&mut *tx)
             .await
@@ -111,7 +111,7 @@ pub async fn delete_floor(
 
         sqlx::query!(
             "DELETE FROM access_points WHERE floor_id = ?",
-            id
+            &id
         )
         .execute(&mut *tx)
         .await
@@ -121,7 +121,7 @@ pub async fn delete_floor(
         })?;
     }
 
-    sqlx::query!("DELETE FROM floors WHERE id = ?", id)
+    sqlx::query!("DELETE FROM floors WHERE id = ?", &id)
         .execute(&mut *tx)
         .await
         .map_err(|error| {

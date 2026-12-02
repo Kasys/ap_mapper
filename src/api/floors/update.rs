@@ -69,7 +69,7 @@ pub async fn update_floor(
         FROM floors
         WHERE id = ?
         "#,
-        id
+        &id
     )
     .fetch_optional(&mut *tx)
     .await
@@ -97,7 +97,7 @@ pub async fn update_floor(
         name,
         description,
         level,
-        id
+        &id
     )
     .execute(&mut *tx)
     .await
