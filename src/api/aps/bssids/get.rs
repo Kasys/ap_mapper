@@ -46,7 +46,7 @@ pub async fn get_bssid(
         r#"
         SELECT mac, ssid, band, frequency AS "frequency: u32"
         FROM bssids
-        WHERE mac = ? COLLATE NOCASE
+        WHERE mac = ?
           AND access_point_id = ?
         "#,
         mac,
