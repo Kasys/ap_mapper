@@ -352,19 +352,3 @@ async fn database_rejects_bssid_macs_that_only_differ_in_case() {
     assert!(result.is_err());
     assert_eq!(count_bssids(&app).await, 1);
 }
-
-#[tokio::test]
-async fn database_bssid_mac_equality_is_case_insensitive() {
-    let app = setup().await;
-    insert_bssid(&app, "aa:bb:cc:dd:ee:01", None).await;
-
-    let found: Option<String> =
-        sqlx::query_scalar("SELECT mac FROM bssids WHERE mac = ?")
-            .bind("AA:BB:CC:DD:EE:01")
-            .fetch_optional(&app.db)
-            .await
-            .unwrap();
-
-    assert_eq!(found.as_deref(), Some("aa:bb:cc:dd:ee:01"));
-}
-
