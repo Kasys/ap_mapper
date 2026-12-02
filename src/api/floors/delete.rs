@@ -7,6 +7,7 @@ use axum::{
 use serde::Deserialize;
 
 use crate::api::{
+    aps::service as ap_service,
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
 };
@@ -72,62 +73,47 @@ pub async fn delete_floor(
         ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
     })?;
 
-    let exists = sqlx::query_scalar!(
-        "SELECT id FROM floors WHERE id = ?",
+    if query.delete_access_points {
+        let access_point_ids = sqlx::query_scalar!(
+            "SELECT id FROM access_points WHERE floor_id = ?",
+            &id
+        )
+        .fetch_all(&mut *tx)
+        .await
+        .map_err(|error| {
+            tracing::error!("Failed to list access points for floor {id}: {error}");
+            ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+        })?;
+
+        for access_point_id in access_point_ids {
+            ap_service::delete_access_point(&mut tx, &access_point_id, query.delete_bssids)
+                .await
+                .map_err(|error| {
+                    tracing::error!(
+                        "Failed to delete access point {access_point_id} for floor {id}: {error}"
+                    );
+                    ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+                })?;
+        }
+    }
+
+    let deleted = sqlx::query!(
+        "DELETE FROM floors WHERE id = ? RETURNING id",
         &id
     )
     .fetch_optional(&mut *tx)
     .await
     .map_err(|error| {
-        tracing::error!("Failed to check floor existence: {error}");
+        tracing::error!("Failed to delete floor {id}: {error}");
         ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
     })?;
 
-    if exists.is_none() {
+    if deleted.is_none() {
         return Err(ApiError::new(
             ErrorCode::FloorNotFound,
             format!("Floor with ID '{id}' does not exist"),
         ));
     }
-
-    if query.delete_access_points {
-        if query.delete_bssids {
-            sqlx::query!(
-                r#"
-                DELETE FROM bssids
-                WHERE access_point_id IN (
-                    SELECT id FROM access_points WHERE floor_id = ?
-                )
-                "#,
-                &id
-            )
-            .execute(&mut *tx)
-            .await
-            .map_err(|error| {
-                tracing::error!("Failed to delete BSSIDs for floor {id}: {error}");
-                ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
-            })?;
-        }
-
-        sqlx::query!(
-            "DELETE FROM access_points WHERE floor_id = ?",
-            &id
-        )
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| {
-            tracing::error!("Failed to delete access points for floor {id}: {error}");
-            ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
-        })?;
-    }
-
-    sqlx::query!("DELETE FROM floors WHERE id = ?", &id)
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| {
-            tracing::error!("Failed to delete floor {id}: {error}");
-            ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
-        })?;
 
     tx.commit().await.map_err(|error| {
         tracing::error!("Failed to commit floor deletion: {error}");

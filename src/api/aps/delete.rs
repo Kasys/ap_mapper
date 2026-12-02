@@ -7,6 +7,7 @@ use axum::{
 use serde::Deserialize;
 
 use crate::api::{
+    aps::service,
     error::{ApiError, ApiResult, ErrorCode, error_codes},
     state::AppState,
 };
@@ -60,46 +61,18 @@ pub async fn delete_access_point(
         )
     })?;
 
-    if query.delete_bssids {
-        sqlx::query!(
-            r#"
-            DELETE FROM bssids
-            WHERE access_point_id = ?
-            "#,
-            id
-        )
-        .execute(&mut *transaction)
+    let deleted_id = service::delete_access_point(&mut transaction, &id, query.delete_bssids)
         .await
         .map_err(|error| {
-            tracing::error!("Failed to delete associated BSSIDs: {error}");
+            tracing::error!("Failed to delete access point {id}: {error}");
 
             ApiError::new(
                 ErrorCode::InternalServerError,
                 "Failed to delete access point",
             )
         })?;
-    }
 
-    let result = sqlx::query!(
-        r#"
-        DELETE FROM access_points
-        WHERE id = ?
-        RETURNING id
-        "#,
-        id
-    )
-    .fetch_optional(&mut *transaction)
-    .await
-    .map_err(|error| {
-        tracing::error!("Failed to delete access point: {error}");
-
-        ApiError::new(
-            ErrorCode::InternalServerError,
-            "Failed to delete access point",
-        )
-    })?;
-
-    if result.is_none() {
+    if deleted_id.is_none() {
         return Err(ApiError::new(
             ErrorCode::AccessPointNotFound,
             format!("Access point with ID '{id}' does not exist"),

@@ -67,43 +67,22 @@ pub async fn update_floor(
         ApiError::new(ErrorCode::InternalServerError, "Failed to update floor")
     })?;
 
-    let current = sqlx::query!(
-        r#"
-        SELECT
-            name,
-            description,
-            level as "level: i32"
-        FROM floors
-        WHERE id = ?
-        "#,
-        &id
-    )
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!("Failed to retrieve floor before update: {error}");
-        ApiError::new(ErrorCode::InternalServerError, "Failed to update floor")
-    })?
-    .ok_or_else(|| {
-        ApiError::new(
-            ErrorCode::FloorNotFound,
-            format!("Floor with ID '{id}' does not exist"),
-        )
-    })?;
-
-    let name = payload.name.unwrap_or(current.name);
-    let description = payload.description.unwrap_or(current.description);
-    let level = payload.level.unwrap_or(current.level);
-
-    sqlx::query!(
+    let result = sqlx::query!(
         r#"
         UPDATE floors
-        SET name = ?, description = ?, level = ?
+        SET
+            name = COALESCE(?, name),
+            description = CASE
+                WHEN ? THEN ?
+                ELSE description
+            END,
+            level = COALESCE(?, level)
         WHERE id = ?
         "#,
-        name,
-        description,
-        level,
+        payload.name,
+        payload.description.is_some(),
+        payload.description,
+        payload.level,
         &id
     )
     .execute(&mut *tx)
@@ -112,6 +91,13 @@ pub async fn update_floor(
         tracing::error!("Failed to update floor {id}: {error}");
         ApiError::new(ErrorCode::InternalServerError, "Failed to update floor")
     })?;
+
+    if result.rows_affected() == 0 {
+        return Err(ApiError::new(
+            ErrorCode::FloorNotFound,
+            format!("Floor with ID '{id}' does not exist"),
+        ));
+    }
 
     let floor = service::get_floor(&mut tx, &id)
         .await
