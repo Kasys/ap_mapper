@@ -1,6 +1,10 @@
 //! Handler and request type for updating floors.
 
-use axum::{Json, extract::{Path, State}, http::StatusCode};
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+};
 use serde::Deserialize;
 use serde_with::rust::double_option;
 use utoipa::ToSchema;
@@ -65,7 +69,10 @@ pub async fn update_floor(
 
     let current = sqlx::query!(
         r#"
-        SELECT name, description, level
+        SELECT
+            name,
+            description,
+            level as "level: i32"
         FROM floors
         WHERE id = ?
         "#,
@@ -113,7 +120,10 @@ pub async fn update_floor(
             ApiError::new(ErrorCode::InternalServerError, "Failed to update floor")
         })?
         .ok_or_else(|| {
-            ApiError::new(ErrorCode::InternalServerError, "Failed to retrieve updated floor")
+            ApiError::new(
+                ErrorCode::InternalServerError,
+                "Failed to retrieve updated floor",
+            )
         })?;
 
     tx.commit().await.map_err(|error| {

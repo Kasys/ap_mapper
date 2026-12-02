@@ -2,11 +2,7 @@
 
 use sqlx::{Sqlite, Transaction};
 
-use crate::api::{
-    aps::types::AccessPointSummary,
-    floors::types::FloorResponse,
-    types::Position,
-};
+use crate::api::{aps::types::AccessPointSummary, floors::types::FloorResponse, types::Position};
 
 /// Retrieves a floor and its assigned access points using the caller's transaction.
 ///
@@ -21,7 +17,12 @@ pub async fn get_floor(
 ) -> Result<Option<FloorResponse>, sqlx::Error> {
     let Some(floor) = sqlx::query!(
         r#"
-        SELECT id, name, description, level, floor_plan_url
+        SELECT
+            id,
+            name,
+            description,
+            level as "level: i32",
+            floor_plan_url
         FROM floors
         WHERE id = ?
         "#,

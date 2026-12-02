@@ -65,7 +65,7 @@ pub async fn list_floors(
             f.id,
             f.name,
             f.description,
-            f.level,
+            f.level as "level: i32",
             f.floor_plan_url,
             COUNT(ap.id) AS "ap_count: i64"
         FROM floors f
@@ -78,10 +78,7 @@ pub async fn list_floors(
     .await
     .map_err(|error| {
         tracing::error!("Failed to list floors: {error}");
-        ApiError::new(
-            ErrorCode::InternalServerError,
-            "Failed to retrieve floors",
-        )
+        ApiError::new(ErrorCode::InternalServerError, "Failed to retrieve floors")
     })?;
 
     let floors = rows
@@ -96,8 +93,5 @@ pub async fn list_floors(
         })
         .collect();
 
-    Ok((
-        StatusCode::OK,
-        Json(FloorsResponse { floors }),
-    ))
+    Ok((StatusCode::OK, Json(FloorsResponse { floors })))
 }
