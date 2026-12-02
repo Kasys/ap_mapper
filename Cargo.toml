@@ -3,6 +3,7 @@ name = "ap_mapper"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
+default-run = "ap_mapper"
 
 [dependencies]
 axum = "0.8"
