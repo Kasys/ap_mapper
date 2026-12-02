@@ -189,6 +189,31 @@ async fn update_floor_changes_supplied_fields_and_clears_description() {
 }
 
 #[tokio::test]
+async fn update_floor_can_set_description() {
+    let app = setup().await;
+    sqlx::query!(
+        "INSERT INTO floors (id, name, level) VALUES (?, ?, ?)",
+        "floor-1",
+        "Original",
+        0
+    )
+    .execute(&app.db)
+    .await
+    .unwrap();
+
+    let response = request(
+        &app,
+        Method::PATCH,
+        "/api/floors/floor-1",
+        Some(json!({"description": "New description"})),
+    )
+    .await;
+
+    let body: Value = response_json(response).await;
+    assert_eq!(body["description"], "New description");
+}
+
+#[tokio::test]
 async fn update_floor_preserves_omitted_fields() {
     let app = setup().await;
     sqlx::query!(
@@ -245,6 +270,17 @@ async fn delete_floor_unlinks_access_points_and_removes_floor_plan_reference() {
     .await
     .unwrap();
     insert_test_access_point(&app, "ap-1", Some("floor-1"), None).await;
+    sqlx::query!(
+        "INSERT INTO bssids (mac, ssid, band, frequency, access_point_id) VALUES (?, ?, ?, ?, ?)",
+        "AA:BB:CC:DD:EE:03",
+        "Network",
+        "5GHz",
+        5180_i64,
+        "ap-1"
+    )
+    .execute(&app.db)
+    .await
+    .unwrap();
 
     let response = request(&app, Method::DELETE, "/api/floors/floor-1", None).await;
 
@@ -261,6 +297,13 @@ async fn delete_floor_unlinks_access_points_and_removes_floor_plan_reference() {
         .await
         .unwrap();
     assert_eq!(floor_count, 0);
+    assert_eq!(count_bssids(&app).await, 1);
+    let bssid_assignment: Option<String> =
+        sqlx::query_scalar("SELECT access_point_id FROM bssids")
+            .fetch_one(&app.db)
+            .await
+            .unwrap();
+    assert_eq!(bssid_assignment.as_deref(), Some("ap-1"));
 }
 
 #[tokio::test]
