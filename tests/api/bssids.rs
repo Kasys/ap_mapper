@@ -270,3 +270,101 @@ async fn assign_bssid_normalizes_lowercase_mac() {
         .unwrap();
     assert_eq!(stored, "AA:BB:CC:DD:EE:01");
 }
+
+#[tokio::test]
+async fn get_bssid_matches_stored_mac_case_insensitively() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_bssid(&app, "aa:bb:cc:dd:ee:01", Some("ap-1")).await;
+
+    let response = request(
+        &app,
+        Method::GET,
+        "/api/aps/ap-1/bssids/AA:BB:CC:DD:EE:01",
+        None,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let body: Value = response_json(response).await;
+    assert_eq!(body["mac"], "aa:bb:cc:dd:ee:01");
+}
+
+#[tokio::test]
+async fn unassign_bssid_matches_stored_mac_case_insensitively() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_bssid(&app, "aa:bb:cc:dd:ee:01", Some("ap-1")).await;
+
+    let response = request(
+        &app,
+        Method::DELETE,
+        "/api/aps/ap-1/bssids/AA:BB:CC:DD:EE:01",
+        None,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(count_bssids(&app).await, 1);
+
+    let access_point_id: Option<String> =
+        sqlx::query_scalar("SELECT access_point_id FROM bssids WHERE mac = ?")
+            .bind("aa:bb:cc:dd:ee:01")
+            .fetch_one(&app.db)
+            .await
+            .unwrap();
+    assert!(access_point_id.is_none());
+}
+
+#[tokio::test]
+async fn delete_bssid_matches_stored_mac_case_insensitively() {
+    let app = setup().await;
+    insert_test_access_point(&app, "ap-1", None, None).await;
+    insert_bssid(&app, "aa:bb:cc:dd:ee:01", Some("ap-1")).await;
+
+    let response = request(
+        &app,
+        Method::DELETE,
+        "/api/aps/ap-1/bssids/AA:BB:CC:DD:EE:01?delete_bssid=true",
+        None,
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(count_bssids(&app).await, 0);
+}
+
+#[tokio::test]
+async fn database_rejects_bssid_macs_that_only_differ_in_case() {
+    let app = setup().await;
+    insert_bssid(&app, "aa:bb:cc:dd:ee:01", None).await;
+
+    let result = sqlx::query(
+        "INSERT INTO bssids (mac, ssid, band, frequency) VALUES (?, ?, ?, ?)",
+    )
+    .bind("AA:BB:CC:DD:EE:01")
+    .bind("Duplicate Network")
+    .bind("5GHz")
+    .bind(5180_i64)
+    .execute(&app.db)
+    .await;
+
+    assert!(result.is_err());
+    assert_eq!(count_bssids(&app).await, 1);
+}
+
+#[tokio::test]
+async fn database_bssid_mac_equality_is_case_insensitive() {
+    let app = setup().await;
+    insert_bssid(&app, "aa:bb:cc:dd:ee:01", None).await;
+
+    let found: Option<String> =
+        sqlx::query_scalar("SELECT mac FROM bssids WHERE mac = ?")
+            .bind("AA:BB:CC:DD:EE:01")
+            .fetch_optional(&app.db)
+            .await
+            .unwrap();
+
+    assert_eq!(found.as_deref(), Some("aa:bb:cc:dd:ee:01"));
+}
+
