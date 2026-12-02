@@ -79,7 +79,7 @@ macro_rules! define_error_codes {
                         let response = utoipa::openapi::response::ResponseBuilder::new()
                             .description(description)
                             .content(
-                                "application/json",
+                                "application/problem+json",
                                 utoipa::openapi::content::ContentBuilder::new()
                                     .schema(Some(utoipa::schema!(crate::api::error::ApiErrorResponse)))
                                     .build(),

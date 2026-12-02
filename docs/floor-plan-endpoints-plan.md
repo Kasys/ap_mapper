@@ -8,9 +8,9 @@ The work follows the agreed three-step workflow:
 
 1. Clarify the HTTP and storage contracts.
 2. Record the implementation plan.
-3. Implement after the plan has been reviewed and approved.
+3. Implement after the plan has been reviewed and approved. (Completed.)
 
-This document records step 2. It is a plan, not an implementation specification that overrides the existing API contract.
+This document records the agreed implementation plan. The user approved implementation on 2026-12-02; the implementation and verification status are tracked in `api_implementation.md`.
 
 ## Agreed contracts
 
@@ -111,6 +111,7 @@ These compensating operations protect against ordinary handler and database erro
 
 - Reuse `FloorNotFound` for a missing floor and `InternalServerError` for unexpected filesystem or database failures.
 - Add a distinct `FloorPlanNotFound` 404 error for a missing plan reference/file where the endpoint contract distinguishes it from a missing floor.
+- Add `PayloadTooLarge` for uploads exceeding the 100 MiB body limit so the 413 response uses the standard API error format.
 - Add `UnsupportedMediaType` for uploads whose media type is not `image/*`.
 - Keep success statuses at 204 for upload/delete and 200 for retrieval.
 - Update the Utoipa declarations and regenerate `docs/openapi.json` so documented responses and actual handler behavior agree.
@@ -185,6 +186,6 @@ Implementation may affect (the final set depends on the inspected code during im
 - `tests/api/floors.rs` and/or a dedicated floor-plan integration test module.
 - `docs/openapi.json`, `docs/api_implementation.md`, and `docs/tests.md`.
 
-## Review gate
+## Implementation outcome
 
-This plan records the agreed contracts and proposed implementation approach. Review it before implementation begins. No endpoint implementation changes are included in this planning step.
+Implementation is complete in the feature branch. The current source code and generated `openapi.json` are authoritative for the delivered behavior; see `api_implementation.md` and `tests.md` for status and coverage.

@@ -50,11 +50,11 @@ The five Floor CRUD endpoints are implemented and covered by integration tests i
 
 | Operation | Status | Implementation |
 |---|---|---|
-| Upload | Not started | `src/api/floors/plan/upload.rs` |
-| Get | Not started | `src/api/floors/plan/get.rs` |
-| Delete | Not started | `src/api/floors/plan/delete.rs` |
+| Upload | Done | `src/api/floors/plan/upload.rs` |
+| Get | Done | `src/api/floors/plan/get.rs` |
+| Delete | Done | `src/api/floors/plan/delete.rs` |
 
-The endpoint declarations exist, but the handlers currently contain `todo!()`. Implement binary handling, persistence, content-type behavior, error handling, and integration tests.
+The endpoints store images under `/data/floorplans`, persist public URLs, support replacement and retrieval, and remove files on standalone or floor deletion. The application serves files through `/floorplans`. Integration coverage lives in `tests/api/floor_plans.rs`.
 
 ## Suggested implementation order
 
