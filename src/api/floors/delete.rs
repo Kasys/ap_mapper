@@ -31,9 +31,9 @@ pub struct DeleteFloorQuery {
     params(
         ("id" = String, Path, description = "Floor ID"),
         ("delete_access_points" = Option<bool>, Query,
-            description = "Whether to delete associated access points instead of unlinking them"),
+            description = "Whether to delete associated access points instead of unlinking them (default: false)"),
         ("delete_bssids" = Option<bool>, Query,
-            description = "Whether to delete BSSIDs belonging to deleted access points; requires delete_access_points=true")
+            description = "Whether to delete BSSIDs belonging to deleted access points (default: false); requires delete_access_points=true")
     ),
     responses(
         (
