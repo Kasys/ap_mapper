@@ -288,3 +288,25 @@ async fn delete_floor_restores_floor_plan_file_when_database_delete_fails() {
     assert_eq!(current_url, url);
     assert_eq!(fs::read(app.floor_plan_dir.path().join(filename)).unwrap(), b"original");
 }
+
+
+#[tokio::test]
+async fn upload_and_retrieve_unknown_image_media_type() {
+    let app = setup().await;
+    create_test_floor(&app, "floor-1").await;
+
+    let upload = binary_request(
+        &app,
+        Method::PUT,
+        "/api/floors/floor-1/plan",
+        "image/x-custom",
+        b"custom image".to_vec(),
+    )
+    .await;
+    assert_eq!(upload.status(), StatusCode::NO_CONTENT);
+
+    let response = request(&app, Method::GET, "/api/floors/floor-1/plan", None).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers().get("content-type").unwrap(), "image/x-custom");
+    assert_eq!(response_bytes(response).await.as_ref(), b"custom image");
+}

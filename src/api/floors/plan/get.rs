@@ -82,7 +82,13 @@ pub async fn get_floor_plan(
         }
     })?;
 
-    let media_type = mime_guess::from_path(&path).first_or_octet_stream().to_string();
+    let guessed_media_type = mime_guess::from_path(&path).first_or_octet_stream();
+    let media_type = if guessed_media_type == mime::APPLICATION_OCTET_STREAM {
+        let extension = path.extension().and_then(|value| value.to_str()).unwrap_or("octet-stream");
+        format!("image/{extension}")
+    } else {
+        guessed_media_type.to_string()
+    };
     let content_type = HeaderValue::from_str(&media_type).map_err(|error| {
         tracing::error!("Failed to construct floor-plan content type: {error}");
         ApiError::new(ErrorCode::InternalServerError, "Failed to retrieve floor plan")

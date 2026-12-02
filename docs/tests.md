@@ -58,7 +58,7 @@ The deletion tests also verify the resulting AP/BSSID database state and removal
 
 `tests/api/floor_plans.rs` covers:
 
-- Uploading image data, UUID-based filenames, extension selection, database URL persistence, and replacement/removal of the previous file.
+- Uploading known and unrecognized `image/*` media types, UUID-based filenames, extension selection, database URL persistence, and replacement/removal of the previous file.
 - Rejecting non-image media types and request bodies larger than 100 MiB without changing persisted state.
 - Missing floors, missing plan references, and missing referenced files during retrieval.
 - Returning image bytes with the inferred content type and serving the same image through its public static URL.

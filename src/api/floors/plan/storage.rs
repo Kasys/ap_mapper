@@ -21,7 +21,10 @@ pub fn file_path_for_url(directory: &Path, url: &str) -> Option<PathBuf> {
 
     Uuid::parse_str(id).ok()?;
     if extension.is_empty()
-        || !extension.chars().all(|character| character.is_ascii_alphanumeric())
+        || extension.starts_with('.')
+        || !extension.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '.' | '+' | '-' | '_')
+        })
     {
         return None;
     }
@@ -38,11 +41,10 @@ pub fn extension_for_mime(media_type: &mime::Mime) -> String {
             media_type
                 .subtype()
                 .as_str()
-                .split('+')
-                .next()
-                .unwrap_or("img")
                 .chars()
-                .filter(|character| character.is_ascii_alphanumeric())
+                .filter(|character| {
+                    character.is_ascii_alphanumeric() || matches!(character, '.' | '+' | '-' | '_')
+                })
                 .collect::<String>()
         })
 }
