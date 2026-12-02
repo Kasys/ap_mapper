@@ -19,6 +19,10 @@ The tests use the real Axum router and a separate in-memory database for each te
 
 The integration tests are organized by resource under `tests/api/`.
 
+### Database initialization
+
+A unit test in `src/db/mod.rs` verifies that initializing a file-backed database creates a missing parent directory and database file.
+
 ### Access points
 
 The five basic AP endpoints have integration coverage:
