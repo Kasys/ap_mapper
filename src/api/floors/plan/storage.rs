@@ -1,8 +1,7 @@
 //! Filesystem helpers for floor-plan images.
 
 use std::{
-    fs,
-    io,
+    fs, io,
     path::{Path, PathBuf},
 };
 
@@ -55,7 +54,7 @@ pub fn extension_for_mime(media_type: &mime::Mime) -> String {
 /// `std::mem::DropGuard`. A missing file is not an error.
 pub fn stage_file(
     original_path: &Path,
-) -> io::Result<Option<(PathBuf, impl FnOnce(PathBuf))>> {
+) -> io::Result<Option<(PathBuf, impl FnOnce(PathBuf) + use<>)>> {
     let metadata = match fs::symlink_metadata(original_path) {
         Ok(metadata) => metadata,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -73,33 +72,31 @@ pub fn stage_file(
         .file_name()
         .and_then(|filename| filename.to_str())
         .unwrap_or("floor-plan");
-    let staged_path = original_path.with_file_name(format!(
-        ".{filename}.{}.staged",
-        Uuid::new_v4()
-    ));
+    let staged_path =
+        original_path.with_file_name(format!(".{filename}.{}.staged", Uuid::new_v4()));
 
     fs::rename(original_path, &staged_path)?;
 
     let staged_for_restore = staged_path.clone();
-    Ok(Some((
-        staged_path,
-        move |original_path: PathBuf| {
-            if let Err(error) = fs::rename(&staged_for_restore, &original_path) {
-                tracing::error!(
-                    "Failed to restore floor-plan file {} to {}: {error}",
-                    staged_for_restore.display(),
-                    original_path.display()
-                );
-            }
-        },
-    )))
+    Ok(Some((staged_path, move |original_path: PathBuf| {
+        if let Err(error) = fs::rename(&staged_for_restore, &original_path) {
+            tracing::error!(
+                "Failed to restore floor-plan file {} to {}: {error}",
+                staged_for_restore.display(),
+                original_path.display()
+            );
+        }
+    })))
 }
 
 /// Removes a staged file after its database reference has been committed.
 pub fn remove_staged_file(path: &Path) {
     if let Err(error) = fs::remove_file(path) {
         if error.kind() != io::ErrorKind::NotFound {
-            tracing::error!("Failed to remove staged floor-plan file {}: {error}", path.display());
+            tracing::error!(
+                "Failed to remove staged floor-plan file {}: {error}",
+                path.display()
+            );
         }
     }
 }

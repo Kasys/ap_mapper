@@ -2,13 +2,15 @@
 
 use utoipa_axum::{router::OpenApiRouter, routes};
 
+use crate::api::state::AppState;
+
 mod delete;
 mod get;
 pub(super) mod storage;
 mod upload;
 
 /// Builds the floor-plan routes nested beneath a floor resource.
-pub fn router<S: Send + Sync + Clone + 'static>() -> OpenApiRouter<S> {
+pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::new().nest(
         "/{id}/plan",
         OpenApiRouter::new()
