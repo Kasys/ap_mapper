@@ -6,13 +6,10 @@ use super::types::Bssid;
 
 /// Inserts or updates a BSSID and assigns it to an access point.
 ///
-/// An existing BSSID is located case-insensitively and updated in place,
-/// preserving compatibility with records created before MAC normalization.
-/// Inserts a BSSID or updates its existing record, assigning it to an access point.
-///
-/// Existing records are matched case-insensitively and updated in place. This
-/// preserves compatibility with records created before MAC normalization.
-/// The caller owns the transaction and must commit or roll it back.
+/// Existing records are matched case-insensitively through the column's
+/// database collation and updated in place. This preserves compatibility with
+/// records created before MAC normalization. The caller owns the transaction
+/// and must commit or roll it back.
 ///
 /// # Errors
 ///
@@ -22,12 +19,10 @@ pub async fn assign_bssid(
     bssid: &Bssid,
     ap_id: &str,
 ) -> Result<(), sqlx::Error> {
-    let existing = sqlx::query_scalar::<_, String>(
-        "SELECT mac FROM bssids WHERE mac = ? COLLATE NOCASE",
-    )
-    .bind(&bssid.mac)
-    .fetch_optional(&mut **tx)
-    .await?;
+    let existing = sqlx::query_scalar::<_, String>("SELECT mac FROM bssids WHERE mac = ?")
+        .bind(&bssid.mac)
+        .fetch_optional(&mut **tx)
+        .await?;
 
     if let Some(existing) = existing {
         sqlx::query(

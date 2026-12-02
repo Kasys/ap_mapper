@@ -40,6 +40,7 @@ The BSSID assignment endpoints have integration coverage in `tests/api/bssids.rs
 - Reassigning a BSSID from another AP, and rejecting a missing AP, invalid MAC addresses, and path/body MAC mismatches.
 - Retrieving an assigned BSSID and handling missing assignments.
 - Unassigning while preserving the BSSID record by default, optionally deleting the record, including missing and invalid assignments.
+- Case-insensitive database matching for GET, unassign, and delete operations when the stored MAC uses different casing; primary-key uniqueness checks.
 
 ### Remaining API coverage
 

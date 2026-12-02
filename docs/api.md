@@ -14,7 +14,7 @@ AP Mapper manages persistent network-map configuration and, separately, temporar
 
 - **Floor:** A physical location on which access points can be positioned. A floor may have an associated floor-plan image.
 - **Access point (AP):** A physical wireless device. An AP may be assigned to a floor and may have a position on that floor.
-- **BSSID:** A wireless interface identified by its MAC address. A BSSID stores configured metadata such as its SSID, band, and frequency. It may be assigned to an AP.
+- **BSSID:** A wireless interface identified by its MAC address. MAC identity is case-insensitive in the database, so differences in letter casing do not create distinct BSSIDs. A BSSID stores configured metadata such as its SSID, band, and frequency. It may be assigned to an AP.
 - **Floor plan:** Binary image data associated with a floor. It is a separate resource, not part of the ordinary floor JSON representation.
 
 ### Temporary observations
