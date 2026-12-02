@@ -1,6 +1,6 @@
 # Integration tests
 
-This document describes the integration-test infrastructure, the coverage currently present in the repository, and the conventions for adding tests.
+This document describes the integration-test infrastructure, the coverage currently present in the repository, and the conventions for maintaining tests as the application changes.
 
 ## Test infrastructure
 
@@ -51,15 +51,32 @@ The following areas do not yet have dedicated integration-test files in the curr
 
 Add tests for these operations as their handlers are implemented. Keep BSSID subresource tests separate from the basic AP endpoint tests.
 
+## Test maintenance during implementation
+
+Test maintenance is part of every feature, fix, and refactor. Do not treat the existing test suite as something to which tests can only be added. For each behavior change, review the existing tests and decide which tests should be added, changed, or removed.
+
+Use this decision process:
+
+1. **Identify the affected behavior.** Inspect the implementation and the existing tests for the endpoint, resource, shared service, or database behavior being changed. Check the API contract and relevant documentation as well.
+2. **Keep tests whose behavior is still valid.** A test remains useful when it verifies a supported contract or regression boundary, even if the implementation changes.
+3. **Change tests when the expected contract changes.** Update assertions, fixtures, and test names when an existing test still covers the right scenario but its expected behavior has legitimately changed. Do not leave tests asserting obsolete behavior.
+4. **Add tests for uncovered behavior.** Cover new externally observable behavior, relevant success and failure paths, validation rules, boundary cases, and regressions. Prefer a focused test for a distinct behavior over duplicating an existing scenario.
+5. **Remove tests only when justified.** Remove a test when the behavior it describes no longer exists, the scenario is no longer valid, or its coverage is genuinely redundant with stronger tests. Do not delete a test merely because its implementation changed or because another test happens to exercise the same code path. Preserve distinct coverage of different observable outcomes and operations.
+6. **Keep the coverage documentation accurate.** Update this document whenever the test inventory, infrastructure, or conventions change. Remove references to deleted tests or behavior and add newly covered areas.
+
+Before finishing an implementation, explicitly review all affected tests and record the disposition of relevant cases: added, changed, kept, or removed. If no test changes are appropriate, confirm that existing coverage remains sufficient and explain why in the work report.
+
 ## Testing conventions
 
 - Give every test its own in-memory database by calling `setup`.
 - Exercise the actual application router without starting a network listener.
 - Use direct database inserts for prerequisites and fixtures where appropriate.
-- Test observable HTTP behavior: status codes, response bodies, and relevant database state.
-- Test error cases as well as successful cases.
+- Test observable behavior: HTTP status codes, response bodies, and relevant database state.
+- Test successful behavior as well as relevant error cases and validation boundaries.
 - Verify that failed operations do not leave partial database changes.
 - Avoid testing implementation details such as which SQL query was executed.
 - Reuse helpers from `tests/common`; add a helper when it removes meaningful fixture duplication.
+- Give tests descriptive names that communicate the scenario and expected behavior.
+- Keep tests independent; do not rely on execution order or shared mutable state.
 
 When adding coverage, group tests by resource or endpoint area under `tests/api/`. Keep the test assertions aligned with the current API contract in `docs/openapi.json` and the behavior of the implementation.
