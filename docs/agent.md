@@ -88,7 +88,7 @@ The current source code determines what is actually implemented. The OpenAPI spe
 - Follow the established project structure and coding conventions.
 - Prefer small, focused changes over unnecessary refactoring.
 - Avoid duplicating existing functionality.
-- Keep API behavior, database structure, OpenAPI documentation, and tests consistent.
+- Keep API behavior, database structure, OpenAPI documentation, and tests consistent. For every behavior change, review existing tests and add, change, or remove coverage as appropriate; follow `docs/tests.md`.
 - Consider error handling and validation as part of every implementation.
 - Do not silently introduce behavior that changes existing API contracts.
 - Do not invent missing requirements. Ask when an important design decision is unclear.
