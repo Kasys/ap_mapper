@@ -86,14 +86,19 @@ pub async fn delete_floor(
         })?;
 
         for access_point_id in access_point_ids {
-            ap_service::delete_access_point(&mut tx, &access_point_id, query.delete_bssids)
-                .await
-                .map_err(|error| {
-                    tracing::error!(
-                        "Failed to delete access point {access_point_id} for floor {id}: {error}"
-                    );
-                    ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
-                })?;
+            // The IDs were just queried in this transaction, so the result is not needed here.
+            let _ = ap_service::delete_access_point(
+                &mut tx,
+                &access_point_id,
+                query.delete_bssids,
+            )
+            .await
+            .map_err(|error| {
+                tracing::error!(
+                    "Failed to delete access point {access_point_id} for floor {id}: {error}"
+                );
+                ApiError::new(ErrorCode::InternalServerError, "Failed to delete floor")
+            })?;
         }
     }
 
