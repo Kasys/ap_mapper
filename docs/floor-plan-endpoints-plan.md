@@ -50,7 +50,7 @@ The `Content-Type` header is supplied by the client and is not proof that the by
 
 SQLite transactions cannot make filesystem operations truly atomic. Use compensating filesystem operations so ordinary request failures roll back both sides as far as possible.
 
-Use an RAII cleanup guard (the proposed dependency is `scopeguard`) for synchronous cleanup actions. Disarm guards only after the database transaction commits successfully.
+Use the standard-library `std::mem::DropGuard` for synchronous cleanup actions; no additional guard crate is needed. Set `rust-version = "1.100"` in `Cargo.toml` to declare the required minimum supported Rust version. Disarm guards only after the database transaction commits successfully.
 
 ### Upload or replacement
 
@@ -122,7 +122,7 @@ These compensating operations protect against ordinary handler and database erro
    - Define the storage directory and URL/path conversion in one place.
    - Add UUID filename generation and safe path resolution based only on server-generated filenames stored in the database.
    - Add MIME parsing/extension handling and response content-type inference.
-   - Add the cleanup/restore guard mechanism.
+   - Add the cleanup/restore guard mechanism using `std::mem::DropGuard`.
 2. **Upload and replacement**
    - Enforce the body-size limit and image media-type contract.
    - Implement new uploads and replacement with staged old-file cleanup.
