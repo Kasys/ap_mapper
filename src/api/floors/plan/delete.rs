@@ -22,7 +22,7 @@ use crate::api::{
     ),
     responses(
         (status = StatusCode::NO_CONTENT, description = "Floor plan successfully deleted"),
-        (status = StatusCode::NOT_FOUND, description = "The specified floor or floor plan does not exist", body = ApiErrorResponse),
+        (status = StatusCode::NOT_FOUND, description = "The specified floor or floor plan does not exist", body = ApiErrorResponse, content_type = "application/problem+json"),
         error_codes::InternalServerError
     )
 )]

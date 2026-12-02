@@ -110,6 +110,18 @@ define_error_codes!(
             StatusCode::NOT_FOUND,
             "Floor Not Found",
             "The specified floor does not exist"),
+        FloorPlanNotFound => (
+            StatusCode::NOT_FOUND,
+            "Floor Plan Not Found",
+            "The specified floor plan does not exist"),
+        UnsupportedMediaType => (
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "Unsupported Media Type",
+            "The request content type must be an image media type"),
+        PayloadTooLarge => (
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "Payload Too Large",
+            "The uploaded floor-plan image exceeds the maximum allowed size"),
         InvalidFloorDeletionOptions => (
             StatusCode::BAD_REQUEST,
             "Invalid Floor Deletion Options",

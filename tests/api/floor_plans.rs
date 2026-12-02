@@ -202,3 +202,89 @@ async fn delete_floor_succeeds_when_associated_floor_plan_file_is_missing() {
     let response = request(&app, Method::DELETE, "/api/floors/floor-1", None).await;
     assert_eq!(response.status(), StatusCode::NO_CONTENT);
 }
+
+
+#[tokio::test]
+async fn delete_floor_plan_returns_not_found_for_missing_floor() {
+    let app = setup().await;
+    let response = request(&app, Method::DELETE, "/api/floors/missing/plan", None).await;
+    assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn upload_floor_plan_restores_previous_file_when_database_update_fails() {
+    let app = setup().await;
+    create_test_floor(&app, "floor-1").await;
+
+    let first = binary_request(&app, Method::PUT, "/api/floors/floor-1/plan", "image/png", b"original".to_vec()).await;
+    assert_eq!(first.status(), StatusCode::NO_CONTENT);
+    let old_url: String = sqlx::query_scalar("SELECT floor_plan_url FROM floors WHERE id = 'floor-1'")
+        .fetch_one(&app.db).await.unwrap();
+    let old_filename = old_url.strip_prefix("/floorplans/").unwrap();
+
+    sqlx::query(
+        "CREATE TRIGGER reject_floor_plan_url_update
+         BEFORE UPDATE OF floor_plan_url ON floors
+         BEGIN SELECT RAISE(ABORT, 'simulated database failure'); END",
+    ).execute(&app.db).await.unwrap();
+
+    let replacement = binary_request(&app, Method::PUT, "/api/floors/floor-1/plan", "image/jpeg", b"replacement".to_vec()).await;
+    assert_eq!(replacement.status(), StatusCode::INTERNAL_SERVER_ERROR);
+
+    let current_url: String = sqlx::query_scalar("SELECT floor_plan_url FROM floors WHERE id = 'floor-1'")
+        .fetch_one(&app.db).await.unwrap();
+    assert_eq!(current_url, old_url);
+    assert_eq!(fs::read(app.floor_plan_dir.path().join(old_filename)).unwrap(), b"original");
+    assert_eq!(fs::read_dir(app.floor_plan_dir.path()).unwrap().count(), 1);
+}
+
+#[tokio::test]
+async fn delete_floor_plan_restores_file_when_database_update_fails() {
+    let app = setup().await;
+    create_test_floor(&app, "floor-1").await;
+
+    let upload = binary_request(&app, Method::PUT, "/api/floors/floor-1/plan", "image/png", b"original".to_vec()).await;
+    assert_eq!(upload.status(), StatusCode::NO_CONTENT);
+    let url: String = sqlx::query_scalar("SELECT floor_plan_url FROM floors WHERE id = 'floor-1'")
+        .fetch_one(&app.db).await.unwrap();
+    let filename = url.strip_prefix("/floorplans/").unwrap();
+
+    sqlx::query(
+        "CREATE TRIGGER reject_floor_plan_clear
+         BEFORE UPDATE OF floor_plan_url ON floors
+         WHEN NEW.floor_plan_url IS NULL
+         BEGIN SELECT RAISE(ABORT, 'simulated database failure'); END",
+    ).execute(&app.db).await.unwrap();
+
+    let response = request(&app, Method::DELETE, "/api/floors/floor-1/plan", None).await;
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let current_url: String = sqlx::query_scalar("SELECT floor_plan_url FROM floors WHERE id = 'floor-1'")
+        .fetch_one(&app.db).await.unwrap();
+    assert_eq!(current_url, url);
+    assert_eq!(fs::read(app.floor_plan_dir.path().join(filename)).unwrap(), b"original");
+}
+
+#[tokio::test]
+async fn delete_floor_restores_floor_plan_file_when_database_delete_fails() {
+    let app = setup().await;
+    create_test_floor(&app, "floor-1").await;
+
+    let upload = binary_request(&app, Method::PUT, "/api/floors/floor-1/plan", "image/png", b"original".to_vec()).await;
+    assert_eq!(upload.status(), StatusCode::NO_CONTENT);
+    let url: String = sqlx::query_scalar("SELECT floor_plan_url FROM floors WHERE id = 'floor-1'")
+        .fetch_one(&app.db).await.unwrap();
+    let filename = url.strip_prefix("/floorplans/").unwrap();
+
+    sqlx::query(
+        "CREATE TRIGGER reject_floor_delete
+         BEFORE DELETE ON floors
+         BEGIN SELECT RAISE(ABORT, 'simulated database failure'); END",
+    ).execute(&app.db).await.unwrap();
+
+    let response = request(&app, Method::DELETE, "/api/floors/floor-1", None).await;
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let current_url: String = sqlx::query_scalar("SELECT floor_plan_url FROM floors WHERE id = 'floor-1'")
+        .fetch_one(&app.db).await.unwrap();
+    assert_eq!(current_url, url);
+    assert_eq!(fs::read(app.floor_plan_dir.path().join(filename)).unwrap(), b"original");
+}
