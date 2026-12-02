@@ -1,5 +1,7 @@
 //! Floor resource endpoints and their response types.
+
 use utoipa_axum::{router::OpenApiRouter, routes};
+
 use crate::api::state::AppState;
 
 mod create;
@@ -7,6 +9,7 @@ mod delete;
 mod get;
 mod list;
 mod plan;
+mod service;
 pub(super) mod types;
 mod update;
 

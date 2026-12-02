@@ -38,13 +38,13 @@ The three operations are implemented and covered by integration tests. Assignmen
 
 | Operation | Status | Implementation |
 |---|---|---|
-| Create | Not started | `src/api/floors/create.rs` |
-| List | Not started | `src/api/floors/list.rs` |
-| Get | Not started | `src/api/floors/get.rs` |
-| Update | Not started | `src/api/floors/update.rs` |
-| Delete | Not started | `src/api/floors/delete.rs` |
+| Create | Done | `src/api/floors/create.rs` |
+| List | Done | `src/api/floors/list.rs` |
+| Get | Done | `src/api/floors/get.rs` and `src/api/floors/service.rs` |
+| Update | Done | `src/api/floors/update.rs` |
+| Delete | Done | `src/api/floors/delete.rs` |
 
-The endpoint declarations and request/response types exist, but the handlers currently contain `todo!()`. Implement the database behavior and integration tests.
+The five Floor CRUD endpoints are implemented and covered by integration tests in `tests/api/floors.rs`. Floor deletion preserves and unlinks APs by default; optional query parameters allow deleting APs and, hierarchically, their BSSIDs.
 
 ### Floor plans
 
@@ -60,9 +60,8 @@ The endpoint declarations exist, but the handlers currently contain `todo!()`. I
 
 The order below is a recommendation, not a dependency imposed by the API contract:
 
-1. Implement floor CRUD operations and add their integration tests.
-2. Implement floor-plan upload, retrieval, and deletion, with integration tests for each operation.
-3. Verify that the generated `openapi.json` matches the handler declarations and actual behavior.
+1. Implement floor-plan upload, retrieval, and deletion, with integration tests for each operation.
+2. Verify that the generated `openapi.json` matches the handler declarations and actual behavior.
 
 ## Related documentation
 

@@ -1,6 +1,6 @@
 # Floor endpoints implementation plan
 
-**Status:** Temporary plan for review  
+**Status:** Approved implementation plan  
 **Task branch:** `feature/floors-endpoints`  
 **Scope:** Implement the five basic Floor CRUD endpoints. Floor-plan upload, retrieval, and standalone deletion remain a separate task.
 
@@ -29,7 +29,7 @@ Relevant references: [`api.md`](api.md), [`api_types.md`](api_types.md), [`api_i
 ### `GET /floors` — List
 
 - Return the existing `FloorsResponse` containing floor summaries.
-- Order floors by `name ASC`, then `level ASC`.
+- Order floors by `name ASC`, then `level ASC`; use ID as a deterministic final tie-breaker.
 - Duplicate floor names are allowed.
 
 ### `GET /floors/{id}` — Get
@@ -61,7 +61,7 @@ Delete the floor and its associated floor plan. Access-point and BSSID deletion 
 | `true` | `true` | Delete the floor, its APs, and those APs' BSSIDs. |
 | `false` | `true` | Reject with `400 Bad Request`. |
 
-Use a database transaction for the database changes so a failed deletion does not leave partially deleted relationships. The floor-plan storage mechanism is not yet implemented; determine how its associated data is removed and how storage failures are handled when implementing this behavior. A SQLite transaction alone cannot make an external file deletion atomic.
+Use a database transaction for the database changes so a failed deletion does not leave partially deleted relationships. The current implementation stores only the floor-plan URL in SQLite; it has no binary file-storage implementation to clean up. Deleting the floor row therefore removes the stored URL reference. If binary storage is added later, its cleanup and failure handling will need a separate design because a SQLite transaction cannot make an external file deletion atomic.
 
 Return `204 No Content` on success and `404 Not Found` when the floor does not exist.
 
@@ -75,18 +75,10 @@ Cover at least:
 - List: empty and populated results, ordering by name and then level, and duplicate names.
 - Get: complete floor response and associated AP summaries; missing floor.
 - Update: individual and combined changes; omitted, null, and supplied description; missing floor.
-- Delete: each valid option combination; invalid option combination; missing floor; database state of floors, APs, and BSSIDs after each operation; floor-plan cleanup when supported by the storage implementation.
+- Delete: each valid option combination; invalid option combination; missing floor; database state of relationships; removal of the floor-plan URL reference.
 
 Review existing tests for changed or obsolete expectations. Preserve valid coverage, change assertions where the contract changes, and remove tests only when their behavior is no longer valid or their coverage is genuinely redundant. Update `docs/tests.md` to reflect the resulting test inventory.
 
-## Proposed implementation sequence
+## Implementation notes
 
-1. Implement and test create, list, get, and update.
-2. Implement and test delete, including its query options and relationship behavior.
-3. Regenerate and verify `docs/openapi.json`.
-4. Run relevant Rust checks and the full test suite where the environment permits.
-5. Update `docs/api_implementation.md` and `docs/tests.md` to reflect the completed work.
-
-## Review boundary
-
-This document records the agreed behavior and a proposed implementation approach. It does not authorize implementation by itself. Begin implementation only after the user approves the plan.
+The floor-plan upload, retrieval, and standalone deletion endpoints remain a separate task. Until binary storage is implemented, deleting a floor removes its database row and associated floor-plan URL reference; there is no stored file to delete.
