@@ -76,6 +76,7 @@ Each resource module exposes a router assembled from its endpoint handlers using
 | `src/db/mod.rs` | Creates the SQLite pool and runs migrations |
 | `migrations/` | Versioned database schema changes |
 | `migrations/20261124000000_initial.up.sql` | Initial schema definition |
+| `migrations/20261202000000_bssid_mac_nocase.up.sql` | Makes BSSID MAC comparisons and uniqueness case-insensitive |
 
 Handlers access the pool through `AppState`. Use SQLx for database operations and migrations for schema changes. The migration is the authority for the database structure; keep queries and Rust types consistent with it.
 
