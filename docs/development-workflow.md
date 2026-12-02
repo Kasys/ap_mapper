@@ -72,9 +72,10 @@ For implementation work, summarize:
 
 1. Branch name.
 2. Changes made and relevant design decisions.
-3. Checks executed and their results.
-4. Checks not executed and why.
-5. Commit SHA(s).
-6. Branch or pull request link.
+3. **Test changes:** list added, changed, and deleted tests by name, each with a one-sentence reason. Also state when no test changes were needed and why.
+4. Checks executed and their results.
+5. Checks not executed and why.
+6. Commit SHA(s).
+7. Branch or pull request link.
 
-Keep explanations concise and distinguish verified facts from assumptions.
+Keep explanations concise and distinguish verified facts from assumptions. Do not report a test as added, changed, or deleted unless the corresponding test source was actually modified.
