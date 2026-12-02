@@ -57,7 +57,7 @@ pub async fn delete_bssid(
         sqlx::query!(
             r#"
             DELETE FROM bssids
-            WHERE mac = ? COLLATE NOCASE
+            WHERE mac = ?
               AND access_point_id = ?
             "#,
             mac,
@@ -70,7 +70,7 @@ pub async fn delete_bssid(
             r#"
             UPDATE bssids
             SET access_point_id = NULL
-            WHERE mac = ? COLLATE NOCASE
+            WHERE mac = ?
               AND access_point_id = ?
             "#,
             mac,
