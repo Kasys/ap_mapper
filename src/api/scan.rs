@@ -7,7 +7,6 @@ use axum::{
     response::sse::{Event, KeepAlive, Sse},
 };
 use futures_util::stream;
-use utoipa::path;
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
