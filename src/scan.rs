@@ -15,11 +15,12 @@ const MIN_SCAN_INTERVAL: Duration = Duration::from_millis(500);
 const CHANNEL_CAPACITY: usize = 16;
 
 /// Shared scanner used by all active SSE subscriptions.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Scanner {
     inner: Arc<ScannerInner>,
 }
 
+#[derive(Debug)]
 struct ScannerInner {
     events: broadcast::Sender<ScanEvent>,
     subscribers: AtomicUsize,
