@@ -57,7 +57,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     )
 }
 
-/// Builds the complete application router, including the public floor-plan file service.
+/// Builds the application router, including the public floor-plan file service.
 ///
 /// The static service is mounted outside the `/api` prefix. The returned OpenAPI
 /// document describes only the API routes.
