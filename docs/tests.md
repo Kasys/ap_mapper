@@ -60,7 +60,7 @@ The deletion tests also verify the resulting AP/BSSID database state and removal
 
 ### Live Wi-Fi scanning
 
-`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. Unit tests in `src/scan/mod.rs` verify scan-result and scan-error payloads and that dropping a connection guard decrements the subscriber count. The Windows WLAN calls require separate verification on a Windows machine with a physical Wi-Fi adapter.
+`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. Unit tests in `src/scan/mod.rs` verify scan-result and scan-error payloads and that dropping a connection guard decrements the subscriber count. The `kawaiifi` integration requires separate verification on a Windows machine with Wi-Fi hardware. In particular, verify which interface `default_interface()` selects and whether its scan results are usable.
 
 ### Floor plans
 
