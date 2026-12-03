@@ -4,6 +4,8 @@ use std::path::{Path, PathBuf};
 
 use sqlx::SqlitePool;
 
+use crate::scan::Scanner;
+
 /// Default directory used to store uploaded floor-plan images.
 pub const DEFAULT_FLOOR_PLAN_DIR: &str = "/data/floorplans";
 
@@ -14,6 +16,8 @@ pub struct AppState {
     pub db: SqlitePool,
     /// Filesystem directory containing uploaded floor-plan images.
     pub floor_plan_dir: PathBuf,
+    /// Shared scanner used by live scan subscriptions.
+    pub scanner: Scanner,
 }
 
 impl AppState {
@@ -29,6 +33,7 @@ impl AppState {
         Self {
             db,
             floor_plan_dir: floor_plan_dir.as_ref().to_path_buf(),
+            scanner: Scanner::new(),
         }
     }
 }
