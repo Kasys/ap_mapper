@@ -19,26 +19,26 @@ Use log levels consistently so the default `info` filter provides useful operati
 |---|---|
 | `ERROR` | Unexpected failures that prevent an operation or the application from working correctly. |
 | `WARN` | Recoverable operational problems and failed server-side HTTP responses (5xx). |
-| `INFO` | Application lifecycle events and every completed HTTP request. |
+| `INFO` | Application lifecycle events and every HTTP response. |
 | `DEBUG` | Detailed internal processing, configuration decisions, and subsystem activity. |
 | `TRACE` | High-frequency or very detailed events that are useful only when investigating a specific problem. |
 
 ### HTTP requests
 
-The application router uses `tower-http`'s `TraceLayer` to log every HTTP response at `INFO`. Each request log includes:
+The server uses `tower-http`'s `TraceLayer` to log every HTTP response at `INFO`. Each request log includes:
 
 - HTTP method
 - URL path, without query parameters
 - Response status
-- Request handling latency
+- Time until the response is produced
 
-This covers API endpoints, the floor-plan file service, and the Swagger UI mounted on the application router. Ordinary client errors such as 400 and 404 responses remain `INFO`; they are expected outcomes and should not clutter warnings. Server errors (5xx) additionally produce a `WARN` event.
+This covers API endpoints, the floor-plan file service, and the Swagger UI. Ordinary client errors such as 400 and 404 responses remain `INFO`; they are expected outcomes and should not clutter warnings. Server errors (5xx) additionally produce a `WARN` event.
 
 Do not add duplicate request logs in individual handlers. Log handler-specific context only when it adds information that the middleware cannot provide.
 
 Do not log request or response bodies, headers, query parameters, credentials, or tokens. Avoid logging SSIDs and BSSIDs at `INFO`; use `DEBUG` or `TRACE` only when their values are necessary for diagnosing a scan.
 
-For streaming responses such as server-sent events, the request log records the response status and the time until the response is established. Do not log every stream event at `INFO`; use `DEBUG` or `TRACE` for scan-cycle details and individual observations.
+For streaming responses such as server-sent events, the request log records the response status and the time until the response is established; it does not measure the full stream lifetime. Do not log every stream event at `INFO`; use `DEBUG` or `TRACE` for scan-cycle details and individual observations.
 
 ### Application and subsystem events
 
