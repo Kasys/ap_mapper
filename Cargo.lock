@@ -47,7 +47,6 @@ dependencies = [
  "sqlx",
  "tempfile",
  "tokio",
- "tokio-stream",
  "tower",
  "tower-http",
  "tracing",
@@ -55,7 +54,6 @@ dependencies = [
  "utoipa-axum",
  "utoipa-swagger-ui",
  "uuid",
- "windows-sys",
 ]
 
 [[package]]
@@ -1935,7 +1933,6 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
- "tokio-util",
 ]
 
 [[package]]
