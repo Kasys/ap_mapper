@@ -198,6 +198,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn connection_guard_decrements_the_subscriber_count() {
+        let (events, _) = broadcast::channel(CHANNEL_CAPACITY);
+        let inner = Arc::new(ScannerInner {
+            events,
+            subscribers: AtomicUsize::new(1),
+            running: Mutex::new(false),
+        });
+
+        let guard = ConnectionGuard {
+            inner: Arc::clone(&inner),
+        };
+
+        drop(guard);
+
+        assert_eq!(inner.subscribers.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
     fn scan_error_uses_a_single_message_field() {
         let error = ScanError {
             message: "Scanning timed out.".to_string(),
