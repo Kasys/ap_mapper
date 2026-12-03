@@ -31,7 +31,7 @@ The current backend uses:
 - utoipa-axum for API routing and OpenAPI integration
 - tower-http for HTTP utilities and static file serving
 
-Use the existing project dependencies and architecture. Do not introduce additional frameworks or dependencies without a good reason.
+Use the existing project dependencies and architecture. Do not introduce additional frameworks or dependencies without a good reason. **Never edit `Cargo.lock`**—not manually and not through automated tooling. If a dependency change requires a lockfile update, leave `Cargo.lock` untouched and ask the user to handle it.
 
 ### Frontend
 
@@ -86,6 +86,7 @@ The current source code determines what is actually implemented. The OpenAPI spe
 
 - Inspect the existing implementation before making changes.
 - Follow the established project structure and coding conventions.
+- Never edit `Cargo.lock`. Do not regenerate, format, or otherwise modify it; ask the user to handle any required lockfile update.
 - Prefer small, focused changes over unnecessary refactoring.
 - Avoid duplicating existing functionality.
 - Keep API behavior, database structure, OpenAPI documentation, and tests consistent. For every behavior change, review existing tests and add, change, or remove coverage as appropriate; follow `docs/tests.md`.
