@@ -27,7 +27,7 @@ fn init_logging() -> Result<WorkerGuard> {
     let file_appender = rolling::daily(LOG_DIRECTORY, LOG_FILE_PREFIX);
     let (file_writer, guard) = tracing_appender::non_blocking(file_appender);
 
-    let span_events = if cfg!(debug_assertions) && std::env::var("TRACE_SPANS").is_ok() {
+    let span_events = if std::env::var("TRACE_SPANS").is_ok() {
         tracing_subscriber::fmt::format::FmtSpan::ENTER
             | tracing_subscriber::fmt::format::FmtSpan::CLOSE
     } else {
