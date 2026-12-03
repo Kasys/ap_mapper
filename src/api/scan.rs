@@ -24,7 +24,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     path = "/scan",
     tag = "Scanning",
     summary = "Stream Wi-Fi scan results",
-    description = "Opens a server-sent event stream. The server starts scanning while at least one client is connected.",
+    description = "Opens a server-sent event stream. Scanning runs while at least one client is connected. The stream emits complete scan_result snapshots and scan_error messages.",
     responses((
         status = 200,
         description = "A stream of scan_result and scan_error events",
