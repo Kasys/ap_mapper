@@ -33,12 +33,7 @@ mime = "0.3.18"
 mime_guess = "2.0.5"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = [
-    "Win32_Foundation",
-    "Win32_NetworkManagement_IpHelper",
-    "Win32_NetworkManagement_Ndis",
-    "Win32_NetworkManagement_WiFi",
-] }
+kawaiifi = "0.2.1"
 
 [build-dependencies]
 sqlx = { version = "0.9", default-features = false, features = [
