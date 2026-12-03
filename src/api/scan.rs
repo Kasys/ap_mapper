@@ -6,7 +6,7 @@ use axum::{
     extract::State,
     response::sse::{Event, KeepAlive, Sse},
 };
-use futures_util::stream;
+use tokio_stream::{StreamExt, wrappers::BroadcastStream};
 use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
@@ -40,34 +40,30 @@ pub async fn stream_scan(
         _guard: guard,
     } = state.scanner.connect();
 
-    let events = stream::unfold((receiver, guard), |(mut receiver, guard)| async move {
-        loop {
-            match receiver.recv().await {
-                Ok(event) => {
-                    let event = match event {
-                        ScanEvent::Result(result) => Event::default()
-                            .event("scan_result")
-                            .json_data(result)
-                            .unwrap_or_else(|_| {
-                                Event::default()
-                                    .event("scan_error")
-                                    .data(r#"{"message":"Failed to serialize scan results."}"#)
-                            }),
-                        ScanEvent::Error(error) => Event::default()
-                            .event("scan_error")
-                            .json_data(error)
-                            .unwrap_or_else(|_| {
-                                Event::default()
-                                    .event("scan_error")
-                                    .data(r#"{"message":"Failed to serialize scan error."}"#)
-                            }),
-                    };
+    let events = BroadcastStream::new(receiver).filter_map(move |result| {
+        let _ = &guard;
 
-                    return Some((Ok(event), (receiver, guard)));
-                }
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
-                Err(tokio::sync::broadcast::error::RecvError::Closed) => return None,
-            }
+        async move {
+            result.ok().map(|event| {
+                Ok(match event {
+                    ScanEvent::Result(result) => Event::default()
+                        .event("scan_result")
+                        .json_data(result)
+                        .unwrap_or_else(|_| {
+                            Event::default()
+                                .event("scan_error")
+                                .data(r#"{"message":"Failed to serialize scan results."}"#)
+                        }),
+                    ScanEvent::Error(error) => Event::default()
+                        .event("scan_error")
+                        .json_data(error)
+                        .unwrap_or_else(|_| {
+                            Event::default()
+                                .event("scan_error")
+                                .data(r#"{"message":"Failed to serialize scan error."}"#)
+                        }),
+                })
+            })
         }
     });
 
