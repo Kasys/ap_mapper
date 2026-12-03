@@ -19,7 +19,10 @@ mod platform;
 mod platform {
     use super::ScanResult;
 
-    pub(super) fn scan_once() -> Result<ScanResult, String> {
+    pub(super) fn scan_once(
+        on_request: &mut impl FnMut(),
+    ) -> Result<ScanResult, String> {
+        on_request();
         Err("Wi-Fi scanning is only supported on Windows.".to_string())
     }
 }
