@@ -59,7 +59,7 @@ pub(crate) struct ScanResult {
 /// Information identifying the adapter used for a scan.
 #[derive(Clone, Debug, serde::Serialize)]
 pub(crate) struct AdapterInfo {
-    /// Human-readable description of the interface used for this scan.
+    /// Platform-provided name or description of the interface used for this scan.
     pub name: String,
 }
 
