@@ -87,35 +87,34 @@ Use Axum SSE keep-alive messages to prevent idle connections from being treated 
 
 ## Scanning model
 
-The initial implementation targets **Windows only**, using the Windows WLAN API. Support for other operating systems is out of scope.
+The initial implementation targets **Windows only** and uses the `kawaiifi` crate to access the Windows Native Wifi API. The application does not call the Windows WLAN API directly.
 
-The Windows WLAN API does not expose a general-purpose continuous scan mode or a callback for every BSSID appearing or disappearing. Instead, the application requests scans and receives WLAN notifications about scan completion or failure. The implementation uses `GetIfTable2` and the interface `HardwareInterface` flag to ignore virtual adapters.
+The crate's `default_interface()` function selects the first interface in the platform's enumeration order. The order is not guaranteed to remain stable. AP Mapper accepts this selection strategy for the initial implementation and reports the selected interface description with every scan result so that hardware testing can reveal whether the default is suitable.
 
-The proposed scan cycle is:
+The scan cycle is:
 
-1. Select the first available physical Wi-Fi adapter.
-2. Request a scan using `WlanScan`.
-3. Wait for a scan-complete or scan-failed notification.
-4. Retrieve the current BSSID list using `WlanGetNetworkBssList`.
-5. Build a complete scan snapshot, including the selected adapter's name.
+1. Resolve the default Wi-Fi interface using `kawaiifi::default_interface()`.
+2. Request a scan using `Interface::scan_blocking()`.
+3. Wait for the Windows scan-complete or scan-failed notification.
+4. Read the scan's complete BSSID list.
+5. Build a complete scan snapshot, including the selected interface's description.
 6. Publish the snapshot to subscribers.
-7. Wait until the minimum interval has elapsed since the previous scan request. Check the subscriber counter and, if it is nonzero, request the next scan.
+7. Wait until the minimum interval has elapsed since the scan request. Check the subscriber counter and, if it is nonzero, request the next scan.
 
-This is repeated scanning driven by Windows notifications, not continuous passive monitoring of every Wi-Fi transmission. Windows, the WLAN driver, and the hardware control the actual scan duration and may limit scan frequency.
+The library currently waits up to **10 seconds** for the Windows scan notification. This timeout applies to an individual scan, not to the interval between scans. The 500 ms minimum interval is enforced separately by AP Mapper.
+
+This is repeated active scanning, not continuous passive monitoring of every Wi-Fi transmission. Windows, the WLAN driver, and the hardware control the actual scan duration and may limit scan frequency.
 
 ### Adapter selection
 
-Only physical Wi-Fi adapters on the local device are considered. Virtual adapters are ignored.
+AP Mapper uses the first interface returned by `kawaiifi::default_interface()` without additional physical/virtual adapter filtering.
 
-For the initial implementation:
+- Resolve the default interface again for every scan attempt. This allows later attempts to discover an interface if the previous one becomes unavailable.
+- Do not require the interface to be connected to a Wi-Fi network.
+- Include its human-readable description in every `scan_result`, so the frontend can show which adapter is being used.
+- If no Wi-Fi interface is returned, publish a `scan_error` and keep retrying.
 
-- Select the first available physical Wi-Fi adapter returned by Windows. Interfaces in the `not_ready` state are skipped.
-- Do not require the adapter to be connected to a Wi-Fi network.
-- Include its human-readable interface description in every `scan_result`, so the frontend can show which adapter is being used.
-- If no physical Wi-Fi adapter is available, publish a `scan_error`.
-- If the selected adapter disappears, publish a `scan_error` and keep retrying. Rediscover an available physical adapter so scanning can resume if one becomes available.
-
-Only one adapter is scanned at a time. Multi-adapter scanning and selection UI are out of scope.
+Only one interface is scanned at a time. Multi-adapter scanning and selection UI are out of scope.
 
 ### Scan timing and failures
 
@@ -125,7 +124,7 @@ Use a configurable minimum interval between scan requests, initially **500 ms**.
 - Do not start another scan until at least 500 ms have elapsed since that request.
 - If a scan takes longer than 500 ms, start the next attempt as soon as the previous attempt has been processed.
 - Apply the same minimum-interval rule after a scan error.
-- If Windows does not report scan completion or failure, treat the attempt as timed out after **1,000 ms** (twice the minimum interval), publish a `scan_error`, and continue retrying.
+- If Windows does not report scan completion or failure, `kawaiifi` times out the attempt after **10 seconds**, publishes a `scan_error`, and AP Mapper continues retrying.
 
 Individual scan failures do not stop the scanner while subscribers remain connected.
 
@@ -154,12 +153,12 @@ The result payload includes the adapter name and the complete BSSID list. The in
 
 The example values are illustrative. The intended fields are:
 
-- `adapter.name`: human-readable Windows WLAN interface description.
+- `adapter.name`: human-readable interface description returned by `kawaiifi` on Windows.
 - `bssid`: BSSID MAC address.
-- `ssid`: network SSID.
+- `ssid`: network SSID. Hidden or unavailable SSIDs are represented as an empty string.
 - `rssi`: received signal strength in dBm.
 - `link_quality`: Windows signal quality value (0–100).
-- `frequency`: center frequency in kHz as reported by the Windows WLAN API.
+- `frequency`: center frequency in kHz. `kawaiifi` exposes the Windows frequency rounded to the nearest MHz; AP Mapper converts that value to kHz for the existing payload shape.
 
 The frontend receives the complete list and decides how to filter and display it. It performs any diffing:
 
@@ -209,7 +208,7 @@ The frontend should not assume that automatic SSE reconnection replays applicati
 |---|---|
 | `AppState` | Owns the shared scanner instance alongside existing application state |
 | `Scanner` | Manages the subscriber counter, task startup, and access to scan events |
-| Windows WLAN adapter | Selects a physical adapter, requests scans, receives WLAN notifications, and retrieves BSSID data |
+| `kawaiifi` Windows interface | Selects the default interface, requests scans, receives WLAN notifications, and returns BSSID data |
 | Scanner task | Runs the repeated scan cycle, checks whether subscribers remain, and creates complete snapshots |
 | Tokio broadcast channel | Distributes scan results and errors to active SSE subscriptions |
 | SSE handler | Owns a scan connection and forwards scanner events over HTTP |
