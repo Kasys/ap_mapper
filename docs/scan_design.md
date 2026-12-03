@@ -89,7 +89,7 @@ Use Axum SSE keep-alive messages to prevent idle connections from being treated 
 
 The implementation uses the cross-platform `kawaiifi` crate on Windows, Linux, and macOS. The application does not call the platform Wi-Fi APIs directly.
 
-The crate's `default_interface()` function selects the first interface in the platform's enumeration order. The order is not guaranteed to remain stable. AP Mapper accepts this selection strategy for the initial implementation and reports the selected interface description with every scan result so that hardware testing can reveal whether the default is suitable.
+The crate's `default_interface()` function selects the first interface in the platform's enumeration order. The order is not guaranteed to remain stable. AP Mapper accepts this selection strategy for the initial implementation and reports the selected interface name or description with every scan result so that hardware testing can reveal whether the default is suitable.
 
 The scan cycle is:
 
@@ -97,7 +97,7 @@ The scan cycle is:
 2. Request a scan using `Interface::scan_blocking()`.
 3. Wait for the platform scan backend to return the scan results or an error.
 4. Read the scan's complete BSSID list.
-5. Build a complete scan snapshot, including the selected interface's description.
+5. Build a complete scan snapshot, including the selected interface's name or description.
 6. Publish the snapshot to subscribers.
 7. Wait until the minimum interval has elapsed since the scan request. Check the subscriber counter and, if it is nonzero, request the next scan.
 
