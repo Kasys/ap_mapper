@@ -94,6 +94,8 @@ async fn main() -> Result<()> {
     });
 
     let db = db::init("sqlite://data/ap-mapper.db").await?;
+    tracing::info!("Database initialized");
+
     let app_state = api::state::AppState::new(db);
 
     let (router, openapi) = api::app_router(app_state);
@@ -103,6 +105,7 @@ async fn main() -> Result<()> {
     tracing::info!(address = %listener.local_addr()?, "HTTP server listening");
 
     axum::serve(listener, app).await?;
+    tracing::info!("HTTP server stopped");
 
     Ok(())
 }
