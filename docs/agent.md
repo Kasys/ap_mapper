@@ -30,6 +30,7 @@ The current backend uses:
 - Utoipa for OpenAPI documentation
 - utoipa-axum for API routing and OpenAPI integration
 - tower-http for HTTP utilities and static file serving
+- tracing with tracing-subscriber and tracing-appender for application logging
 
 Use the existing project dependencies and architecture. Do not introduce additional frameworks or dependencies without a good reason.
 
@@ -78,6 +79,7 @@ Consult the relevant source before making recommendations or changes:
 | Endpoint implementation guidance | `docs/Implement-an-Axum-API-Endpoint.md` |
 | Rust documentation conventions | `docs/documentation.md` |
 | Integration testing infrastructure, coverage, and conventions | `docs/tests.md` |
+| Application logging configuration and retention | `docs/logging.md` |
 | Collaboration, branch, commit, push, and pull-request workflow | `docs/development-workflow.md` |
 
 The current source code determines what is actually implemented. The OpenAPI specification is the authoritative HTTP contract, and the initial migration is the authoritative current database schema. If documentation conflicts with the implementation or its designated source of truth, identify the discrepancy rather than silently choosing a behavior.

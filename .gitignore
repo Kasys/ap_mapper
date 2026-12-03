@@ -3,3 +3,6 @@
 
 # Local application data
 /data/
+
+# Application logs
+/logs/
