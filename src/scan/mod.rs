@@ -157,14 +157,14 @@ fn run(inner: Arc<ScannerInner>) {
             return;
         }
 
-        let attempt_started = Instant::now();
-        let event = match platform::scan_once() {
+        let mut interval_start = Instant::now();
+        let event = match platform::scan_once(&mut || interval_start = Instant::now()) {
             Ok(result) => ScanEvent::Result(result),
             Err(message) => ScanEvent::Error(ScanError { message }),
         };
 
         let _ = inner.events.send(event);
-        next_scan = attempt_started + MIN_SCAN_INTERVAL;
+        next_scan = interval_start + MIN_SCAN_INTERVAL;
     }
 }
 
