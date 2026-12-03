@@ -28,7 +28,7 @@ Keep discovery separate from persistent configuration:
 3. The user decides which observations belong in the managed network map.
 4. Only an explicit user action creates or changes persistent BSSID configuration and assignments.
 
-The current OpenAPI specification does not define scan endpoints. Do not assume that scanning is already part of the API.
+The `GET /api/scan` endpoint exposes live observations through Server-Sent Events. It does not persist observations or change configured APs and BSSIDs.
 
 ## Resource and relationship principles
 
