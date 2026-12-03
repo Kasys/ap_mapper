@@ -38,7 +38,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
- "futures-util",
  "heck",
  "mime",
  "mime_guess",
@@ -50,6 +49,7 @@ dependencies = [
  "tokio",
  "tower",
  "tower-http",
+ "tokio-stream",
  "tracing",
  "utoipa",
  "utoipa-axum",
