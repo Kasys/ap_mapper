@@ -26,7 +26,7 @@ pub fn router() -> OpenApiRouter<AppState> {
     summary = "Stream Wi-Fi scan results",
     description = "Opens a server-sent event stream. Scanning runs while at least one client is connected. The stream emits complete scan_result snapshots and scan_error messages.",
     responses((
-        status = 200,
+        status = axum::http::StatusCode::OK,
         description = "A stream of scan_result and scan_error events",
         content_type = "text/event-stream"
     ))
