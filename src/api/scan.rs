@@ -16,12 +16,12 @@ use crate::{
 
 /// Builds the live scanning route.
 pub fn router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::new().routes(routes!(stream_scan))
+    OpenApiRouter::new().nest("/scan", OpenApiRouter::new().routes(routes!(stream_scan)))
 }
 
 #[utoipa::path(
     get,
-    path = "/scan",
+    path = "",
     tag = "Scanning",
     summary = "Stream Wi-Fi scan results",
     description = "Opens a server-sent event stream. Scanning runs while at least one client is connected. The stream emits complete scan_result snapshots and scan_error messages.",
