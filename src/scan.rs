@@ -104,7 +104,7 @@ impl Scanner {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        self.inner.subscribers.fetch_add(1, Ordering::Relaxed);
+        self.inner.subscribers.fetch_add(1, Ordering::SeqCst);
 
         if !*running {
             *running = true;
@@ -129,7 +129,7 @@ impl Default for Scanner {
 
 impl Drop for ConnectionGuard {
     fn drop(&mut self) {
-        self.inner.subscribers.fetch_sub(1, Ordering::Relaxed);
+        self.inner.subscribers.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -167,7 +167,7 @@ fn stop_if_unused(inner: &ScannerInner) -> bool {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-    if inner.subscribers.load(Ordering::Relaxed) == 0 {
+    if inner.subscribers.load(Ordering::SeqCst) == 0 {
         *running = false;
         true
     } else {
@@ -246,7 +246,7 @@ mod tests {
 
         drop(guard);
 
-        assert_eq!(inner.subscribers.load(Ordering::Relaxed), 0);
+        assert_eq!(inner.subscribers.load(Ordering::SeqCst), 0);
     }
 
     #[test]
