@@ -29,11 +29,10 @@ uuid = { version = "1.29.3", features = ["v4"] }
 tracing = "0.1.44"
 tower-http = { version = "0.7.1", features = ["fs"] }
 tokio-stream = { version = "0.1.19", features = ["sync"] }
+kawaiifi = "0.2.1"
 mime = "0.3.18"
 mime_guess = "2.0.5"
 
-[target.'cfg(windows)'.dependencies]
-kawaiifi = "0.2.1"
 
 [build-dependencies]
 sqlx = { version = "0.9", default-features = false, features = [
