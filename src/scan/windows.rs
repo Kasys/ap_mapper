@@ -173,6 +173,10 @@ impl WlanSession {
         let mut lookup_error = None;
 
         for interface in interfaces {
+            if interface.isState == 0 {
+                continue;
+            }
+
             match is_physical_interface(&interface.InterfaceGuid) {
                 Ok(true) => {
                     selected = Some(*interface);
@@ -239,6 +243,10 @@ impl WlanSession {
         };
 
         if status != 0 {
+            if !list.is_null() {
+                unsafe { WlanFreeMemory(list.cast()) };
+            }
+
             return Err(format!("Could not retrieve Wi-Fi scan results (error {status})."));
         }
 
