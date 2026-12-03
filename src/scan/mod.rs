@@ -242,6 +242,7 @@ mod tests {
         assert_eq!(value["adapter"]["name"], "Wi-Fi adapter");
         assert_eq!(value["bssids"][0]["bssid"], "AA:BB:CC:DD:EE:FF");
         assert_eq!(value["bssids"][0]["rssi"], -58);
+        assert!(value["bssids"][0].get("link_quality").is_none());
         assert_eq!(value["bssids"][0]["frequency"], 5_180_000);
     }
 }
