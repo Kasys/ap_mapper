@@ -23,7 +23,7 @@ A scan result describes a BSSID observed during a scan. It is not automatically 
 
 Keep discovery separate from persistent configuration:
 
-1. A scan discovers wireless interfaces.
+1. A scan discovers BSSIDs through the selected local Wi-Fi adapter.
 2. The frontend presents the observations.
 3. The user decides which observations belong in the managed network map.
 4. Only an explicit user action creates or changes persistent BSSID configuration and assignments.
