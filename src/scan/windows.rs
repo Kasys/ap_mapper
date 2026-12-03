@@ -209,8 +209,8 @@ impl WlanSession {
             }
 
             match self.notifications.recv_timeout(remaining) {
-                Ok(ScanNotification::Complete(guid)) if guid == *interface_guid => return Ok(()),
-                Ok(ScanNotification::Failed(guid)) if guid == *interface_guid => {
+                Ok(ScanNotification::Complete(guid)) if same_guid(&guid, interface_guid) => return Ok(()),
+                Ok(ScanNotification::Failed(guid)) if same_guid(&guid, interface_guid) => {
                     return Err("Windows reported that the Wi-Fi scan failed.".to_string());
                 }
                 Ok(_) => {}
@@ -313,6 +313,13 @@ impl Drop for WlanSession {
     }
 }
 
+fn same_guid(left: &windows_sys::core::GUID, right: &windows_sys::core::GUID) -> bool {
+    left.data1 == right.data1
+        && left.data2 == right.data2
+        && left.data3 == right.data3
+        && left.data4 == right.data4
+}
+
 fn is_physical_interface(guid: &windows_sys::core::GUID) -> Result<bool, String> {
     let mut table: *mut MIB_IF_TABLE2 = null_mut();
     let status = unsafe { GetIfTable2(&mut table) };
@@ -331,7 +338,8 @@ fn is_physical_interface(guid: &windows_sys::core::GUID) -> Result<bool, String>
     };
 
     let physical = rows.iter().any(|row: &MIB_IF_ROW2| {
-        row.InterfaceGuid == *guid && row.InterfaceAndOperStatusFlags._bitfield & 0x01 != 0
+        same_guid(&row.InterfaceGuid, guid)
+            && row.InterfaceAndOperStatusFlags._bitfield & 0x01 != 0
     });
 
     unsafe { FreeMibTable(table.cast()) };
