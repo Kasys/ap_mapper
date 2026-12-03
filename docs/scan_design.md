@@ -1,10 +1,10 @@
 # Wi-Fi Scanning Design
 
-> Status: Initial design draft. This document records the decisions made so far and the questions that remain open. It is not an implementation specification yet.
+> Status: Design draft. This document records the decisions agreed for the initial implementation. Implementation details may still be refined to fit the existing codebase.
 
 ## Goal
 
-Add live Wi-Fi discovery to AP Mapper. The backend runs locally on the user's machine, and the frontend should receive scan results as they become available.
+Add live Wi-Fi discovery to AP Mapper. The backend runs locally on the user's Windows machine, and the frontend receives scan results as they become available.
 
 Scan observations are temporary data. They are separate from persistent AP and BSSID configuration. Discovering a BSSID must not automatically create or modify a configured BSSID record.
 
@@ -15,9 +15,25 @@ Use the existing HTTP server for both REST and Server-Sent Events (SSE):
 - REST remains responsible for ordinary request/response operations and persistent resources.
 - SSE provides a long-lived, server-to-client stream for live scan updates.
 - The browser uses the native JavaScript `EventSource` API.
-- The SSE endpoint is initially planned as `GET /api/scan/events`.
+- The SSE endpoint is `GET /api/scan/events`.
+- There are no explicit scan start or stop endpoints. Opening an SSE subscription expresses interest in live scanning.
 
-There will be no explicit scan start or stop endpoints in the initial design. Opening an SSE subscription expresses interest in live scanning. The scanner starts when the first subscriber connects and stops after the last subscriber has disconnected for a short grace period.
+The SSE stream has exactly two application event types:
+
+- `scan_result`: a complete snapshot of the detected BSSIDs, together with the adapter name.
+- `scan_error`: an error message describing a failed scan attempt or unavailable adapter.
+
+The `scan_error` payload is deliberately simple:
+
+```json
+{
+  "message": "The Wi-Fi adapter is no longer available."
+}
+```
+
+The frontend can display the message. Structured error codes and categories are out of scope for the initial implementation.
+
+A new subscriber does not receive a separate scanner status or an immediate status message. It waits for the next scan result or error event.
 
 ## Scanner lifecycle and ownership
 
@@ -31,71 +47,121 @@ impl Scanner {
 }
 
 pub struct ScanConnection {
-    pub receiver: broadcast::Receiver<ScanSnapshot>,
+    pub receiver: broadcast::Receiver<ScanEvent>,
     _guard: ConnectionGuard,
 }
 ```
 
-This is illustrative, not a finalized Rust API.
+This is illustrative, not a finalized Rust API. `ScanEvent` represents either a complete scan result or a scan error.
 
 - `Scanner::connect` registers a subscriber and ensures that scanning is running.
-- The receiver delivers scan snapshots to the SSE handler.
+- The receiver delivers scan events to the SSE handler.
 - The connection guard represents the lifetime of the subscription.
-- Dropping the guard unregisters the subscriber. This avoids requiring a manual disconnect call and ensures cleanup on normal stream teardown.
+- Dropping the guard unregisters the subscriber. This avoids requiring a manual disconnect call and ensures cleanup on stream teardown.
 - The scanner, not an individual SSE handler, owns and manages the scanning task.
 
 The scanner should be initialized once and stored in `AppState`, so all handlers share the same scanner instance.
 
-### Subscriber counting and delayed shutdown
+### Subscriber counting and shutdown
 
 The scanner tracks the number of active SSE subscriptions.
 
 - First subscriber: start scanning if it is not already running.
 - Additional subscribers: share the existing scan task.
 - Subscriber disconnects: decrement the count exactly once.
-- When the count reaches zero: begin a five-second shutdown grace period.
-- If a subscriber reconnects during the grace period: cancel the pending shutdown and keep scanning.
-- If the grace period expires and the count is still zero: stop scanning.
+- When the count reaches zero: stop scanning without a grace period. Complete and publish the current scan result before stopping, if a scan is already in progress.
 
-The guard's `Drop` implementation cannot perform asynchronous work. It should therefore notify an internal Tokio task or manager, which handles the grace period and scanner shutdown.
+A disconnected client cannot receive an event after its connection has closed. The final result is therefore delivered only to subscribers whose connections are still open.
 
-The lifecycle implementation must handle races between a new subscriber and an expiring shutdown timer. A stale timeout must never stop a scanner that has acquired a new subscriber. A generation counter, cancellation token, or equivalent serialized state management can be considered during implementation.
+The guard's `Drop` implementation cannot perform asynchronous work. It should therefore notify an internal Tokio task or manager, which handles scanner shutdown.
+
+The lifecycle implementation must handle races between a new subscriber and shutdown. A scanner must not be stopped if a new subscriber has connected in the meantime. A generation counter, cancellation token, or equivalent serialized state management can be considered during implementation.
 
 ### Connection failure and keep-alive
 
 Axum's SSE response body is a stream. When the client disconnects and the server observes the closed connection, the stream is dropped; the connection guard is then dropped as well.
 
-A normal browser close is generally detected promptly. Abrupt failures (for example, sleep or loss of network connectivity) may take longer to detect because TCP does not always report them immediately.
+Abrupt failures (for example, sleep or loss of network connectivity) may take longer to detect because TCP does not always report them immediately.
 
-Use Axum SSE keep-alive messages to prevent idle connections from being treated as dead by intermediaries and to help detect broken connections through failed writes. Keep-alive comments are transport-level messages and are not scan events.
-
-The five-second grace period begins when the backend observes the disconnect, not necessarily at the exact moment the client loses connectivity.
+Use Axum SSE keep-alive messages to prevent idle connections from being treated as dead by intermediaries and to help detect broken connections through failed writes. Keep-alive comments are transport-level messages and are not application scan events.
 
 ## Scanning model
 
-The initial platform target discussed is Windows and its WLAN API. This platform assumption should be confirmed before implementation.
+The initial implementation targets **Windows only**, using the Windows WLAN API. Support for other operating systems is out of scope.
 
 The Windows WLAN API does not expose a general-purpose continuous scan mode or a callback for every BSSID appearing or disappearing. Instead, the application requests scans and receives WLAN notifications about scan completion or failure.
 
 The proposed scan cycle is:
 
-1. Register for relevant WLAN notifications.
+1. Select the first available physical Wi-Fi adapter.
 2. Request a scan using `WlanScan`.
 3. Wait for a scan-complete or scan-failed notification.
 4. Retrieve the current BSSID list using `WlanGetNetworkBssList`.
-5. Build a complete scan snapshot.
+5. Build a complete scan snapshot, including the selected adapter's name.
 6. Publish the snapshot to subscribers.
-7. Request the next scan, optionally applying a configurable delay.
+7. Wait until the minimum interval has elapsed since the previous scan request, then request the next scan.
 
 This is repeated scanning driven by Windows notifications, not continuous passive monitoring of every Wi-Fi transmission. Windows, the WLAN driver, and the hardware control the actual scan duration and may limit scan frequency.
 
-The exact repeat interval and retry/backoff behavior remain open.
+### Adapter selection
+
+Only physical Wi-Fi adapters on the local device are considered. Virtual adapters are ignored.
+
+For the initial implementation:
+
+- Select the first available physical Wi-Fi adapter returned by Windows.
+- Do not require the adapter to be connected to a Wi-Fi network.
+- Include its human-readable interface description in every `scan_result`, so the frontend can show which adapter is being used.
+- If no physical Wi-Fi adapter is available, publish a `scan_error`.
+- If the selected adapter disappears, publish a `scan_error` and keep retrying. Rediscover an available physical adapter so scanning can resume if one becomes available.
+
+Only one adapter is scanned at a time. Multi-adapter scanning and selection UI are out of scope.
+
+### Scan timing and failures
+
+Use a configurable minimum interval between scan requests, initially **500 ms**.
+
+- Measure the interval from the previous scan request.
+- Do not start another scan until at least 500 ms have elapsed since that request.
+- If a scan takes longer than 500 ms, start the next attempt as soon as the previous attempt has been processed.
+- Apply the same minimum-interval rule after a scan error.
+- If Windows does not report scan completion or failure, treat the attempt as timed out after **1,000 ms** (twice the minimum interval), publish a `scan_error`, and continue retrying.
+
+Individual scan failures do not stop the scanner while subscribers remain connected.
 
 ## Scan snapshots and frontend behavior
 
 Send the **complete list of BSSIDs detected in each completed scan**, rather than incremental BSSID changes.
 
-Each scan result is a snapshot of what was detected in that scan. The frontend performs the diff:
+The result payload includes the adapter name and the complete BSSID list. The initial shape is:
+
+```json
+{
+  "adapter": {
+    "name": "Intel(R) Wi-Fi 6 AX201 160MHz"
+  },
+  "bssids": [
+    {
+      "bssid": "AA:BB:CC:DD:EE:FF",
+      "ssid": "Example Network",
+      "rssi": -58,
+      "link_quality": 85,
+      "frequency": 5180000
+    }
+  ]
+}
+```
+
+The example values are illustrative. The intended fields are:
+
+- `adapter.name`: human-readable Windows WLAN interface description.
+- `bssid`: BSSID MAC address.
+- `ssid`: network SSID.
+- `rssi`: received signal strength in dBm.
+- `link_quality`: Windows signal quality value (0–100).
+- `frequency`: center frequency in kHz as reported by the Windows WLAN API.
+
+The frontend receives the complete list and decides how to filter and display it. It performs any diffing:
 
 - Match entries by BSSID MAC address.
 - Update existing entries with the latest observation data.
@@ -105,75 +171,57 @@ Each scan result is a snapshot of what was detected in that scan. The frontend p
 
 The backend does not need to retain observation history solely to support delayed frontend removal. Scan observations remain separate from persistent BSSID configuration.
 
-A snapshot may contain fields supplied by the WLAN API, such as BSSID, SSID, signal quality/strength, and frequency. The exact payload schema and units must be designed against the actual Windows API data and frontend needs; the example below is illustrative only:
+## SSE event stream
+
+The application sends only these two event types:
+
+### `scan_result`
+
+Contains the adapter name and the complete list of BSSIDs detected in that scan. The payload is JSON in the SSE `data` field.
+
+### `scan_error`
+
+Contains a single `message` string describing the error:
 
 ```json
 {
-  "bssids": [
-    {
-      "mac": "AA:BB:CC:DD:EE:01",
-      "ssid": "Network A",
-      "signal_strength": 85,
-      "frequency": 2437
-    }
-  ]
+  "message": "Scanning timed out."
 }
 ```
 
-## SSE event stream
+No separate start, stop, or status events are sent. Event IDs and replay of missed events are not required because each successful scan sends a complete snapshot.
 
-The initial event types discussed are:
+A Tokio broadcast channel is the proposed way to distribute `ScanEvent` values from the scanner to all connected SSE handlers. Each handler converts received events into SSE events. The channel should be bounded. If a receiver lags and misses messages, it can wait for the next complete scan snapshot.
 
-- `scan_started`: the scanner has started.
-- `scan_results`: a complete snapshot from a completed scan.
-- `scan_failed`: a scan attempt failed.
-- `scan_stopped`: the scanner stopped after the last subscriber left and the grace period expired.
-
-The exact event payloads are not finalized. Scan results should be JSON in the SSE `data` field.
-
-A new subscriber should receive enough information to understand the current scanner state. The stream should deliver a current status and then subsequent scan snapshots. Since snapshots are complete, a reconnecting frontend can synchronize itself from the next snapshot; replaying every missed scan event is not required.
-
-Axum provides SSE response support. A Tokio broadcast channel is the proposed way to distribute snapshots from the scanner to all connected SSE handlers. Each handler converts received snapshots into SSE events.
-
-The broadcast channel should be bounded. If a receiver lags and misses messages, it can wait for the next complete snapshot rather than replaying missed snapshots.
+Axum SSE keep-alive messages may be used for connection maintenance; they are not application events.
 
 ## Frontend connection behavior
 
 The frontend opens an `EventSource` when entering the scan view and closes it when leaving that view.
 
-The browser automatically attempts to reconnect after an interrupted SSE connection. The scanner's five-second grace period is intended to absorb short interruptions. Reconnection creates a new subscription and cancels a pending scanner shutdown if it occurs before the grace period expires.
+The browser automatically attempts to reconnect after an interrupted SSE connection. A new connection registers a new scanner subscriber. Since the scanner stops as soon as no subscribers remain, a reconnect after the scanner has stopped starts scanning again.
 
-The frontend should not assume that automatic SSE reconnection replays application state. It should use the next complete scan snapshot to synchronize its current list.
+The frontend should not assume that automatic SSE reconnection replays application state. It uses the next complete scan snapshot to synchronize its current list.
 
 ## Proposed component responsibilities
 
 | Component | Responsibility |
 |---|---|
 | `AppState` | Owns the shared scanner instance alongside existing application state |
-| `Scanner` | Manages subscribers, scanner lifecycle, and access to scan snapshots |
-| Windows WLAN adapter | Requests scans, receives WLAN notifications, and retrieves BSSID data |
+| `Scanner` | Manages subscribers, scanner lifecycle, and access to scan events |
+| Windows WLAN adapter | Selects a physical adapter, requests scans, receives WLAN notifications, and retrieves BSSID data |
 | Scanner task | Runs the repeated scan cycle and creates complete snapshots |
-| Tokio broadcast channel | Distributes snapshots to all active SSE subscriptions |
+| Tokio broadcast channel | Distributes scan results and errors to active SSE subscriptions |
 | SSE handler | Owns a scan connection and forwards scanner events over HTTP |
-| Frontend | Opens/closes the SSE subscription, diffs snapshots, and handles delayed removal |
+| Frontend | Opens/closes the SSE subscription, filters and diffs snapshots, and handles delayed removal |
 
-## Open questions
+## Non-goals for the initial implementation
 
-These points need discussion or validation before implementation:
-
-1. Confirm the supported operating system(s). The current scanning design assumes Windows WLAN API.
-2. Decide the scan repeat interval, including whether the next scan should be requested immediately after processing the previous one.
-3. Define behavior for scan failures, timeouts, and repeated failures.
-4. Decide whether multiple WLAN interfaces are scanned and how interface identity is represented.
-5. Finalize the snapshot fields, signal units, frequency/band representation, and treatment of duplicate BSSIDs across interfaces.
-6. Define the initial status event and how a newly connected subscriber learns whether scanning is already running.
-7. Confirm whether the five-second no-subscriber grace period is appropriate.
-8. Decide whether scan status and results share one broadcast channel or use separate internal channels.
-
-## Non-goals for the initial design
-
+- Supporting operating systems other than Windows.
+- Scanning multiple adapters or providing adapter selection UI.
 - Persisting raw scan observations in SQLite.
 - Automatically creating or changing configured APs or BSSIDs from scan results.
 - Sending incremental BSSID events instead of complete snapshots.
+- Separate scanner status events or structured error codes.
 - Explicit REST start/stop control endpoints.
 - WebSockets.
