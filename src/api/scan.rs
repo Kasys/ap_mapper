@@ -34,7 +34,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 /// Streams complete Wi-Fi scan snapshots and scan errors to the connected client.
 pub async fn stream_scan(
     State(state): State<AppState>,
-) -> Sse<impl futures_util::Stream<Item = Result<Event, Infallible>>> {
+) -> Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>> {
     let ScanConnection {
         receiver,
         _guard: guard,
