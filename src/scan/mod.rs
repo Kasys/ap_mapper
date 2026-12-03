@@ -11,7 +11,18 @@ use std::{
 
 use tokio::sync::broadcast;
 
+#[cfg(windows)]
+#[path = "windows.rs"]
 mod platform;
+
+#[cfg(not(windows))]
+mod platform {
+    use super::ScanResult;
+
+    pub(super) fn scan_once() -> Result<ScanResult, String> {
+        Err("Wi-Fi scanning is only supported on Windows.".to_string())
+    }
+}
 
 const MIN_SCAN_INTERVAL: Duration = Duration::from_millis(500);
 const CHANNEL_CAPACITY: usize = 16;
