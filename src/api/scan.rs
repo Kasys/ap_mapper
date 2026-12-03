@@ -43,9 +43,8 @@ pub async fn stream_scan(
     let events = BroadcastStream::new(receiver).filter_map(move |result| {
         let _ = &guard;
 
-        async move {
-            result.ok().map(|event| {
-                Ok(match event {
+        result.ok().map(|event| {
+            Ok(match event {
                     ScanEvent::Result(result) => Event::default()
                         .event("scan_result")
                         .json_data(result)
@@ -62,9 +61,8 @@ pub async fn stream_scan(
                                 .event("scan_error")
                                 .data(r#"{"message":"Failed to serialize scan error."}"#)
                         }),
-                })
             })
-        }
+        })
     });
 
     Sse::new(events).keep_alive(
