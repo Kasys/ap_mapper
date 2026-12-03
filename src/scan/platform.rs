@@ -40,7 +40,7 @@ pub(super) fn scan_once(on_request: &mut impl FnMut()) -> Result<ScanResult, Str
                 .map(|byte| format!("{byte:02X}"))
                 .collect::<Vec<_>>()
                 .join(":"),
-            ssid: bss.ssid_lossy().unwrap_or_default(),
+            ssid: bss.ssid().unwrap_or_default().to_string(),
             rssi: bss.signal_dbm(),
             frequency: bss.frequency_mhz() * 1_000,
         })
