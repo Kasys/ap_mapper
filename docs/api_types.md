@@ -18,7 +18,7 @@ The API is organized under `src/api/`.
 | `src/api/bssids/` | Shared BSSID types, MAC normalization, and persistence service |
 | `src/api/floors/` | Floor routes, handlers, and types |
 | `src/api/scan.rs` | Live scan SSE endpoint |
-| `src/scan/` | Shared scanner lifecycle, scan events, and the Windows `kawaiifi` integration |
+| `src/scan/` | Shared scanner lifecycle, scan events, and the cross-platform `kawaiifi` integration |
 | `src/api/floors/plan/` | Floor-plan resource handlers |
 
 Resource-specific modules generally keep their request and response types in a `types.rs` file and their endpoint handlers in files named after the operation.
