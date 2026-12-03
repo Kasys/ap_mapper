@@ -27,6 +27,8 @@ anyhow = "1.0.105"
 heck = "0.5.0"
 uuid = { version = "1.29.3", features = ["v4"] }
 tracing = "0.1.44"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tower-http = { version = "0.7.1", features = ["fs"] }
 mime = "0.3.18"
 mime_guess = "2.0.5"
