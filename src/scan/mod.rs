@@ -11,11 +11,10 @@ use std::{
 
 use tokio::sync::broadcast;
 
-#[cfg(windows)]
-#[path = "windows.rs"]
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
 mod platform;
 
-#[cfg(not(windows))]
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 mod platform {
     use super::ScanResult;
 
@@ -23,7 +22,7 @@ mod platform {
         on_request: &mut impl FnMut(),
     ) -> Result<ScanResult, String> {
         on_request();
-        Err("Wi-Fi scanning is only supported on Windows.".to_string())
+        Err("Wi-Fi scanning is not supported on this platform.".to_string())
     }
 }
 
@@ -73,8 +72,6 @@ pub(crate) struct BssidObservation {
     pub ssid: String,
     /// Received signal strength in dBm.
     pub rssi: i32,
-    /// Windows signal quality value from 0 to 100.
-    pub link_quality: u32,
     /// Channel center frequency in kHz, converted from the library's MHz value.
     pub frequency: u32,
 }
@@ -236,7 +233,6 @@ mod tests {
                 bssid: "AA:BB:CC:DD:EE:FF".to_string(),
                 ssid: "Example".to_string(),
                 rssi: -58,
-                link_quality: 85,
                 frequency: 5_180_000,
             }],
         };
@@ -246,7 +242,6 @@ mod tests {
         assert_eq!(value["adapter"]["name"], "Wi-Fi adapter");
         assert_eq!(value["bssids"][0]["bssid"], "AA:BB:CC:DD:EE:FF");
         assert_eq!(value["bssids"][0]["rssi"], -58);
-        assert_eq!(value["bssids"][0]["link_quality"], 85);
         assert_eq!(value["bssids"][0]["frequency"], 5_180_000);
     }
 }
