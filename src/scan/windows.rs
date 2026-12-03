@@ -6,9 +6,7 @@ use super::{AdapterInfo, BssidObservation, ScanResult};
 ///
 /// The interface is resolved for every scan so that a newly available default
 /// interface can be picked up after a previous scan failed.
-pub(super) fn scan_once(
-    on_request: &mut impl FnMut(),
-) -> Result<ScanResult, String> {
+pub(super) fn scan_once(on_request: &mut impl FnMut()) -> Result<ScanResult, String> {
     let interface = kawaiifi::default_interface()
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "No Wi-Fi interface is available.".to_string())?;
