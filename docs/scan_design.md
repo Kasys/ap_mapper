@@ -109,7 +109,7 @@ Only physical Wi-Fi adapters on the local device are considered. Virtual adapter
 
 For the initial implementation:
 
-- Select the first available physical Wi-Fi adapter returned by Windows.
+- Select the first available physical Wi-Fi adapter returned by Windows. Interfaces in the `not_ready` state are skipped.
 - Do not require the adapter to be connected to a Wi-Fi network.
 - Include its human-readable interface description in every `scan_result`, so the frontend can show which adapter is being used.
 - If no physical Wi-Fi adapter is available, publish a `scan_error`.
