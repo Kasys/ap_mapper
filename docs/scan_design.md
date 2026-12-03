@@ -118,7 +118,7 @@ Only one interface is scanned at a time. Multi-adapter scanning and selection UI
 
 ### Scan timing and failures
 
-Use a configurable minimum interval between scan requests, initially **500 ms**.
+Use a minimum interval of **500 ms** between scan requests. The current value is a scanner constant.
 
 - Measure the interval from the previous scan request.
 - Do not start another scan until at least 500 ms have elapsed since that request.
