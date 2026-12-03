@@ -62,9 +62,9 @@ The endpoints store images under `/data/floorplans`, persist public URLs, suppor
 |---|---|---|
 | SSE scan stream | In progress | `src/api/scan.rs` |
 | Shared scanner lifecycle | In progress | `src/scan/mod.rs` |
-| Windows WLAN scanning | In progress | `src/scan/windows.rs` |
+| Windows Wi-Fi scanning through `kawaiifi` | In progress | `src/scan/windows.rs` |
 
-The initial backend implementation streams complete snapshots and scan errors through `GET /api/scan`. Windows adapter and scan behavior still requires verification on physical Wi-Fi hardware. Frontend integration is not included.
+The initial backend implementation streams complete snapshots and scan errors through `GET /api/scan`. It uses `kawaiifi` to select the default Windows Wi-Fi interface and perform scans. Adapter selection and scan behavior still require verification on Windows hardware. Frontend integration is not included.
 
 ## Related documentation
 
