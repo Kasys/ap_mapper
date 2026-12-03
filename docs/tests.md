@@ -58,6 +58,10 @@ The basic Floor CRUD endpoints have integration coverage in `tests/api/floors.rs
 
 The deletion tests also verify the resulting AP/BSSID database state and removal of the floor row (and therefore its stored floor-plan URL reference).
 
+### Live Wi-Fi scanning
+
+`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. A unit test in `src/scan/mod.rs` verifies the JSON shape of a complete scan snapshot. The Windows WLAN calls require separate verification on a Windows machine with a physical Wi-Fi adapter.
+
 ### Floor plans
 
 `tests/api/floor_plans.rs` covers:
