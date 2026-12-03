@@ -1,6 +1,6 @@
 # Wi-Fi Scanning Design
 
-> Status: Design draft. This document records the decisions agreed for the initial implementation. Implementation details may still be refined to fit the existing codebase.
+> Status: Initial backend implementation. This document records the agreed behavior and the current implementation choices. Windows hardware behavior still requires verification.
 
 ## Goal
 
@@ -39,7 +39,7 @@ A new subscriber does not receive a separate scanner status or an immediate stat
 
 The scanner is shared application state, accessible to request handlers through `AppState`.
 
-The proposed interface is:
+The scanner exposes this connection interface:
 
 ```rust
 impl Scanner {
@@ -52,7 +52,7 @@ pub struct ScanConnection {
 }
 ```
 
-This is illustrative, not a finalized Rust API. `ScanEvent` represents either a complete scan result or a scan error.
+`ScanEvent` represents either a complete scan result or a scan error.
 
 - `Scanner::connect` registers a subscriber and ensures that the scanning task is running.
 - The receiver delivers scan events to the SSE handler.
@@ -71,9 +71,9 @@ Use an atomic counter for the number of active SSE subscriptions.
 - The first connection starts the scan task. Additional connections share the existing task.
 - Before starting each new scan, the scan task checks the counter. If it is zero, the task exits. If a scan is already in progress when the last subscriber disconnects, finish processing and publish that scan's result before exiting; do not start another scan.
 
-The counter alone is not sufficient to coordinate task startup. Concurrent first connections must not start duplicate scan tasks. Use a small atomic running flag or equivalent synchronization so only one task is started.
+The counter alone is not sufficient to coordinate task startup. Concurrent first connections must not start duplicate scan tasks. Use a mutex-protected running flag so only one task is started.
 
-There is also a narrow handoff to handle when a new connection arrives just as the task is exiting: the task must make its stopped state visible and re-check the subscriber counter before returning. This prevents a connection from observing the old task as running, skipping startup, and then being left without a scan task. This can be implemented with an atomic running flag and a re-check, or another small serialized startup/exit mechanism; a grace-period timer, generation counter, or shutdown manager is not needed.
+There is also a narrow handoff to handle when a new connection arrives just as the task is exiting: the task must make its stopped state visible and re-check the subscriber counter before returning. This prevents a connection from observing the old task as running, skipping startup, and then being left without a scan task. The implementation serializes connection startup and task shutdown with the same mutex, then checks the subscriber counter before changing the running state. A grace-period timer, generation counter, or shutdown manager is not needed.
 
 The scan task checks the subscriber counter before each next scan, so it does not need a separate shutdown signal or per-disconnect task notification.
 
@@ -89,7 +89,7 @@ Use Axum SSE keep-alive messages to prevent idle connections from being treated 
 
 The initial implementation targets **Windows only**, using the Windows WLAN API. Support for other operating systems is out of scope.
 
-The Windows WLAN API does not expose a general-purpose continuous scan mode or a callback for every BSSID appearing or disappearing. Instead, the application requests scans and receives WLAN notifications about scan completion or failure.
+The Windows WLAN API does not expose a general-purpose continuous scan mode or a callback for every BSSID appearing or disappearing. Instead, the application requests scans and receives WLAN notifications about scan completion or failure. The implementation uses `GetIfTable2` and the interface `HardwareInterface` flag to ignore virtual adapters.
 
 The proposed scan cycle is:
 
@@ -191,9 +191,9 @@ Contains a single `message` string describing the error:
 
 No separate start, stop, or status events are sent. Event IDs and replay of missed events are not required because each successful scan sends a complete snapshot.
 
-A Tokio broadcast channel is the proposed way to distribute `ScanEvent` values from the scanner to all connected SSE handlers. Each handler converts received events into SSE events. The channel should be bounded. If a receiver lags and misses messages, it can wait for the next complete scan snapshot.
+A bounded Tokio broadcast channel distributes `ScanEvent` values from the scanner to all connected SSE handlers. Each handler converts received events into SSE events. If a receiver lags and misses messages, it can wait for the next complete scan snapshot.
 
-Axum SSE keep-alive messages may be used for connection maintenance; they are not application events.
+Axum sends an SSE keep-alive comment every 15 seconds for connection maintenance; these comments are not application events.
 
 ## Frontend connection behavior
 
@@ -208,7 +208,7 @@ The frontend should not assume that automatic SSE reconnection replays applicati
 | Component | Responsibility |
 |---|---|
 | `AppState` | Owns the shared scanner instance alongside existing application state |
-| `Scanner` | Manages the atomic subscriber counter, task startup, and access to scan events |
+| `Scanner` | Manages the subscriber counter, task startup, and access to scan events |
 | Windows WLAN adapter | Selects a physical adapter, requests scans, receives WLAN notifications, and retrieves BSSID data |
 | Scanner task | Runs the repeated scan cycle, checks whether subscribers remain, and creates complete snapshots |
 | Tokio broadcast channel | Distributes scan results and errors to active SSE subscriptions |
