@@ -84,7 +84,6 @@ async fn main() -> Result<()> {
 
     tokio::spawn(async {
         let mut interval = tokio::time::interval(LOG_CLEANUP_INTERVAL);
-        interval.tick().await;
 
         loop {
             interval.tick().await;
