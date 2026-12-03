@@ -26,6 +26,10 @@ use crate::api::{error::ApiErrorResponse, state::AppState};
         (
             name = "Floors",
             description = "Operations for managing floors and their associated access points."
+        ),
+        (
+            name = "Scanning",
+            description = "Live Wi-Fi discovery and scan observations."
         )
     ),
     components(schemas(ApiErrorResponse))
@@ -36,6 +40,7 @@ mod aps;
 mod bssids;
 pub mod error;
 mod floors;
+mod scan;
 pub mod state;
 mod types;
 
@@ -47,7 +52,8 @@ pub fn router() -> OpenApiRouter<AppState> {
         "/api",
         OpenApiRouter::new()
             .merge(aps::router())
-            .merge(floors::router()),
+            .merge(floors::router())
+            .merge(scan::router()),
     )
 }
 
