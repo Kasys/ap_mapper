@@ -56,7 +56,11 @@ pub async fn stream_scan(
                         ScanEvent::Error(error) => Event::default()
                             .event("scan_error")
                             .json_data(error)
-                            .unwrap_or_else(|_| Event::default().event("scan_error")),
+                            .unwrap_or_else(|_| {
+                                Event::default()
+                                    .event("scan_error")
+                                    .data(r#"{"message":"Failed to serialize scan error."}"#)
+                            }),
                     };
 
                     return Some((Ok(event), (receiver, guard)));
