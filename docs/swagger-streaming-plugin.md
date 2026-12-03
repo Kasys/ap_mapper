@@ -45,9 +45,9 @@ The streaming response area should retain useful response metadata, such as the 
 
 ## Detecting streaming operations
 
-The plugin needs to know that an operation is intended to stream **before** the user starts it. The response's actual \`Content-Type\` is only available after the request begins, which is too late to decide whether to show **Execute** or **Connect**.
+The plugin needs to know that an operation is intended to stream **before** the user starts it. The response's actual `Content-Type` is only available after the request begins, which is too late to decide whether to show **Execute** or **Connect**.
 
-Use the OpenAPI response content definitions to identify known streaming media types. An optional vendor extension such as \`x-streaming: true\` could explicitly mark operations whose streaming behavior is not apparent from their media type.
+Use the OpenAPI response content definitions to identify known streaming media types. An optional vendor extension such as `x-streaming: true` could explicitly mark operations whose streaming behavior is not apparent from their media type.
 
 Do not infer application-level streaming solely from HTTP transfer details such as chunked transfer encoding. Those details do not define message framing or guarantee that an operation is intended to remain open.
 
@@ -61,9 +61,9 @@ A media type can describe a representation without fully defining its streaming 
 
 Use the request information and authentication state prepared by Swagger UI rather than reimplementing OpenAPI request serialization.
 
-A Fetch-based implementation with \`ReadableStream\` can consume response data incrementally and use an \`AbortController\` to disconnect. This approach can preserve the request method, URL, query parameters, headers, body, and authentication configured in Swagger UI.
+A Fetch-based implementation with `ReadableStream` can consume response data incrementally and use an `AbortController` to disconnect. This approach can preserve the request method, URL, query parameters, headers, body, and authentication configured in Swagger UI.
 
-A native \`EventSource\` is not sufficient as the general transport because it does not support arbitrary request methods, request bodies, or headers. It may still be useful as a reference for SSE semantics, but the plugin should use Fetch for its shared request lifecycle.
+A native `EventSource` is not sufficient as the general transport because it does not support arbitrary request methods, request bodies, or headers. It may still be useful as a reference for SSE semantics, but the plugin should use Fetch for its shared request lifecycle.
 
 The implementation must handle non-success HTTP responses, connection failures, user-initiated cancellation, and normal stream completion. It should not silently reconnect unless a future design explicitly defines reconnection behavior. A manual **Connect** action provides a predictable initial model.
 
@@ -75,9 +75,9 @@ Initial candidates:
 
 | Media type | Handling |
 |---|---|
-| \`text/event-stream\` | Parse Server-Sent Events, including event names and data |
-| \`application/x-ndjson\` | Split newline-delimited JSON records and parse each record |
-| \`application/stream+json\` | Investigate and support only where the framing semantics are clear |
+| `text/event-stream` | Parse Server-Sent Events, including event names and data |
+| `application/x-ndjson` | Split newline-delimited JSON records and parse each record |
+| `application/stream+json` | Investigate and support only where the framing semantics are clear |
 | Other explicitly marked types | Provide a raw incremental text/byte view when possible |
 
 The viewer must not assume that individual Fetch chunks correspond to complete messages. Network chunks can split one message or contain multiple messages. Each parser is responsible for reconstructing its format's message boundaries.
@@ -110,7 +110,7 @@ Before implementation, investigate the exact Swagger UI version and extension AP
 - Confirm how the plugin can access the Swagger UI runtime and its component dependencies.
 - Test the integration against a pinned Swagger UI version and document upgrade compatibility.
 
-For AP Mapper, \`utoipa-swagger-ui\` currently embeds Swagger UI and exposes a static-asset overwrite mechanism. That may provide a practical way to load the standalone plugin without changing the backend API architecture. Verify the exact crate and Swagger UI behavior when integration work begins.
+For AP Mapper, `utoipa-swagger-ui` currently embeds Swagger UI and exposes a static-asset overwrite mechanism. That may provide a practical way to load the standalone plugin without changing the backend API architecture. Verify the exact crate and Swagger UI behavior when integration work begins.
 
 The plugin should avoid depending on undocumented internals where possible. If an internal component override is unavoidable, isolate it and test it against the pinned Swagger UI version.
 
@@ -119,7 +119,7 @@ The plugin should avoid depending on undocumented internals where possible. If a
 1. **Integration proof:** Load a minimal plugin and replace the execution control for one explicitly marked operation.
 2. **Request lifecycle:** Start a Fetch request using Swagger UI's prepared request, show connection state, and support cancellation.
 3. **Streaming viewer:** Display response metadata and incrementally received content.
-4. **SSE parser:** Parse \`text/event-stream\` correctly, including events split across transport chunks.
+4. **SSE parser:** Parse `text/event-stream` correctly, including events split across transport chunks.
 5. **NDJSON parser:** Parse newline-delimited JSON records, including records split across chunks.
 6. **Generic fallback:** Add a raw incremental view for explicitly marked formats without a dedicated parser.
 7. **Compatibility and documentation:** Pin/test supported Swagger UI versions and document installation, configuration, and limitations.
@@ -129,14 +129,14 @@ These stages are a possible order of work, not a commitment or implementation sc
 ## Open design questions
 
 - Which OpenAPI versions and Swagger UI versions should be supported?
-- Should \`x-streaming: true\` be required for non-standard streaming media types, or should the plugin allow explicit configuration?
+- Should `x-streaming: true` be required for non-standard streaming media types, or should the plugin allow explicit configuration?
 - Which additional media types are worth supporting?
 - How should binary streams be displayed or downloaded?
 - Should the viewer retain all messages, limit history, or offer a configurable buffer?
 - Should reconnect behavior ever be configurable?
-- What distribution format best suits both standalone Swagger UI and integrations such as \`utoipa-swagger-ui\`?
+- What distribution format best suits both standalone Swagger UI and integrations such as `utoipa-swagger-ui`?
 - How can component overrides be kept compatible across Swagger UI upgrades?
 
 ## AP Mapper example
 
-AP Mapper's \`GET /api/scan\` endpoint returns \`text/event-stream\` and emits \`scan_result\` and \`scan_error\` events. It is a useful integration and test case for the plugin, but it should not define the plugin's public architecture or limit its supported use cases.
+AP Mapper's `GET /api/scan` endpoint returns `text/event-stream` and emits `scan_result` and `scan_error` events. It is a useful integration and test case for the plugin, but it should not define the plugin's public architecture or limit its supported use cases.
