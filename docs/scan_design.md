@@ -15,7 +15,7 @@ Use the existing HTTP server for both REST and Server-Sent Events (SSE):
 - REST remains responsible for ordinary request/response operations and persistent resources.
 - SSE provides a long-lived, server-to-client stream for live scan updates.
 - The browser uses the native JavaScript `EventSource` API.
-- The SSE endpoint is `GET /api/scan/events`.
+- The SSE endpoint is `GET /api/scan`.
 - There are no explicit scan start or stop endpoints. Opening an SSE subscription expresses interest in live scanning.
 
 The SSE stream has exactly two application event types:
@@ -54,28 +54,28 @@ pub struct ScanConnection {
 
 This is illustrative, not a finalized Rust API. `ScanEvent` represents either a complete scan result or a scan error.
 
-- `Scanner::connect` registers a subscriber and ensures that scanning is running.
+- `Scanner::connect` registers a subscriber and ensures that the scanning task is running.
 - The receiver delivers scan events to the SSE handler.
 - The connection guard represents the lifetime of the subscription.
-- Dropping the guard unregisters the subscriber. This avoids requiring a manual disconnect call and ensures cleanup on stream teardown.
+- Dropping the guard decrements the subscriber counter exactly once.
 - The scanner, not an individual SSE handler, owns and manages the scanning task.
 
 The scanner should be initialized once and stored in `AppState`, so all handlers share the same scanner instance.
 
-### Subscriber counting and shutdown
+### Subscriber counting and task lifecycle
 
-The scanner tracks the number of active SSE subscriptions.
+Use an atomic counter for the number of active SSE subscriptions.
 
-- First subscriber: start scanning if it is not already running.
-- Additional subscribers: share the existing scan task.
-- Subscriber disconnects: decrement the count exactly once.
-- When the count reaches zero: stop scanning without a grace period. Complete and publish the current scan result before stopping, if a scan is already in progress.
+- On connection, increment the counter.
+- On disconnection, decrement the counter through the connection guard's `Drop` implementation. No asynchronous cleanup notification is needed.
+- The first connection starts the scan task. Additional connections share the existing task.
+- Before starting each new scan, the scan task checks the counter. If it is zero, the task exits. If a scan is already in progress when the last subscriber disconnects, finish processing and publish that scan's result before exiting; do not start another scan.
 
-A disconnected client cannot receive an event after its connection has closed. The final result is therefore delivered only to subscribers whose connections are still open.
+The counter alone is not sufficient to coordinate task startup. Concurrent first connections must not start duplicate scan tasks. Use a small atomic running flag or equivalent synchronization so only one task is started.
 
-The guard's `Drop` implementation cannot perform asynchronous work. It should therefore notify an internal Tokio task or manager, which handles scanner shutdown.
+There is also a narrow handoff to handle when a new connection arrives just as the task is exiting: the task must make its stopped state visible and re-check the subscriber counter before returning. This prevents a connection from observing the old task as running, skipping startup, and then being left without a scan task. This can be implemented with an atomic running flag and a re-check, or another small serialized startup/exit mechanism; a grace-period timer, generation counter, or shutdown manager is not needed.
 
-The lifecycle implementation must handle races between a new subscriber and shutdown. A scanner must not be stopped if a new subscriber has connected in the meantime. A generation counter, cancellation token, or equivalent serialized state management can be considered during implementation.
+The scan task checks the subscriber counter before each next scan, so it does not need a separate shutdown signal or per-disconnect task notification.
 
 ### Connection failure and keep-alive
 
@@ -99,7 +99,7 @@ The proposed scan cycle is:
 4. Retrieve the current BSSID list using `WlanGetNetworkBssList`.
 5. Build a complete scan snapshot, including the selected adapter's name.
 6. Publish the snapshot to subscribers.
-7. Wait until the minimum interval has elapsed since the previous scan request, then request the next scan.
+7. Wait until the minimum interval has elapsed since the previous scan request. Check the subscriber counter and, if it is nonzero, request the next scan.
 
 This is repeated scanning driven by Windows notifications, not continuous passive monitoring of every Wi-Fi transmission. Windows, the WLAN driver, and the hardware control the actual scan duration and may limit scan frequency.
 
@@ -197,7 +197,7 @@ Axum SSE keep-alive messages may be used for connection maintenance; they are no
 
 ## Frontend connection behavior
 
-The frontend opens an `EventSource` when entering the scan view and closes it when leaving that view.
+The frontend opens an `EventSource` to `/api/scan` when entering the scan view and closes it when leaving that view.
 
 The browser automatically attempts to reconnect after an interrupted SSE connection. A new connection registers a new scanner subscriber. Since the scanner stops as soon as no subscribers remain, a reconnect after the scanner has stopped starts scanning again.
 
@@ -208,9 +208,9 @@ The frontend should not assume that automatic SSE reconnection replays applicati
 | Component | Responsibility |
 |---|---|
 | `AppState` | Owns the shared scanner instance alongside existing application state |
-| `Scanner` | Manages subscribers, scanner lifecycle, and access to scan events |
+| `Scanner` | Manages the atomic subscriber counter, task startup, and access to scan events |
 | Windows WLAN adapter | Selects a physical adapter, requests scans, receives WLAN notifications, and retrieves BSSID data |
-| Scanner task | Runs the repeated scan cycle and creates complete snapshots |
+| Scanner task | Runs the repeated scan cycle, checks whether subscribers remain, and creates complete snapshots |
 | Tokio broadcast channel | Distributes scan results and errors to active SSE subscriptions |
 | SSE handler | Owns a scan connection and forwards scanner events over HTTP |
 | Frontend | Opens/closes the SSE subscription, filters and diffs snapshots, and handles delayed removal |
