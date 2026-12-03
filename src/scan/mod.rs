@@ -1,0 +1,201 @@
+//! Live Wi-Fi scanning and distribution of temporary scan observations.
+
+use std::{
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use tokio::sync::broadcast;
+
+mod platform;
+
+const MIN_SCAN_INTERVAL: Duration = Duration::from_millis(500);
+const CHANNEL_CAPACITY: usize = 16;
+
+/// Shared scanner used by all active SSE subscriptions.
+#[derive(Clone)]
+pub struct Scanner {
+    inner: Arc<ScannerInner>,
+}
+
+struct ScannerInner {
+    events: broadcast::Sender<ScanEvent>,
+    subscribers: AtomicUsize,
+    running: Mutex<bool>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum ScanEvent {
+    Result(ScanResult),
+    Error(ScanError),
+}
+
+/// Complete observation snapshot produced by one scan.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct ScanResult {
+    pub adapter: AdapterInfo,
+    pub bssids: Vec<BssidObservation>,
+}
+
+/// Information identifying the adapter used for a scan.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct AdapterInfo {
+    pub name: String,
+}
+
+/// One BSSID observed during a scan.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct BssidObservation {
+    pub bssid: String,
+    pub ssid: String,
+    pub rssi: i32,
+    pub link_quality: u32,
+    pub frequency: u32,
+}
+
+/// A scan failure sent to all active subscribers.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct ScanError {
+    pub message: String,
+}
+
+/// One subscription to the shared scanner.
+pub(crate) struct ScanConnection {
+    pub receiver: broadcast::Receiver<ScanEvent>,
+    pub _guard: ConnectionGuard,
+}
+
+/// Keeps the scanner active for the lifetime of one SSE connection.
+pub(crate) struct ConnectionGuard {
+    inner: Arc<ScannerInner>,
+}
+
+impl Scanner {
+    /// Creates a scanner without starting any background work.
+    pub fn new() -> Self {
+        let (events, _) = broadcast::channel(CHANNEL_CAPACITY);
+
+        Self {
+            inner: Arc::new(ScannerInner {
+                events,
+                subscribers: AtomicUsize::new(0),
+                running: Mutex::new(false),
+            }),
+        }
+    }
+
+    /// Registers a subscriber and starts the shared scan task when necessary.
+    pub(crate) fn connect(&self) -> ScanConnection {
+        let receiver = self.inner.events.subscribe();
+
+        // Serialize connection startup with task shutdown. This prevents a
+        // connection from observing a task as running just as it exits.
+        let mut running = self
+            .inner
+            .running
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        self.inner.subscribers.fetch_add(1, Ordering::SeqCst);
+
+        if !*running {
+            *running = true;
+            let inner = Arc::clone(&self.inner);
+            tokio::task::spawn_blocking(move || run(inner));
+        }
+
+        ScanConnection {
+            receiver,
+            _guard: ConnectionGuard {
+                inner: Arc::clone(&self.inner),
+            },
+        }
+    }
+}
+
+impl Default for Scanner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for ConnectionGuard {
+    fn drop(&mut self) {
+        self.inner.subscribers.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn run(inner: Arc<ScannerInner>) {
+    let mut next_scan = Instant::now();
+
+    loop {
+        if stop_if_unused(&inner) {
+            return;
+        }
+
+        let now = Instant::now();
+        if now < next_scan {
+            thread::sleep(next_scan - now);
+        }
+
+        if stop_if_unused(&inner) {
+            return;
+        }
+
+        let attempt_started = Instant::now();
+        let event = match platform::scan_once() {
+            Ok(result) => ScanEvent::Result(result),
+            Err(message) => ScanEvent::Error(ScanError { message }),
+        };
+
+        let _ = inner.events.send(event);
+        next_scan = attempt_started + MIN_SCAN_INTERVAL;
+    }
+}
+
+fn stop_if_unused(inner: &ScannerInner) -> bool {
+    let mut running = inner
+        .running
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+    if inner.subscribers.load(Ordering::SeqCst) == 0 {
+        *running = false;
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scan_result_uses_the_expected_json_shape() {
+        let result = ScanResult {
+            adapter: AdapterInfo {
+                name: "Wi-Fi adapter".to_string(),
+            },
+            bssids: vec![BssidObservation {
+                bssid: "AA:BB:CC:DD:EE:FF".to_string(),
+                ssid: "Example".to_string(),
+                rssi: -58,
+                link_quality: 85,
+                frequency: 5_180_000,
+            }],
+        };
+
+        let value = serde_json::to_value(result).unwrap();
+
+        assert_eq!(value["adapter"]["name"], "Wi-Fi adapter");
+        assert_eq!(value["bssids"][0]["bssid"], "AA:BB:CC:DD:EE:FF");
+        assert_eq!(value["bssids"][0]["rssi"], -58);
+        assert_eq!(value["bssids"][0]["link_quality"], 85);
+        assert_eq!(value["bssids"][0]["frequency"], 5_180_000);
+    }
+}
