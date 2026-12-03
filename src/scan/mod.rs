@@ -60,7 +60,7 @@ pub(crate) struct ScanResult {
 /// Information identifying the adapter used for a scan.
 #[derive(Clone, Debug, serde::Serialize)]
 pub(crate) struct AdapterInfo {
-    /// Human-readable Windows WLAN interface description.
+    /// Human-readable description of the interface used for this scan.
     pub name: String,
 }
 
@@ -69,13 +69,13 @@ pub(crate) struct AdapterInfo {
 pub(crate) struct BssidObservation {
     /// BSSID MAC address in colon-separated hexadecimal notation.
     pub bssid: String,
-    /// SSID decoded from the bytes reported by Windows.
+    /// SSID decoded by the scanning library; hidden or unavailable SSIDs are empty.
     pub ssid: String,
     /// Received signal strength in dBm.
     pub rssi: i32,
     /// Windows signal quality value from 0 to 100.
     pub link_quality: u32,
-    /// Channel center frequency in kHz.
+    /// Channel center frequency in kHz, converted from the library's MHz value.
     pub frequency: u32,
 }
 
