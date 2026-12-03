@@ -51,23 +51,31 @@ pub(crate) enum ScanEvent {
 /// Complete observation snapshot produced by one scan.
 #[derive(Clone, Debug, serde::Serialize)]
 pub(crate) struct ScanResult {
+    /// Adapter used to collect this snapshot.
     pub adapter: AdapterInfo,
+    /// Complete set of BSSIDs detected during this scan.
     pub bssids: Vec<BssidObservation>,
 }
 
 /// Information identifying the adapter used for a scan.
 #[derive(Clone, Debug, serde::Serialize)]
 pub(crate) struct AdapterInfo {
+    /// Human-readable Windows WLAN interface description.
     pub name: String,
 }
 
 /// One BSSID observed during a scan.
 #[derive(Clone, Debug, serde::Serialize)]
 pub(crate) struct BssidObservation {
+    /// BSSID MAC address in colon-separated hexadecimal notation.
     pub bssid: String,
+    /// SSID decoded from the bytes reported by Windows.
     pub ssid: String,
+    /// Received signal strength in dBm.
     pub rssi: i32,
+    /// Windows signal quality value from 0 to 100.
     pub link_quality: u32,
+    /// Channel center frequency in kHz.
     pub frequency: u32,
 }
 
@@ -188,6 +196,17 @@ fn stop_if_unused(inner: &ScannerInner) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scan_error_uses_a_single_message_field() {
+        let error = ScanError {
+            message: "Scanning timed out.".to_string(),
+        };
+
+        let value = serde_json::to_value(error).unwrap();
+
+        assert_eq!(value, serde_json::json!({"message": "Scanning timed out."}));
+    }
 
     #[test]
     fn scan_result_uses_the_expected_json_shape() {
