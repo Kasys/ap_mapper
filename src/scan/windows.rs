@@ -119,8 +119,10 @@ impl WlanSession {
         Ok(session)
     }
 
-    fn scan(&self) -> Result<ScanResult, String> {
+    fn scan(&self, on_request: &mut impl FnMut()) -> Result<ScanResult, String> {
         let interface = self.first_physical_interface()?;
+
+        on_request();
 
         let status = unsafe {
             WlanScan(
@@ -334,6 +336,8 @@ fn wide_string(value: &[u16]) -> String {
     String::from_utf16_lossy(&value[..length])
 }
 
-pub(super) fn scan_once() -> Result<ScanResult, String> {
-    WlanSession::open()?.scan()
+pub(super) fn scan_once(
+    on_request: &mut impl FnMut(),
+) -> Result<ScanResult, String> {
+    WlanSession::open()?.scan(on_request)
 }
