@@ -45,22 +45,22 @@ pub async fn stream_scan(
 
         result.ok().map(|event| {
             Ok(match event {
-                    ScanEvent::Result(result) => Event::default()
-                        .event("scan_result")
-                        .json_data(result)
-                        .unwrap_or_else(|_| {
-                            Event::default()
-                                .event("scan_error")
-                                .data(r#"{"message":"Failed to serialize scan results."}"#)
-                        }),
-                    ScanEvent::Error(error) => Event::default()
-                        .event("scan_error")
-                        .json_data(error)
-                        .unwrap_or_else(|_| {
-                            Event::default()
-                                .event("scan_error")
-                                .data(r#"{"message":"Failed to serialize scan error."}"#)
-                        }),
+                ScanEvent::Result(result) => Event::default()
+                    .event("scan_result")
+                    .json_data(result)
+                    .unwrap_or_else(|_| {
+                        Event::default()
+                            .event("scan_error")
+                            .data(r#"{"message":"Failed to serialize scan results."}"#)
+                    }),
+                ScanEvent::Error(error) => Event::default()
+                    .event("scan_error")
+                    .json_data(error)
+                    .unwrap_or_else(|_| {
+                        Event::default()
+                            .event("scan_error")
+                            .data(r#"{"message":"Failed to serialize scan error."}"#)
+                    }),
             })
         })
     });
