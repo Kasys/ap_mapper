@@ -1,6 +1,6 @@
 //! Integration tests for the live scanning endpoint.
 
-use axum::{http::{Method, StatusCode, header::CONTENT_TYPE}};
+use axum::http::{header::CONTENT_TYPE, Method, StatusCode};
 
 use crate::common::{request, setup};
 
