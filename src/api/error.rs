@@ -25,7 +25,8 @@ macro_rules! define_error_codes {
         }
     ) => {
         #[doc = "Stable API error identifiers and their HTTP response metadata."]
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumString)]
+        #[strum(serialize_all = "kebab-case")]
         $vis enum $name {
             $(
                 #[doc = $description]
@@ -158,7 +159,35 @@ impl ErrorCode {
 
     /// Returns the URI identifying this error category.
     pub fn error_type(self) -> String {
-        format!("https://api.example.com/errors/{}", self.slug())
+        format!("/errors/{}", self.slug())
+    }
+}
+
+/// Public description of a stable API error category.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorDescription {
+    /// Relative URI identifying the error category.
+    #[serde(rename = "type")]
+    pub error_type: String,
+    /// Human-readable error title.
+    pub title: String,
+    /// HTTP status normally returned for this error category.
+    pub status: u16,
+    /// Stable machine-readable error identifier.
+    pub code: String,
+    /// General explanation of the error category.
+    pub description: String,
+}
+
+impl From<ErrorCode> for ErrorDescription {
+    fn from(code: ErrorCode) -> Self {
+        Self {
+            error_type: code.error_type(),
+            title: code.title().to_string(),
+            status: code.status_code().as_u16(),
+            code: code.code(),
+            description: code.description().to_string(),
+        }
     }
 }
 
