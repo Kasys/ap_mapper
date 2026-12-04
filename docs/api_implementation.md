@@ -56,12 +56,14 @@ The five Floor CRUD endpoints are implemented and covered by integration tests i
 
 The endpoints store images under `/data/floorplans`, persist public URLs, support replacement and retrieval, and remove files on standalone or floor deletion. The application serves files through `/floorplans`. Integration coverage lives in `tests/api/floor_plans.rs`.
 
-## Suggested implementation order
+### Live Wi-Fi scanning
 
-The order below is a recommendation, not a dependency imposed by the API contract:
+| Operation | Status | Implementation |
+|---|---|---|
+| SSE scan stream | In progress | `src/api/scan.rs` |
+| Shared scanner lifecycle and cross-platform Wi-Fi scanning | In progress | `src/scan.rs` |
 
-1. Implement floor-plan upload, retrieval, and deletion, with integration tests for each operation.
-2. Verify that the generated `openapi.json` matches the handler declarations and actual behavior.
+The initial backend implementation streams complete snapshots and scan errors through `GET /api/scan`. It uses `kawaiifi` to select the default Wi-Fi interface and perform scans on Windows, Linux, and macOS. Adapter selection and scan behavior still require verification on each platform with Wi-Fi hardware. Frontend integration is not included.
 
 ## Related documentation
 

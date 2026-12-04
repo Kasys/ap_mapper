@@ -1,0 +1,293 @@
+//! Live Wi-Fi scanning and distribution of temporary scan observations.
+
+use std::{
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use tokio::sync::broadcast;
+
+const MIN_SCAN_INTERVAL: Duration = Duration::from_millis(500);
+const CHANNEL_CAPACITY: usize = 16;
+
+/// Shared scanner used by all active SSE subscriptions.
+#[derive(Clone, Debug)]
+pub struct Scanner {
+    inner: Arc<ScannerInner>,
+}
+
+#[derive(Debug)]
+struct ScannerInner {
+    events: broadcast::Sender<ScanEvent>,
+    subscribers: AtomicUsize,
+    running: Mutex<bool>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum ScanEvent {
+    Result(ScanResult),
+    Error(ScanError),
+}
+
+/// Complete observation snapshot produced by one scan.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct ScanResult {
+    /// Adapter used to collect this snapshot.
+    pub adapter: AdapterInfo,
+    /// Complete set of BSSIDs detected during this scan.
+    pub bssids: Vec<BssidObservation>,
+}
+
+/// Information identifying the adapter used for a scan.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct AdapterInfo {
+    /// Platform-provided name or description of the interface used for this scan.
+    pub name: String,
+}
+
+/// One BSSID observed during a scan.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct BssidObservation {
+    /// BSSID MAC address in colon-separated hexadecimal notation.
+    pub bssid: String,
+    /// SSID decoded by the scanning library; hidden or unavailable SSIDs are empty.
+    pub ssid: String,
+    /// Received signal strength in dBm.
+    pub rssi: i32,
+    /// Channel center frequency in kHz, converted from the library's MHz value.
+    pub frequency: u32,
+}
+
+/// A scan failure sent to all active subscribers.
+#[derive(Clone, Debug, serde::Serialize)]
+pub(crate) struct ScanError {
+    pub message: String,
+}
+
+/// One subscription to the shared scanner.
+pub(crate) struct ScanConnection {
+    pub receiver: broadcast::Receiver<ScanEvent>,
+    pub _guard: ConnectionGuard,
+}
+
+/// Keeps the scanner active for the lifetime of one SSE connection.
+pub(crate) struct ConnectionGuard {
+    inner: Arc<ScannerInner>,
+}
+
+impl Scanner {
+    /// Creates a scanner without starting any background work.
+    pub fn new() -> Self {
+        let (events, _) = broadcast::channel(CHANNEL_CAPACITY);
+
+        Self {
+            inner: Arc::new(ScannerInner {
+                events,
+                subscribers: AtomicUsize::new(0),
+                running: Mutex::new(false),
+            }),
+        }
+    }
+
+    /// Registers a subscriber and starts the shared scan task when necessary.
+    pub(crate) fn connect(&self) -> ScanConnection {
+        let receiver = self.inner.events.subscribe();
+
+        // Serialize connection startup with task shutdown. This prevents a
+        // connection from observing a task as running just as it exits.
+        let mut running = self
+            .inner
+            .running
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        self.inner.subscribers.fetch_add(1, Ordering::SeqCst);
+
+        if !*running {
+            *running = true;
+            let inner = Arc::clone(&self.inner);
+            tokio::task::spawn_blocking(move || run(inner));
+        }
+
+        ScanConnection {
+            receiver,
+            _guard: ConnectionGuard {
+                inner: Arc::clone(&self.inner),
+            },
+        }
+    }
+}
+
+impl Default for Scanner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Drop for ConnectionGuard {
+    fn drop(&mut self) {
+        self.inner.subscribers.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn run(inner: Arc<ScannerInner>) {
+    let mut next_scan = Instant::now();
+
+    loop {
+        if stop_if_unused(&inner) {
+            return;
+        }
+
+        let now = Instant::now();
+        if now < next_scan {
+            thread::sleep(next_scan - now);
+        }
+
+        if stop_if_unused(&inner) {
+            return;
+        }
+
+        let mut interval_start = Instant::now();
+        let event = match scan_once(|| interval_start = Instant::now()) {
+            Ok(result) => ScanEvent::Result(result),
+            Err(message) => ScanEvent::Error(ScanError { message }),
+        };
+
+        let _ = inner.events.send(event);
+        next_scan = interval_start + MIN_SCAN_INTERVAL;
+    }
+}
+
+fn stop_if_unused(inner: &ScannerInner) -> bool {
+    let mut running = inner
+        .running
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+    if inner.subscribers.load(Ordering::SeqCst) == 0 {
+        *running = false;
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+fn scan_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
+    let interface = kawaiifi::default_interface()
+        .map_err(|error| error.to_string())?
+        .ok_or_else(|| "No Wi-Fi interface is available.".to_string())?;
+
+    #[cfg(target_os = "windows")]
+    let adapter_name = interface.description();
+
+    #[cfg(target_os = "linux")]
+    let adapter_name = interface.name().to_owned();
+
+    #[cfg(target_os = "macos")]
+    let adapter_name = interface
+        .name()
+        .ok_or_else(|| "The Wi-Fi interface has no name.".to_string())?;
+
+    // Start the minimum-interval measurement immediately before requesting the scan.
+    on_request();
+
+    let scan = interface
+        .scan_blocking()
+        .map_err(|error| error.to_string())?;
+
+    let bssids = scan
+        .bss_list()
+        .iter()
+        .map(|bss| BssidObservation {
+            bssid: bss
+                .bssid()
+                .iter()
+                .map(|byte| format!("{byte:02X}"))
+                .collect::<Vec<_>>()
+                .join(":"),
+            ssid: bss.ssid().unwrap_or_default().to_string(),
+            rssi: bss.signal_dbm(),
+            frequency: bss.frequency_mhz() * 1_000,
+        })
+        .collect();
+
+    Ok(ScanResult {
+        adapter: AdapterInfo { name: adapter_name },
+        bssids,
+    })
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+fn scan_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
+    on_request();
+    Err("Wi-Fi scanning is not supported on this platform.".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connection_guard_decrements_the_subscriber_count() {
+        let (events, _) = broadcast::channel(CHANNEL_CAPACITY);
+        let inner = Arc::new(ScannerInner {
+            events,
+            subscribers: AtomicUsize::new(1),
+            running: Mutex::new(false),
+        });
+
+        let guard = ConnectionGuard {
+            inner: Arc::clone(&inner),
+        };
+
+        drop(guard);
+
+        assert_eq!(inner.subscribers.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn scan_error_uses_a_single_message_field() {
+        let error = ScanError {
+            message: "Scanning timed out.".to_string(),
+        };
+
+        let value = serde_json::to_value(error).unwrap();
+
+        assert_eq!(value, serde_json::json!({"message": "Scanning timed out."}));
+    }
+
+    #[test]
+    fn scan_result_uses_the_expected_json_shape() {
+        let result = ScanResult {
+            adapter: AdapterInfo {
+                name: "Wi-Fi adapter".to_string(),
+            },
+            bssids: vec![BssidObservation {
+                bssid: "AA:BB:CC:DD:EE:FF".to_string(),
+                ssid: "Example".to_string(),
+                rssi: -58,
+                frequency: 5_180_000,
+            }],
+        };
+
+        let value = serde_json::to_value(result).unwrap();
+
+        assert_eq!(
+            value,
+            serde_json::json!({
+                "adapter": {"name": "Wi-Fi adapter"},
+                "bssids": [{
+                    "bssid": "AA:BB:CC:DD:EE:FF",
+                    "ssid": "Example",
+                    "rssi": -58,
+                    "frequency": 5_180_000
+                }]
+            })
+        );
+    }
+}

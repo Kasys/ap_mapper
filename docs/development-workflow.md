@@ -18,7 +18,13 @@ This document defines the collaboration workflow for changes to AP Mapper. It ap
 - The runtime database is separate. `db::init` creates its parent directory when needed and applies pending migrations on startup.
 - Keep the schema in `migrations/`; do not edit the generated compile-time database directly.
 
-## 3. Create or continue a task branch
+## 3. Cargo.lock
+
+- Never edit `Cargo.lock`, either manually or with automated tooling.
+- Do not regenerate, format, or otherwise modify the lockfile.
+- If a dependency or manifest change requires a lockfile update, leave `Cargo.lock` untouched and ask the user to perform that update.
+
+## 4. Create or continue a task branch
 
 For a new task:
 
@@ -30,7 +36,7 @@ For follow-up changes to an existing task, continue on its existing branch unles
 
 Never implement or commit task changes directly on `master`.
 
-## 4. Implement and document
+## 5. Implement and document
 
 - Keep changes focused and follow existing project conventions.
 - Add or update tests where appropriate.
@@ -38,7 +44,7 @@ Never implement or commit task changes directly on `master`.
 - Update every document whose information is affected. Remove obsolete or contradictory guidance.
 - Do not make consequential architectural decisions silently.
 
-## 5. Verify
+## 6. Verify
 
 Run relevant checks whenever the available environment permits. For Rust changes, consider:
 
@@ -48,7 +54,7 @@ Run relevant checks whenever the available environment permits. For Rust changes
 
 Also run relevant feature-specific checks. Report exactly which checks were run, which passed or failed, and which could not be run. Never claim a check passed unless it was executed successfully.
 
-## 6. Commit and push
+## 7. Commit and push
 
 - Commit changes to the task branch with a descriptive commit message.
 - Push the task branch to GitHub.
@@ -58,7 +64,7 @@ Also run relevant feature-specific checks. Report exactly which checks were run,
 
 A pull request may be created when useful for review. The user retains final authority over the implementation.
 
-## 7. Synchronize with master
+## 8. Synchronize with master
 
 The default approach is to create a task branch from the latest `master`. If `master` advances while work is in progress, synchronization is a deliberate decision:
 
@@ -66,7 +72,7 @@ The default approach is to create a task branch from the latest `master`. If `ma
 - When explicitly instructed, merge the latest `master` into the current feature branch. Resolve conflicts carefully, preserving the intent of both sides, then verify, commit, and push the result.
 - A general request to prepare a branch, update a PR, or create a PR does not grant permission to merge `master` into the feature branch.
 
-## 8. Pull requests and final merge
+## 9. Pull requests and final merge
 
 - Create or update a pull request targeting `master` when requested or useful for review.
 - Report the checks and review status accurately.
@@ -74,7 +80,7 @@ The default approach is to create a task branch from the latest `master`. If `ma
 - Never merge a feature branch into `master` yourself.
 - Do not close or delete branches, create releases, or perform unrelated repository operations unless explicitly requested.
 
-## 9. Reporting
+## 10. Reporting
 
 For implementation work, summarize:
 

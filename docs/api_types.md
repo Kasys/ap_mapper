@@ -17,6 +17,8 @@ The API is organized under `src/api/`.
 | `src/api/aps/` | Access-point routes, handlers, service logic, and types |
 | `src/api/bssids/` | Shared BSSID types, MAC normalization, and persistence service |
 | `src/api/floors/` | Floor routes, handlers, and types |
+| `src/api/scan.rs` | Live scan SSE endpoint |
+| `src/scan.rs` | Shared scanner lifecycle, scan events, and cross-platform `kawaiifi` scanning |
 | `src/api/floors/plan/` | Floor-plan resource handlers |
 
 Resource-specific modules generally keep their request and response types in a `types.rs` file and their endpoint handlers in files named after the operation.
@@ -25,7 +27,7 @@ Resource-specific modules generally keep their request and response types in a `
 
 ### Application state — `src/api/state.rs`
 
-Use `AppState` for state shared by API handlers. It contains the SQLx `SqlitePool` and the floor-plan storage directory. Production code uses `AppState::new`; tests can use `AppState::with_floor_plan_dir` to isolate files.
+Use `AppState` for state shared by API handlers. It contains the SQLx `SqlitePool`, the floor-plan storage directory, and the shared `Scanner`. Production code uses `AppState::new`; tests can use `AppState::with_floor_plan_dir` to isolate files.
 
 ### Handler result — `src/api/error.rs`
 
