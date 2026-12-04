@@ -8,7 +8,7 @@ use tower_http::services::ServeDir;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
-use crate::api::{error::ApiErrorResponse, state::AppState};
+use crate::{api::{error::{ApiErrorResponse, ErrorDescription}, state::AppState}, scan::{AdapterInfo, BssidObservation, ScanError, ScanResult}};
 
 /// OpenAPI metadata and shared schemas for the AP Mapper API.
 #[derive(OpenApi)]
@@ -30,9 +30,20 @@ use crate::api::{error::ApiErrorResponse, state::AppState};
         (
             name = "Scanning",
             description = "Live Wi-Fi discovery and scan observations."
+        ),
+        (
+            name = "Errors",
+            description = "Descriptions of stable API error categories."
         )
     ),
-    components(schemas(ApiErrorResponse))
+    components(schemas(
+        ApiErrorResponse,
+        ErrorDescription,
+        ScanResult,
+        AdapterInfo,
+        BssidObservation,
+        ScanError
+    ))
 )]
 pub struct ApiDoc;
 
@@ -40,6 +51,7 @@ mod aps;
 mod bssids;
 pub mod error;
 mod floors;
+mod errors;
 mod scan;
 pub mod state;
 mod types;
@@ -48,13 +60,15 @@ mod types;
 ///
 /// The returned router retains the OpenAPI metadata registered by each endpoint.
 pub fn router() -> OpenApiRouter<AppState> {
-    OpenApiRouter::with_openapi(ApiDoc::openapi()).nest(
-        "/api",
-        OpenApiRouter::new()
-            .merge(aps::router())
-            .merge(floors::router())
-            .merge(scan::router()),
-    )
+    OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .merge(errors::router())
+        .nest(
+            "/api",
+            OpenApiRouter::new()
+                .merge(aps::router())
+                .merge(floors::router())
+                .merge(scan::router()),
+        )
 }
 
 /// Builds the application router, including the public floor-plan file service.
