@@ -45,6 +45,12 @@ Use compact representations for collections and relationship summaries, and comp
 
 Avoid adding nested data when the caller does not need it. In particular, a floor representation can include compact AP information needed to display the floor, while an AP representation can include its associated BSSIDs.
 
+## Floor-plan coordinates
+
+Access-point positions use coordinates normalized to the floor-plan image dimensions. The origin `(0, 0)` is the top-left corner; `(1, 1)` is the bottom-right corner. The x-axis increases to the right and the y-axis increases downward.
+
+Coordinates outside the `[0, 1]` range are explicitly allowed. Negative values place an access point beyond the top or left edge, while values greater than `1` place it beyond the bottom or right edge. The API stores and returns these values without clamping them, allowing access points to be positioned slightly outside the floor-plan image.
+
 ## Partial updates
 
 PATCH requests must distinguish three states for nullable fields:
