@@ -1,6 +1,6 @@
 //! Server-Sent Events endpoint for live Wi-Fi scan observations.
 
-use std::{convert::Infallible, time::Duration};
+use std::time::Duration;
 
 use axum::{
     extract::State,
@@ -38,7 +38,7 @@ pub fn router() -> OpenApiRouter<AppState> {
 /// described by [`crate::scan::ScanResult`] and [`crate::scan::ScanError`].
 pub async fn stream_scan(
     State(state): State<AppState>,
-) -> Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>> {
+) -> Sse<impl tokio_stream::Stream<Item = Result<Event, !>>> {
     let ScanConnection {
         receiver,
         _guard: guard,
