@@ -32,7 +32,9 @@ struct ScannerInner {
 #[derive(Clone, Debug, serde::Serialize, ToSchema)]
 #[serde(untagged)]
 pub(crate) enum ScanEvent {
+    /// Complete snapshot collected successfully.
     Result(ScanResult),
+    /// Failure encountered while collecting a snapshot.
     Error(ScanError),
 }
 
