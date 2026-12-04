@@ -1,11 +1,9 @@
 //! Integration tests for public API error descriptions.
 
-mod common;
-
 use axum::http::{Method, StatusCode};
 use serde_json::Value;
 
-use common::{request, response_json, setup};
+use crate::common::{request, response_json, setup};
 
 #[tokio::test]
 async fn get_error_description_returns_known_error_metadata() {
