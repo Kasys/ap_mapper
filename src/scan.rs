@@ -10,6 +10,7 @@ use std::{
 };
 
 use tokio::sync::broadcast;
+use utoipa::ToSchema;
 
 const MIN_SCAN_INTERVAL: Duration = Duration::from_millis(500);
 const CHANNEL_CAPACITY: usize = 16;
@@ -34,7 +35,7 @@ pub(crate) enum ScanEvent {
 }
 
 /// Complete observation snapshot produced by one scan.
-#[derive(Clone, Debug, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize, ToSchema)]
 pub(crate) struct ScanResult {
     /// Adapter used to collect this snapshot.
     pub adapter: AdapterInfo,
@@ -43,14 +44,14 @@ pub(crate) struct ScanResult {
 }
 
 /// Information identifying the adapter used for a scan.
-#[derive(Clone, Debug, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize, ToSchema)]
 pub(crate) struct AdapterInfo {
     /// Platform-provided name or description of the interface used for this scan.
     pub name: String,
 }
 
 /// One BSSID observed during a scan.
-#[derive(Clone, Debug, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize, ToSchema)]
 pub(crate) struct BssidObservation {
     /// BSSID MAC address in colon-separated hexadecimal notation.
     pub bssid: String,
@@ -63,8 +64,9 @@ pub(crate) struct BssidObservation {
 }
 
 /// A scan failure sent to all active subscribers.
-#[derive(Clone, Debug, serde::Serialize)]
+#[derive(Clone, Debug, serde::Serialize, ToSchema)]
 pub(crate) struct ScanError {
+    /// Human-readable explanation of the scan failure.
     pub message: String,
 }
 
