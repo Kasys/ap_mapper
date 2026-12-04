@@ -10,7 +10,7 @@ The API is organized under `src/api/`.
 
 | Location | Responsibility |
 |---|---|
-| `src/api/mod.rs` | Defines `ApiDoc`, assembles the `/api` routes, and builds the complete application router with static floor-plan serving |
+| `src/api/mod.rs` | Defines `ApiDoc`, assembles `/api` resource routes and root-level error descriptions, and builds the application router with static floor-plan serving |
 | `src/api/state.rs` | Shared application state |
 | `src/api/error.rs` | Handler result, API errors, error codes, and serialized error responses and descriptions |
 | `src/api/errors.rs` | Public JSON descriptions for stable API error identifiers |
