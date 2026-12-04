@@ -24,14 +24,18 @@ pub fn router() -> OpenApiRouter<AppState> {
     path = "",
     tag = "Scanning",
     summary = "Stream Wi-Fi scan results",
-    description = "Opens a server-sent event stream. Scanning runs while at least one client is connected. The stream emits complete scan_result snapshots and scan_error messages.",
+    description = "Opens a server-sent event stream while at least one client is connected. Each SSE frame has an event name and a JSON data payload. The scan_result event carries a ScanResult snapshot; the scan_error event carries a ScanError payload. Keep-alive comments do not contain scan data.",
     responses((
         status = axum::http::StatusCode::OK,
-        description = "A stream of scan_result and scan_error events",
-        content_type = "text/event-stream"
+        description = "SSE frames containing scan_result (ScanResult) or scan_error (ScanError) events",
+        content_type = "text/event-stream",
+        body = crate::scan::ScanResult
     ))
 )]
 /// Streams complete Wi-Fi scan snapshots and scan errors to the connected client.
+///
+/// `scan_result` and `scan_error` are SSE event names; their JSON payloads are
+/// described by [`crate::scan::ScanResult`] and [`crate::scan::ScanError`].
 pub async fn stream_scan(
     State(state): State<AppState>,
 ) -> Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>> {
