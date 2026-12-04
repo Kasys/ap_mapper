@@ -28,7 +28,9 @@ struct ScannerInner {
     running: Mutex<bool>,
 }
 
-#[derive(Clone, Debug)]
+/// JSON payload carried by one of the named SSE scan events.
+#[derive(Clone, Debug, serde::Serialize, ToSchema)]
+#[serde(untagged)]
 pub(crate) enum ScanEvent {
     Result(ScanResult),
     Error(ScanError),
