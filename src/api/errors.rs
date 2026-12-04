@@ -48,7 +48,9 @@ pub fn router() -> OpenApiRouter<AppState> {
 /// Unknown identifiers return a JSON description with HTTP status 404.
 pub async fn get_error_description(Path(code): Path<String>) -> impl IntoResponse {
     match code.parse::<ErrorCode>() {
-        Ok(error_code) => (StatusCode::OK, Json(ErrorDescription::from(error_code))).into_response(),
+        Ok(error_code) => {
+            (StatusCode::OK, Json(ErrorDescription::from(error_code))).into_response()
+        }
         Err(_) => (
             StatusCode::NOT_FOUND,
             Json(ErrorDescription {
@@ -56,7 +58,9 @@ pub async fn get_error_description(Path(code): Path<String>) -> impl IntoRespons
                 title: "Error Not Found".to_string(),
                 status: StatusCode::NOT_FOUND.as_u16(),
                 code: "ERROR_NOT_FOUND".to_string(),
-                description: format!("No API error category is registered with the identifier '{code}'."),
+                description: format!(
+                    "No API error category is registered with the identifier '{code}'."
+                ),
             }),
         )
             .into_response(),
