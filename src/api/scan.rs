@@ -29,7 +29,7 @@ pub fn router() -> OpenApiRouter<AppState> {
         status = axum::http::StatusCode::OK,
         description = "SSE frames containing scan_result (ScanResult) or scan_error (ScanError) events",
         content_type = "text/event-stream",
-        body = crate::scan::ScanResult
+        body = crate::scan::ScanEvent
     ))
 )]
 /// Streams complete Wi-Fi scan snapshots and scan errors to the connected client.
