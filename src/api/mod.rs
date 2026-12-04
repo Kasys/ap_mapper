@@ -8,7 +8,13 @@ use tower_http::services::ServeDir;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
-use crate::{api::{error::{ApiErrorResponse, ErrorDescription}, state::AppState}, scan::{AdapterInfo, BssidObservation, ScanError, ScanResult}};
+use crate::{
+    api::{
+        error::{ApiErrorResponse, ErrorDescription},
+        state::AppState,
+    },
+    scan::{AdapterInfo, BssidObservation, ScanError, ScanEvent, ScanResult},
+};
 
 /// OpenAPI metadata and shared schemas for the AP Mapper API.
 #[derive(OpenApi)]
@@ -42,7 +48,8 @@ use crate::{api::{error::{ApiErrorResponse, ErrorDescription}, state::AppState},
         ScanResult,
         AdapterInfo,
         BssidObservation,
-        ScanError
+        ScanError,
+        ScanEvent
     ))
 )]
 pub struct ApiDoc;
@@ -50,13 +57,13 @@ pub struct ApiDoc;
 mod aps;
 mod bssids;
 pub mod error;
-mod floors;
 mod errors;
+mod floors;
 mod scan;
 pub mod state;
 mod types;
 
-/// Builds the API router and mounts all resource routes under the /api prefix.
+/// Builds the API router with resource routes under `/api` and error descriptions under `/errors`.
 ///
 /// The returned router retains the OpenAPI metadata registered by each endpoint.
 pub fn router() -> OpenApiRouter<AppState> {
