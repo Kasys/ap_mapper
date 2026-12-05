@@ -69,9 +69,21 @@ function updateScaledFrame(frame, logicalWidth, logicalHeight, scale) {
     iframe.style.transform = `scale(${scale})`;
 }
 
-function updateFrameDisplaySize(frame, displayWidth, displayHeight) {
-    const scale = Number(frame.dataset.displayScale) || 1;
-    updateScaledFrame(frame, displayWidth / scale, displayHeight / scale, scale);
+function updateFrameDisplaySize(frame, displayWidth, displayHeight, dimension) {
+    const scale = Number(frame.dataset.displayScale);
+
+    if (Number.isFinite(scale) && scale > 0) {
+        updateScaledFrame(frame, displayWidth / scale, displayHeight / scale, scale);
+        return;
+    }
+
+    if (dimension !== "height") {
+        frame.style.width = `${displayWidth}px`;
+    }
+
+    if (dimension !== "width") {
+        frame.style.height = `${displayHeight}px`;
+    }
 }
 
 function resetFrameScaling(frame) {
@@ -146,10 +158,10 @@ function createResizeHandle(container, dimension) {
 
             if (dimension === "width") {
                 const width = Math.min(start.maxWidth, Math.max(240, start.width + moveEvent.clientX - start.x));
-                updateFrameDisplaySize(container, width, start.height);
+                updateFrameDisplaySize(container, width, start.height, "width");
             } else {
                 const height = Math.max(180, start.height + moveEvent.clientY - start.y);
-                updateFrameDisplaySize(container, start.width, height);
+                updateFrameDisplaySize(container, start.width, height, "height");
             }
         }
 
@@ -179,9 +191,9 @@ function createResizeHandle(container, dimension) {
         else return;
 
         if (dimension === "width") {
-            updateFrameDisplaySize(container, next, bounds.height);
+            updateFrameDisplaySize(container, next, bounds.height, "width");
         } else {
-            updateFrameDisplaySize(container, bounds.width, next);
+            updateFrameDisplaySize(container, bounds.width, next, "height");
         }
         event.preventDefault();
     });
