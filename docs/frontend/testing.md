@@ -16,7 +16,7 @@ A component should expose a defined interface that can be exercised independentl
 - Trigger interactions and verify emitted events.
 - Test defaults and invalid configuration.
 
-Tests should focus on observable behaviour and public interfaces rather than private implementation details.
+Tests should focus on observable behaviour and public interfaces rather than private implementation details. Tests may deliberately access `element.shadowRoot` when inspecting internal rendering or verifying implementation-specific behaviour. Keep that access in test code; it must not become a production integration mechanism.
 
 ## Integration tests
 

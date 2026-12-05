@@ -59,7 +59,7 @@ Do not turn every HTML element into a custom element. A Web Component should rep
 
 ### Shadow DOM
 
-The working preference is to use Shadow DOM for Web Components to benefit from encapsulation. A component should own its internal markup, behaviour, and component-specific styles as far as practical.
+Use Shadow DOM for Web Components to benefit from encapsulation. A component should own its internal markup, behaviour, and component-specific styles as far as practical.
 
 Potential benefits include:
 
@@ -79,7 +79,7 @@ Shadow DOM also introduces costs:
 
 Shadow DOM does not mean that a component is independent of its environment. Its public contract should make its dependencies and integration points explicit.
 
-Use open Shadow DOM by default (`mode: "open"`). The component itself may access its own shadow root as part of its implementation. Code outside the component must never depend on `element.shadowRoot` or inspect or manipulate the component's internal DOM in production. External access is reserved for testing, debugging, and browser inspection. Production consumers interact with components exclusively through their public interfaces: attributes, properties, methods, events, and slots.
+Always use open Shadow DOM (`mode: "open"`). The component itself may access its own shadow root as part of its implementation. Code outside the component must never depend on `element.shadowRoot` or inspect or manipulate the component's internal DOM in production. External access is reserved for testing, debugging, and browser inspection. Production consumers interact with components exclusively through their public interfaces: attributes, properties, methods, events, and slots.
 
 Open mode is not a security boundary. Its purpose here is to keep component internals inspectable when developing and testing, not to expose those internals as an application integration point.
 
@@ -201,9 +201,9 @@ Avoid fetching CSS at runtime from each component because it adds asynchronous l
 
 ### Themes
 
-AP Mapper will provide light and dark themes. Define the shared design tokens as CSS custom properties at the document root, then override their values for the dark theme. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
+AP Mapper provides light and dark themes. Define the shared design tokens as CSS custom properties at the document root, then override their values for the dark theme. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
 
-Use a root attribute to select the active theme, for example `data-theme="light"` or `data-theme="dark"`. Components should not implement theme selection independently. The default theme, how users switch themes, and whether the choice is persisted can be decided during implementation.
+The system preference is the default: when no explicit theme override is set, follow the browser's `prefers-color-scheme` media feature. An explicit root attribute (`data-theme="light"` or `data-theme="dark"`) overrides the system preference. Components should not implement theme selection independently. Whether an explicit user choice is persisted can be decided when application settings are implemented.
 
 ## Component configuration and composition
 
@@ -482,8 +482,8 @@ The current architectural decisions are:
 1. Use HTML, CSS, vanilla JavaScript, and SVG.
 2. Organize the frontend into ES modules and meaningful UI components.
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
-4. Use open Shadow DOM by default for component encapsulation; use closed mode only when a concrete requirement justifies its drawbacks.
-5. Use global CSS custom properties as shared design tokens, with light and dark themes selected at the document root.
+4. Always use open Shadow DOM for component encapsulation. Production code outside a component must not access its shadow root or internal DOM.
+5. Use global CSS custom properties as shared design tokens, follow the system light/dark preference by default, and allow explicit light/dark overrides at the document root.
 6. Use ordinary CSS for document-level styles and design tokens; keep unique Web Component styles local to their implementation, and use constructable stylesheets for styles shared by common components such as buttons.
 7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
 8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
@@ -496,6 +496,4 @@ The current architectural decisions are:
 
 These are the current architectural decisions. Revisit them when concrete implementation experience reveals a reason to do so.
 
-Open decisions include:
-
-- What exact source-file structure best supports the implementation as it takes shape? The organizational rule is settled: use feature-oriented folders, keep components near their consumers, and promote them to the nearest common parent when real reuse crosses feature boundaries. The illustrative tree above is not a required layout.
+The exact source-file and component layout is an implementation detail that should continue to evolve as real features are built. The organizational rules above are settled; the illustrative tree is not a required layout.

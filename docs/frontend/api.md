@@ -38,7 +38,7 @@ Do not assume that a successful HTTP status always means a JSON response body ex
 
 ## Error handling
 
-The backend defines structured API error responses in the OpenAPI contract. The frontend should use the HTTP status and response body to determine what happened; it should not depend on parsing human-readable error text when a stable error code is available.
+The backend defines structured API error responses for REST operations in the OpenAPI contract. The frontend should use the HTTP status and response body to determine what happened; it should not depend on parsing human-readable error text when a stable error code is available. This guidance applies to REST responses, not SSE: the `scan_error` event intentionally contains only a `message` string and has no structured error code or category.
 
 The exact frontend error model and how errors should be presented in individual views have not yet been decided. Work those out when implementing the API client and the first user workflows. Keep technical diagnostics separate from concise user-facing feedback; see [frontend development conventions](development.md#errors-and-user-feedback).
 

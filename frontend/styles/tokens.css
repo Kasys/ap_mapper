@@ -19,3 +19,16 @@
     --color-border: #3a4350;
     --color-accent: #8ab4f8;
 }
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        color-scheme: dark;
+
+        --color-background: #171a20;
+        --color-surface: #222730;
+        --color-text: #edf0f5;
+        --color-muted: #aab3c0;
+        --color-border: #3a4350;
+        --color-accent: #8ab4f8;
+    }
+}
