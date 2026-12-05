@@ -4,4 +4,5 @@ mod bssids;
 mod errors;
 mod floors;
 mod floor_plans;
+mod frontend;
 mod scan;
