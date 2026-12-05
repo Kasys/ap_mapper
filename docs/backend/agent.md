@@ -20,13 +20,13 @@ Use the existing project dependencies and architecture. Do not introduce additio
 
 ## Persistence model
 
-Persistent application data is stored in SQLite through SQLx. The authoritative database schema is [the initial migration](../../migrations/20261124000000_initial.up.sql).
+Persistent application data is stored in SQLite through SQLx. The authoritative database schema is the complete [migration history](../../migrations/). The initial migration defines the core tables and relationships; later migrations may modify that schema.
 
 The current schema contains:
 
 - **`floors`:** Floor identity, name, description, level, and optional floor-plan URL.
 - **`access_points`:** AP identity, name, description, optional floor assignment, and optional position.
-- **`bssids`:** BSSID MAC address, SSID, band, frequency, and optional AP assignment.
+- **`bssids`:** BSSID MAC address, SSID, band, frequency, and optional AP assignment. MAC comparisons and uniqueness are case-insensitive.
 
 The schema defines the relationships and constraints. In particular:
 
@@ -43,7 +43,7 @@ Consult the relevant source before making backend recommendations or changes:
 | Area | Source of truth / guidance |
 |---|---|
 | API contract: paths, methods, parameters, schemas, statuses, documented errors | [`openapi.json`](openapi.json) |
-| Database schema | [initial migration](../../migrations/20261124000000_initial.up.sql) |
+| Database schema | [migration history](../../migrations/) |
 | API domain concepts and design principles | [`api.md`](api.md) |
 | API implementation progress and suggested order | [`api_implementation.md`](api_implementation.md) |
 | API handler and error conventions | [`api_types.md`](api_types.md) |
@@ -63,7 +63,6 @@ The current source code determines what is actually implemented. The OpenAPI spe
 - Review existing tests and add, change, or remove coverage as appropriate; follow [`tests.md`](tests.md).
 - Consider error handling and validation as part of every implementation.
 - Do not silently introduce behavior that changes existing API contracts.
-- Never edit `Cargo.lock`, manually or through automated tooling. If a dependency change requires a lockfile update, leave it untouched and ask the user to handle it.
 - Follow [`development.md`](development.md) for backend-specific build, database, Cargo, and OpenAPI workflow details.
 
 When implementing a backend feature, consider its effects on:
