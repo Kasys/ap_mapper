@@ -93,3 +93,30 @@ For implementation work, summarize:
 7. Branch or pull request link.
 
 Keep explanations concise and distinguish verified facts from assumptions. Do not report a test as added, changed, or deleted unless the corresponding test source was actually modified.
+
+## 11. OpenAPI generation and pull-request validation
+
+The OpenAPI automation keeps the generated contract synchronized with Rust endpoint definitions:
+
+- The `Generate OpenAPI` workflow runs on pushes to branches other than `master` when Rust source files, Cargo manifests, or `build.rs` change. It can also be started manually.
+- It waits for a 20-second quiet period, cancels an older run when a newer commit arrives on the same branch, checks out the latest branch state, and regenerates `docs/openapi.json`.
+- It commits the generated file only when its contents changed.
+- Because pushes made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow, the generation workflow explicitly starts OpenAPI validation and the Tests workflow for the new branch head. These checks run independently and concurrently.
+- The Tests workflow is dispatched only when `workflow_dispatch` is available on the default branch, because GitHub only allows manual dispatch of workflows present on the default branch.
+
+For pull requests targeting `master`:
+
+- `Validate OpenAPI` waits for a 20-second quiet period, cancels older runs for the same pull request, checks the latest pull-request merge ref, regenerates the specification, and fails if that changes `docs/openapi.json`. It can also be started manually.
+- `Tests` runs `cargo test --locked` after the same quiet-period debounce and cancellation behavior. It also supports manual dispatch so a generated-file commit can be tested even though the `GITHUB_TOKEN` push does not trigger a new pull-request run.
+
+The expected feature-branch workflow is:
+
+1. Create a task branch from the latest `master`.
+2. Implement and commit changes on that branch.
+3. Do not merge `master` into the task branch unless explicitly instructed to do so.
+4. Allow the generation workflow to update `openapi.json` after a short quiet period, if needed.
+5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
+6. Review and squash-merge only after the required checks pass.
+
+The `Protect master` repository ruleset requires both `Check generated OpenAPI specification` and `Run tests` before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote task branch after a successful merge.
+
