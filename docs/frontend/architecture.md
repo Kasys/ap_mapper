@@ -261,7 +261,7 @@ entry.bssid = {
 };
 ```
 
-Simple values such as layout and data mode are suitable for attributes. Complex objects and arrays should be passed as JavaScript properties because HTML attributes are strings.
+Simple values such as the BSSID entry's `view` are suitable for attributes. Complex objects and arrays should be passed as JavaScript properties because HTML attributes are strings.
 
 ### Attribute reflection
 
