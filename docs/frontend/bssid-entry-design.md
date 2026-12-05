@@ -41,7 +41,7 @@ The summary view is a compact, single-line representation containing:
 - Band badge.
 - Frequency badge.
 
-Only the MAC address has a copy button. The summary remains on one line and can scroll horizontally when its contents do not fit.
+Only the MAC address has a copy button. The summary wraps its items onto additional lines when its contents do not fit; it does not introduce a horizontal scrollbar.
 
 ## Tag view
 
