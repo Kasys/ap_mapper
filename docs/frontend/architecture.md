@@ -472,7 +472,7 @@ The exact structure should be decided once the real frontend requirements and im
 
 ## Current direction and open decisions
 
-The current working preferences are:
+The current architectural decisions are:
 
 1. Use HTML, CSS, vanilla JavaScript, and SVG.
 2. Organize the frontend into ES modules and meaningful UI components.
