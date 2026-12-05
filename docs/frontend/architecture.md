@@ -380,7 +380,9 @@ Consumers can provide the content:
 </app-dialog>
 ```
 
-Slotted content remains in the consumer's DOM and ## Component responsibilities and data flow
+Slotted content remains in the consumer's DOM and styling context. The component's Shadow DOM styles do not automatically apply to the internals of slotted elements. This lets the component control its structure while the consumer supplies and styles the content.
+
+## Component responsibilities and data flow
 
 ### Start cohesive, extract when needed
 
@@ -409,9 +411,6 @@ Use the component's public interface to communicate with its consumers:
 Prefer communication through the nearest common parent for sibling components. Do not introduce a global event bus or global store by default. Event names and payload conventions should be defined consistently.
 
 API modules may still provide shared low-level HTTP or SSE client functionality where useful. Extracting a transport helper does not require splitting the feature's ownership of its data and lifecycle. See [API integration](api.md).
-onventions should be defined consistently.
-
-The exact division between feature modules, API modules, and application state is still to be worked out as frontend features are designed. See [API integration](api.md).
 
 ## Map and layout boundaries
 
@@ -429,7 +428,65 @@ The backend API defines AP positions as normalized coordinates relative to the f
 
 Organize the frontend primarily by feature or domain. Keep a feature's UI components, supporting modules, and styles together when they belong to that feature.
 
-A folder may have its own `components/` subfolder for components that are common within that folder's scope. A component should st## Current direction and open decisions
+A folder may have its own `components/` subfolder for components that are common within that folder's scope. A component should start at the lowest sensible level in the hierarchy. If another sibling feature needs it, consider moving it to the nearest common parent so both features can use it without depending on each other's internals. If reuse crosses broader feature boundaries, it can move into a higher-level shared area.
+
+Do not promote a component merely because it might be reusable someday. Promote it when there is a real second use or when its responsibility is clearly shared. A component with only one consumer can remain next to that consumer; a `components/` subfolder is useful when there are multiple components or a meaningful local component group.
+
+Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
+
+The following is an illustrative starting point, not a required final directory structure.
+
+```text
+frontend/
+  index.html
+  styles/
+    reset.css
+    tokens.css
+    layout.css
+  js/
+    main.js
+    app.js
+    api/
+      client.js
+      floors.js
+      access-points.js
+      scanning.js
+    shared/
+      components/
+        button/
+        dialog/
+        notification/
+        scrollable-list/
+      styles/
+        button-styles.js
+    features/
+      network/
+        components/
+          bssid-entry/
+        scanning/
+          components/
+            scan-results/
+          scanning.js
+        access-points/
+          components/
+            access-point-editor/
+          access-points.js
+      floors/
+        components/
+          floor-selector/
+          floor-list/
+        floors.js
+        floor-editor.js
+      map/
+        components/
+          access-point-marker/
+        map.js
+        floor-plan.js
+```
+
+The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
+
+## Current direction and open decisions
 
 The current working preferences are:
 
