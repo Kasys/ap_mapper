@@ -329,29 +329,27 @@ Consider the following when designing component interfaces:
 
 ### BSSID component example
 
-A reusable BSSID component could support multiple presentation variants:
+The agreed visual design for the BSSID component is documented in
+[BSSID entry design](bssid-entry-design.md). It defines three presentation
+views:
 
-- `full`: Show the complete BSSID representation.
-- `mac`: Show only the MAC address.
-- Additional layouts can be introduced when real views require them.
+- `full`: All properties, with MAC address and SSID side by side when space
+  permits and band/frequency badges stacked on the right.
+- `summary`: A compact single-line representation with a copy action for the
+  MAC address.
+- `tag`: The MAC address only.
 
-It could also distinguish the kind of data it represents:
+The component may also distinguish the kind of data it represents:
 
-- `live`: A temporary observation from a scan, potentially including signal strength and other live scan data.
+- `live`: A temporary observation from a scan, potentially including signal
+  strength and other live scan data.
 - `saved`: A configured BSSID belonging to the persistent network map.
 
-Possible combinations:
-
-| Layout | Data mode | Meaning |
-|---|---|---|
-| `full` | `live` | Full live scan result |
-| `full` | `saved` | Full configured BSSID |
-| `mac` | `live` | MAC address only, from a scan |
-| `mac` | `saved` | MAC address only, from configuration |
-
-These values are examples, not a finalized component API. The actual variants should follow the needs of AP Mapper's views. If some combinations do not make sense, the component should reject them or define clear fallback behaviour.
-
-The component should own the representation of a BSSID, not the process of retrieving it from the API. It should receive relevant BSSID data and configuration from its consumer. This allows reuse in scan results, AP details, and history views without coupling the component to a particular data source.
+The presentation view and data mode are separate concerns. The component
+receives relevant BSSID data and configuration from its consumer; it owns the
+representation, not the process of retrieving the data from the API. This
+allows reuse in scan results, AP details, and history views without coupling
+the component to a particular data source.
 
 ### Composition with slots
 
