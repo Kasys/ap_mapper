@@ -219,7 +219,7 @@ class ScanList extends HTMLElement {
 }
 ```
 
-This is the preferred approach for styles that are shared across multiple Shadow DOM components. The project assumes current browsers, so compatibility with outdated browser versions is not a reason to avoid constructable stylesheets. Still, use them where they simplify actual style sharing rather than as an abstraction for its own sake.
+This example illustrates one browser-native way to share styles across Shadow DOM components. Constructable stylesheets are suitable when they simplify actual style sharing, but the project does not require this mechanism before a concrete need emerges.
 
 For component-specific styles, prefer a local style definition kept with the Web Component implementation. A component can define its CSS as a template string, create a `<style>` element, and append it to its shadow root. This keeps a component's markup, behaviour, and unique styles together.
 
@@ -523,8 +523,8 @@ The current architectural decisions are:
 6. Use ordinary CSS for document-level styles and design tokens. Keep unique Web Component styles local at first, then factor out repeated visual conventions into shared CSS stylesheets as components are developed.
 7. Define straightforward Shadow DOM markup and component-specific CSS as readable JavaScript template strings when appropriate. Use DOM APIs such as `textContent` for dynamic values rather than interpolating data into HTML strings.
 8. Use a `render()` method to synchronize a component's presentation with its state when that gives the component a clear and simple update path; do not require it where it adds no value.
-11. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
-8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
+9. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
+10. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
 11. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
 12. Start with cohesive components that own the complete behaviour needed for their feature, including data retrieval where appropriate. Extract separate components or modules only when a concrete need for independent reuse or responsibility emerges.
 13. Avoid global application state by default; keep state with the component or feature that owns it, and coordinate it through higher-level components when sharing is necessary.
