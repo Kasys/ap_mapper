@@ -65,7 +65,7 @@ function applyViewportPreset(preset) {
     frame.style.width = `${Math.min(baseWidth, available.width) * widthFactor}px`;
 
     if (isTablet) {
-        frame.style.height = "1024px";
+        frame.style.height = "768px";
     } else {
         frame.style.removeProperty("height");
     }
