@@ -201,9 +201,9 @@ Avoid fetching CSS at runtime from each component because it adds asynchronous l
 
 ### Themes
 
-AP Mapper provides light and dark themes. Define the shared design tokens as CSS custom properties at the document root, then override their values for the dark theme. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
+AP Mapper provides light and dark themes. Define each semantic design token once at the document root using the CSS `light-dark()` function. Set `color-scheme: light dark` on the root so the browser selects the appropriate value according to the system preference. An explicit root attribute (`data-theme="light"` or `data-theme="dark"`) sets the corresponding `color-scheme` and overrides that preference. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
 
-The system preference is the default: when no explicit theme override is set, follow the browser's `prefers-color-scheme` media feature. An explicit root attribute (`data-theme="light"` or `data-theme="dark"`) overrides the system preference. Components should not implement theme selection independently. Whether an explicit user choice is persisted can be decided when application settings are implemented.
+Components should not implement theme selection independently. Whether an explicit user choice is persisted can be decided when application settings are implemented.
 
 ## Component configuration and composition
 
