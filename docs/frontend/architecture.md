@@ -446,17 +446,7 @@ frontend/
   js/
     main.js
     app.js
-    api/
-      client.js
-      floors.js
-      access-points.js
-      scanning.js
     shared/
-      components/
-        button/
-        dialog/
-        notification/
-        scrollable-list/
       styles/
         button-styles.js
     features/
@@ -465,23 +455,17 @@ frontend/
           bssid-entry/
         scanning/
           components/
-            scan-results/
-          scanning.js
+            scan-list/
         access-points/
           components/
             access-point-editor/
-          access-points.js
       floors/
         components/
           floor-selector/
           floor-list/
-        floors.js
-        floor-editor.js
       map/
         components/
           access-point-marker/
-        map.js
-        floor-plan.js
 ```
 
 The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
@@ -509,6 +493,6 @@ These are the current architectural decisions. Revisit them when concrete implem
 
 Open decisions include:
 
-- Which components genuinely benefit from being Web Components? Decide incrementally as features are implemented.
+- Which Shadow DOM mode should components use, and what concrete cases (if any) justify exceptions to the default Shadow DOM approach?
 - Does the application need multiple themes?
-- What final source and folder structure best supports the features as they take shape? The working direction is feature-oriented folders with local `components/` subfolders, promoting components to the nearest common parent when reuse crosses folder boundaries.
+- What exact source-file structure best supports the implementation as it takes shape? The organizational rule is settled: use feature-oriented folders, keep components near their consumers, and promote them to the nearest common parent when real reuse crosses feature boundaries. The illustrative tree above is not a required layout.
