@@ -1,12 +1,51 @@
 :root {
     color-scheme: light dark;
 
+    /* Backgrounds and surfaces */
     --color-background: light-dark(#f5f6f8, #171a20);
     --color-surface: light-dark(#ffffff, #222730);
+    --color-surface-raised: light-dark(#ffffff, #292f3a);
+    --color-surface-hover: color-mix(in srgb, var(--color-text) 6%, var(--color-surface));
+
+    /* Text */
     --color-text: light-dark(#20242b, #edf0f5);
     --color-muted: light-dark(#626b78, #aab3c0);
+    --color-disabled: light-dark(#9299a4, #737d8b);
+    --color-text-on-accent: light-dark(#ffffff, #172033);
+
+    /* Borders and interaction */
     --color-border: light-dark(#d7dce3, #3a4350);
-    --color-accent: light-dark(#245db5, #8ab4f8);
+    --color-border-strong: light-dark(#aeb7c4, #596575);
+    --color-focus: var(--color-primary);
+    --color-accent: var(--color-primary);
+    --color-accent-hover: color-mix(in srgb, var(--color-primary) 86%, var(--color-text));
+
+    /* Primary accent: cobalt blue */
+    --color-primary: light-dark(#245db5, #8ab4f8);
+    --color-primary-muted: light-dark(#6f91c5, #6f8db8);
+    --color-primary-subtle: color-mix(in srgb, var(--color-primary) 11%, var(--color-surface));
+
+    /* Secondary accent: teal */
+    --color-secondary: light-dark(#087f8c, #55c5cc);
+    --color-secondary-muted: light-dark(#70aeb2, #4e9298);
+    --color-secondary-subtle: color-mix(in srgb, var(--color-secondary) 11%, var(--color-surface));
+
+    /* Tertiary accent: amber */
+    --color-tertiary: light-dark(#a66a13, #f0bd63);
+    --color-tertiary-muted: light-dark(#c29a62, #b88c4b);
+    --color-tertiary-subtle: color-mix(in srgb, var(--color-tertiary) 12%, var(--color-surface));
+
+    /* Status */
+    --color-success: light-dark(#168447, #66d69a);
+    --color-warning: light-dark(#98600b, #f0bd63);
+    --color-danger: light-dark(#c03945, #ff858d);
+    --color-info: light-dark(#2868b2, #82b8f5);
+
+    /* Subtle status backgrounds */
+    --color-success-subtle: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+    --color-warning-subtle: color-mix(in srgb, var(--color-warning) 13%, var(--color-surface));
+    --color-danger-subtle: color-mix(in srgb, var(--color-danger) 11%, var(--color-surface));
+    --color-info-subtle: color-mix(in srgb, var(--color-info) 11%, var(--color-surface));
 }
 
 :root[data-theme="light"] {
