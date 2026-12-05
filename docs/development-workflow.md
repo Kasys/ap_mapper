@@ -66,11 +66,11 @@ A pull request may be created when useful for review. The user retains final aut
 
 ## 8. Synchronize with master
 
-The default approach is to create a task branch from the latest `master`. If `master` advances while work is in progress, synchronization is a deliberate decision:
+Create new task branches from the latest `master`. Before opening a pull request, compare the feature branch with the current `master`:
 
-- Do not merge `master` into a feature branch unless the user explicitly instructs you to do so.
-- When explicitly instructed, merge the latest `master` into the current feature branch. Resolve conflicts carefully, preserving the intent of both sides, then verify, commit, and push the result.
-- A general request to prepare a branch, update a PR, or create a PR does not grant permission to merge `master` into the feature branch.
+- If the feature branch is **behind** `master` (there are commits on `master` that are not in the feature branch), recommend merging the latest `master` into the feature branch before opening the pull request. Resolve conflicts carefully, preserving the intent of both sides, then verify, commit, and push the result.
+- If the feature branch is equal to or ahead of `master` and is not behind, do not recommend a merge. Being ahead means the feature branch contains additional commits; that alone is not a reason to merge `master`.
+- Make this recommendation only when the branch is behind. Do not merge `master` automatically; wait for the user's explicit approval before performing the merge.
 
 ## 9. Pull requests and final merge
 
@@ -113,7 +113,7 @@ The expected feature-branch workflow is:
 
 1. Create a task branch from the latest `master`.
 2. Implement and commit changes on that branch.
-3. Do not merge `master` into the task branch unless explicitly instructed to do so.
+3. Compare the task branch with the current `master`. If and only if the task branch is behind, recommend merging the latest `master` into it before opening the pull request; obtain the user's approval before performing that merge.
 4. Allow the generation workflow to update `openapi.json` after a short quiet period, if needed.
 5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
 6. Review and squash-merge only after the required checks pass.
