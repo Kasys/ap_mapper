@@ -38,6 +38,8 @@ Do not infer that a planned feature is already implemented. Inspect the current 
 | Backend logging | [backend/logging.md](backend/logging.md) |
 | Wi-Fi scanning design | [backend/scan_design.md](backend/scan_design.md) |
 | Frontend architecture and working decisions | [frontend/frontend.md](frontend/frontend.md) |
+| Frontend development conventions, including logging | [frontend/development.md](frontend/development.md) |
+| JavaScript and Web Component documentation conventions | [frontend/documentation.md](frontend/documentation.md) |
 | General branch, commit, push, and pull-request workflow | [development-workflow.md](development-workflow.md) |
 | Backend build, database, Cargo, and OpenAPI workflow details | [backend/development.md](backend/development.md) |
 
