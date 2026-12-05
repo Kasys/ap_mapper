@@ -30,22 +30,6 @@ function applyTheme(frame) {
     }
 }
 
-function resizeFrame(frame) {
-    const document = frame.contentDocument;
-
-    if (!document) {
-        return;
-    }
-
-    const contentHeight = Math.max(
-        document.documentElement.scrollHeight,
-        document.body?.scrollHeight ?? 0,
-        frame.parentElement.clientHeight
-    );
-
-    frame.style.height = `${contentHeight}px`;
-}
-
 function selectTab(selectedTab) {
     for (const tab of tabs.querySelectorAll('[role="tab"]')) {
         const selected = tab === selectedTab;
@@ -120,10 +104,6 @@ function createDemo({ file, title }, index) {
     frame.loading = "lazy";
     frame.addEventListener("load", () => {
         applyTheme(frame);
-        resizeFrame(frame);
-
-        const observer = new ResizeObserver(() => resizeFrame(frame));
-        observer.observe(frame.contentDocument.body);
     });
 
     panel.append(frame);
@@ -175,13 +155,5 @@ async function loadDemos() {
         console.error(error);
     }
 }
-
-window.addEventListener("resize", () => {
-    for (const frame of panels.querySelectorAll("iframe")) {
-        if (!frame.closest(".playground-panel").hidden) {
-            resizeFrame(frame);
-        }
-    }
-});
 
 loadDemos();
