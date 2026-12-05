@@ -1,6 +1,6 @@
 # Frontend documentation
 
-This document defines how JavaScript source code should be documented. It complements the project-wide guidance in [../agent.md](../agent.md) and the frontend design notes in [frontend.md](frontend.md).
+This document defines how JavaScript source code should be documented. It complements the project-wide guidance in [../agent.md](../agent.md) and the frontend architecture in [architecture.md](architecture.md).
 
 JavaScript documentation should support understanding and using code without repeating what the implementation already makes obvious. Use JSDoc comments where they add useful information, especially at public interfaces.
 
