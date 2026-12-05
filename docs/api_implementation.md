@@ -60,7 +60,7 @@ The endpoints store images under `/data/floorplans`, persist public URLs, suppor
 
 | Operation | Status | Implementation |
 |---|---|---|
-| Get error description | Done | `src/api/errors.rs` |
+| Get error description | Done | `src/api/errors/mod.rs` |
 
 The public `GET /errors/{code}` route returns a JSON description for each stable error identifier. Error response `type` values use the same relative path, and unknown identifiers return 404.
 
@@ -68,7 +68,7 @@ The public `GET /errors/{code}` route returns a JSON description for each stable
 
 | Operation | Status | Implementation |
 |---|---|---|
-| SSE scan stream | In progress | `src/api/scan.rs` |
+| SSE scan stream | In progress | `src/api/scan/mod.rs` |
 | Shared scanner lifecycle and cross-platform Wi-Fi scanning | In progress | `src/scan.rs` |
 
 The initial backend implementation streams complete snapshots and scan errors through `GET /api/scan`. It uses `kawaiifi` to select the default Wi-Fi interface and perform scans on Windows, Linux, and macOS. Adapter selection and scan behavior still require verification on each platform with Wi-Fi hardware. Frontend integration is not included.
