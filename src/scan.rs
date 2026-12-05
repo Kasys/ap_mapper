@@ -14,6 +14,8 @@ use utoipa::ToSchema;
 
 const MIN_SCAN_INTERVAL: Duration = Duration::from_millis(500);
 const CHANNEL_CAPACITY: usize = 16;
+const MOCK_SCAN_ENV: &str = "AP_MAPPER_MOCK_SCAN";
+static MOCK_SCAN_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
 
 /// Shared scanner used by all active SSE subscriptions.
 #[derive(Clone, Debug)]
@@ -182,8 +184,49 @@ fn stop_if_unused(inner: &ScannerInner) -> bool {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+/// Runs one scan using either the configured mock or the platform Wi-Fi backend.
 fn scan_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
+    if std::env::var_os(MOCK_SCAN_ENV).is_some() {
+        on_request();
+        let sequence = MOCK_SCAN_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        return Ok(mock_scan(sequence));
+    }
+
+    scan_hardware_once(on_request)
+}
+
+/// Creates a deterministic mock snapshot whose signal strengths and membership
+/// vary over successive scans.
+fn mock_scan(sequence: usize) -> ScanResult {
+    let networks = [
+        ("02:00:00:00:00:01", "AP Mapper Lab", 2_412_000),
+        ("02:00:00:00:00:02", "Coffee & Wi-Fi", 5_180_000),
+        ("02:00:00:00:00:03", "Guest Network", 5_745_000),
+        ("02:00:00:00:00:04", "Hidden Network", 2_437_000),
+    ];
+
+    let bssids = networks
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != 3 || sequence % 4 != 2)
+        .map(|(index, (bssid, ssid, frequency))| BssidObservation {
+            bssid: (*bssid).to_string(),
+            ssid: if index == 3 { String::new() } else { (*ssid).to_string() },
+            rssi: -42 - ((sequence * 3 + index * 11) % 25) as i32,
+            frequency: *frequency,
+        })
+        .collect();
+
+    ScanResult {
+        adapter: AdapterInfo {
+            name: "AP Mapper Mock Wi-Fi Adapter".to_string(),
+        },
+        bssids,
+    }
+}
+
+#[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
+fn scan_hardware_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
     let interface = kawaiifi::default_interface()
         .map_err(|error| error.to_string())?
         .ok_or_else(|| "No Wi-Fi interface is available.".to_string())?;
@@ -229,7 +272,7 @@ fn scan_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
-fn scan_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
+fn scan_hardware_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
     on_request();
     Err("Wi-Fi scanning is not supported on this platform.".to_string())
 }
@@ -254,6 +297,29 @@ mod tests {
         drop(guard);
 
         assert_eq!(inner.subscribers.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn mock_scan_produces_a_realistic_snapshot() {
+        let result = mock_scan(0);
+
+        assert_eq!(result.adapter.name, "AP Mapper Mock Wi-Fi Adapter");
+        assert_eq!(result.bssids.len(), 4);
+        assert_eq!(result.bssids[0].bssid, "02:00:00:00:00:01");
+        assert_eq!(result.bssids[0].frequency, 2_412_000);
+        assert!(result.bssids[0].rssi < 0);
+        assert_eq!(result.bssids[3].ssid, "");
+    }
+
+    #[test]
+    fn mock_scan_varies_signal_strength_and_network_visibility() {
+        let first = mock_scan(0);
+        let second = mock_scan(1);
+        let third = mock_scan(2);
+
+        assert_ne!(first.bssids[0].rssi, second.bssids[0].rssi);
+        assert_eq!(first.bssids.len(), 4);
+        assert_eq!(third.bssids.len(), 3);
     }
 
     #[test]
