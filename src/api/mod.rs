@@ -87,7 +87,11 @@ pub fn app_router(state: AppState) -> (Router, utoipa::openapi::OpenApi) {
     let (router, openapi) = router().with_state(state).split_for_parts();
 
     (
-        router.nest_service("/floorplans", ServeDir::new(floor_plan_dir)),
+        router
+            .nest_service("/floorplans", ServeDir::new(floor_plan_dir))
+            .fallback_service(
+                ServeDir::new("frontend").append_index_html_on_directories(true),
+            ),
         openapi,
     )
 }
