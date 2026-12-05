@@ -192,7 +192,7 @@ When changing a module, type, function, endpoint, database behavior, or workflow
 
 1. Check whether the existing Rustdoc still describes the actual code and its behavior.
 2. Update Rustdoc when responsibilities, contracts, invariants, constraints, side effects, or error conditions change.
-3. Update Utoipa declarations and regenerate `docs/openapi.json` when the externally visible HTTP contract changes.
+3. Update Utoipa declarations and regenerate `openapi.json` when the externally visible HTTP contract changes.
 4. Update `api.md` when domain behavior or API design principles change.
 5. Update `api_implementation.md` when implementation status or the recommended implementation order changes.
 6. Update `api_types.md` when source locations, shared types, routing, or handler conventions change.
@@ -211,14 +211,14 @@ Use this checklist before marking a feature branch complete:
 
 - [ ] Review all files under `docs/` for information affected by the change.
 - [ ] Update Rustdoc for changed Rust contracts and responsibilities.
-- [ ] Update Utoipa declarations and regenerate `docs/openapi.json` if the HTTP contract changed.
+- [ ] Update Utoipa declarations and regenerate `openapi.json` if the HTTP contract changed.
 - [ ] Update domain, architecture, source-reference, roadmap, and testing documents where their content changed.
 - [ ] Remove or revise obsolete plans, completed tasks, outdated examples, and contradictory instructions.
 - [ ] Check links and references to renamed, moved, or removed files and source items.
 - [ ] Ensure documented behavior, error cases, and test coverage match the implementation.
 - [ ] Run the relevant tests and documentation checks; report checks that could not be run.
 
-Keep feature branches focused. Do not include unrelated edits or leave known documentation drift for the next feature. The [pull request template](../.github/pull_request_template.md) repeats this checklist at review time. The goal is for a merge into `master` to leave the main branch internally consistent and ready for the next change, without requiring a documentation-cleanup follow-up.
+Keep feature branches focused. Do not include unrelated edits or leave known documentation drift for the next feature. The [pull request template](../../.github/pull_request_template.md) repeats this checklist at review time. The goal is for a merge into `master` to leave the main branch internally consistent and ready for the next change, without requiring a documentation-cleanup follow-up.
 
 ## 10. Validation
 

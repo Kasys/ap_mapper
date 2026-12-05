@@ -108,4 +108,4 @@ Before finishing an implementation, explicitly review all affected tests and rec
 - Give tests descriptive names that communicate the scenario and expected behavior.
 - Keep tests independent; do not rely on execution order or shared mutable state.
 
-When adding coverage, group tests by resource or endpoint area under `tests/api/`. Keep the test assertions aligned with the current API contract in `docs/openapi.json` and the behavior of the implementation.
+When adding coverage, group tests by resource or endpoint area under `tests/api/`. Keep the test assertions aligned with the current API contract in `openapi.json` and the behavior of the implementation.

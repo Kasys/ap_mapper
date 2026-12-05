@@ -13,7 +13,7 @@ Scan observations are temporary data. They are separate from persistent AP and B
 Use the existing HTTP server for both REST and Server-Sent Events (SSE):
 
 - REST remains responsible for ordinary request/response operations and persistent resources.
-- SSE provides a long-lived, server-to-client stream for live scan updates.
+- SSE provides a long-lived server-to-client stream for live scan updates.
 - The browser uses the native JavaScript `EventSource` API.
 - The SSE endpoint is `GET /api/scan`.
 - There are no explicit scan start or stop endpoints. Opening an SSE subscription expresses interest in live scanning.
@@ -128,7 +128,7 @@ Use a minimum interval of **500 ms** between scan requests. The current value is
 
 Individual scan failures do not stop the scanner while subscribers remain connected.
 
-## Scan snapshots and frontend behavior
+## Scan snapshots
 
 Send the **complete list of BSSIDs detected in each completed scan**, rather than incremental BSSID changes.
 
@@ -192,13 +192,9 @@ A bounded Tokio broadcast channel distributes `ScanEvent` values from the scanne
 
 Axum sends an SSE keep-alive comment every 15 seconds for connection maintenance; these comments are not application events.
 
-## Frontend connection behavior
+## Frontend integration
 
-The frontend opens an `EventSource` to `/api/scan` when entering the scan view and closes it when leaving that view.
-
-The browser automatically attempts to reconnect after an interrupted SSE connection. A new connection registers a new scanner subscriber. Since the scanner stops as soon as no subscribers remain, a reconnect after the scanner has stopped starts scanning again.
-
-The frontend should not assume that automatic SSE reconnection replays application state. It uses the next complete scan snapshot to synchronize its current list.
+The browser-side subscription lifecycle and snapshot handling are documented in [frontend API integration](../frontend/api.md#live-wi-fi-scanning).
 
 ## Proposed component responsibilities
 
@@ -210,7 +206,7 @@ The frontend should not assume that automatic SSE reconnection replays applicati
 | Scanner task | Runs the repeated scan cycle, checks whether subscribers remain, and creates complete snapshots |
 | Tokio broadcast channel | Distributes scan results and errors to active SSE subscriptions |
 | SSE handler | Owns a scan connection and forwards scanner events over HTTP |
-| Frontend | Opens/closes the SSE subscription, filters and diffs snapshots, and handles delayed removal |
+| Frontend | Consumes the SSE stream and reconciles complete snapshots; see [frontend API integration](../frontend/api.md#live-wi-fi-scanning) |
 
 ## Non-goals for the initial implementation
 

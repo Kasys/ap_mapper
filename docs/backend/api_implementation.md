@@ -80,4 +80,6 @@ The initial backend implementation streams complete snapshots and scan errors th
 - [`api_types.md`](api_types.md) – Source-code reference for shared API types and infrastructure.
 - [`tests.md`](tests.md) – Integration testing conventions.
 - [`documentation.md`](documentation.md) – Rustdoc conventions and documentation-maintenance requirements.
-- [`agent.md`](agent.md) – Original project premise and architecture.
+- [`../agent.md`](../agent.md) – Project premise and cross-cutting guidance.
+- [`agent.md`](agent.md) – Backend architecture and sources of truth.
+- [`development.md`](development.md) – Backend build, database, Cargo, and OpenAPI workflow.

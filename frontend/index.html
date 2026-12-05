@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>AP Mapper — Component Playground</title>
+    <link rel="stylesheet" href="./styles/reset.css">
+    <link rel="stylesheet" href="./styles/tokens.css">
+    <link rel="stylesheet" href="./styles/layout.css">
+    <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+    <header class="page-header">
+        <div>
+            <h1>AP Mapper</h1>
+            <p>Temporary component playground</p>
+        </div>
+
+        <label>
+            Theme
+            <select id="theme-select">
+                <option value="system" selected>System</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+            </select>
+        </label>
+    </header>
+
+    <main>
+        <section aria-labelledby="playground-heading">
+            <h2 id="playground-heading">Component playground</h2>
+            <p class="placeholder">
+                Add components here while developing them. This page is a temporary
+                place to inspect components in isolation before the application shell
+                takes shape.
+            </p>
+            <div id="playground"></div>
+        </section>
+    </main>
+</body>
+</html>

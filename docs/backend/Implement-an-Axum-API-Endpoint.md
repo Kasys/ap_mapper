@@ -137,7 +137,7 @@ Documentation is part of the endpoint implementation, not a follow-up task. Befo
 
 - Review the existing documentation in `docs/` and identify every document whose content may be affected.
 - Update Rustdoc when code responsibilities, contracts, invariants, side effects, or error behavior change.
-- Update Utoipa declarations and regenerate `docs/openapi.json` when the HTTP contract changes.
+- Update Utoipa declarations and regenerate `openapi.json` when the HTTP contract changes.
 - Update `api.md` when domain behavior or API design principles change.
 - Update `api_implementation.md` when implementation progress changes.
 - Update `api_types.md` when source locations, shared types, or handler conventions change.
