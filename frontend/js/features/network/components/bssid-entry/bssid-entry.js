@@ -102,6 +102,41 @@ class BssidEntry extends HTMLElement {
             .summary {
                 display: flex;
                 align-items: center;
+                flex-wrap: wrap;
+                gap: .65rem;
+                width: 100%;
+                min-width: 0;
+                padding: .2rem 0;
+            }
+
+            .summary-mac {
+                font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+                white-space: nowrap;
+            }
+
+            .badges {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                gap: .4rem;
+            }
+
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: .55rem;
+                padding: .3rem .55rem;
+                border: 1px solid var(--color-border, currentColor);
+                border-radius: 999px;
+                background: var(--color-primary-subtle);
+                font-size: .78rem;
+                white-space: nowrap;
+            }
+
+            .summary {
+                display: flex;
+                align-items: center;
                 gap: .65rem;
                 width: 100%;
                 min-width: 0;
@@ -117,8 +152,8 @@ class BssidEntry extends HTMLElement {
             }
 
             .summary-ssid {
-                overflow: hidden;
-                text-overflow: ellipsis;
+                min-width: 0;
+                overflow-wrap: anywhere;
             }
 
             .summary .badge {
