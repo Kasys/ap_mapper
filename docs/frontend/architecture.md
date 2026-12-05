@@ -244,10 +244,7 @@ The intended division is:
 For example, a BSSID entry might support declarative configuration:
 
 ```html
-<bssid-entry
-    layout="full"
-    data-mode="live"
-></bssid-entry>
+<bssid-entry view="full"></bssid-entry>
 ```
 
 It could also receive complex data through JavaScript:
@@ -255,11 +252,11 @@ It could also receive complex data through JavaScript:
 ```javascript
 const entry = document.querySelector("bssid-entry");
 
-entry.layout = "full";
-entry.dataMode = "live";
+entry.view = "full";
 entry.bssid = {
     mac: "AA:BB:CC:DD:EE:FF",
-    signal: -54,
+    ssid: "Example network",
+    band: "5 GHz",
     frequency: 5180
 };
 ```
@@ -279,27 +276,20 @@ Illustrative example:
 
 ```javascript
 class BssidEntry extends HTMLElement {
-    static observedAttributes = ["layout", "data-mode"];
+    static observedAttributes = ["view"];
 
     constructor() {
         super();
         this.attachShadow({ mode: "open" });
     }
 
-    get layout() {
-        return this.getAttribute("layout") ?? "full";
+    get view() {
+        const value = this.getAttribute("view");
+        return ["full", "summary", "tag"].includes(value) ? value : "full";
     }
 
-    set layout(value) {
-        this.setAttribute("layout", value);
-    }
-
-    get dataMode() {
-        return this.getAttribute("data-mode") ?? "saved";
-    }
-
-    set dataMode(value) {
-        this.setAttribute("data-mode", value);
+    set view(value) {
+        this.setAttribute("view", value);
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
@@ -327,29 +317,27 @@ Consider the following when designing component interfaces:
 - Methods should represent meaningful operations rather than merely duplicating property setters. For example, `refresh()` or `select()` may be meaningful methods; a `setLayout()` method is usually unnecessary if a `layout` property already exists.
 - Define valid configuration combinations and the behaviour for invalid values.
 
-### BSSID component example
+### BSSID component
 
-The agreed visual design for the BSSID component is documented in
-[BSSID entry design](bssid-entry-design.md). It defines three presentation
-views:
+The BSSID entry is implemented in
+`frontend/js/features/network/components/bssid-entry/bssid-entry.js`.
+Its agreed visual design and detailed data contract are documented in
+[BSSID entry design](bssid-entry-design.md).
 
-- `full`: All properties, with MAC address and SSID side by side when space
-  permits and band/frequency badges stacked on the right.
-- `summary`: A compact single-line representation with a copy action for the
-  MAC address.
-- `tag`: The MAC address only.
+The public interface is intentionally small:
 
-The component may also distinguish the kind of data it represents:
+- The `view` attribute selects `full`, `summary`, or `tag`; it defaults
+  to `full`, and invalid values fall back to `full`.
+- The `bssid` JavaScript property receives a normalized object containing
+  `mac`, `ssid`, `band`, and `frequency`.
+- Frequency is expressed in MHz.
+- Empty or missing SSIDs are displayed as `Hidden SSID`.
 
-- `live`: A temporary observation from a scan, potentially including signal
-  strength and other live scan data.
-- `saved`: A configured BSSID belonging to the persistent network map.
-
-The presentation view and data mode are separate concerns. The component
-receives relevant BSSID data and configuration from its consumer; it owns the
-representation, not the process of retrieving the data from the API. This
-allows reuse in scan results, AP details, and history views without coupling
-the component to a particular data source.
+The component is presentational and does not retrieve data. Consumers normalize
+persistent BSSID records or temporary scan observations before assigning the
+property. Until the live scan contract includes a band, the scan consumer derives
+it during normalization. The component does not distinguish live and saved
+records because that distinction does not currently change its presentation.
 
 ### Composition with slots
 
