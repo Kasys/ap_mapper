@@ -6,6 +6,7 @@ on:
       - master
     paths:
       - "src/**"
+      - "migrations/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "build.rs"

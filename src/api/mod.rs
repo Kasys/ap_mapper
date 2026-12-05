@@ -3,8 +3,6 @@
 #![allow(dead_code)]
 #![allow(unused_variables)]
 
-use axum::Router;
-use tower_http::services::ServeDir;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 
@@ -65,7 +63,9 @@ mod types;
 
 /// Builds the API router with resource routes under `/api` and error descriptions under `/errors`.
 ///
-/// The returned router retains the OpenAPI metadata registered by each endpoint.
+/// The returned OpenAPI router retains metadata registered by each endpoint.
+/// Application-level services such as the frontend and Swagger UI are composed
+/// separately by `crate::app`.
 pub fn router() -> OpenApiRouter<AppState> {
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .merge(errors::router())
@@ -76,18 +76,4 @@ pub fn router() -> OpenApiRouter<AppState> {
                 .merge(floors::router())
                 .merge(scan::router()),
         )
-}
-
-/// Builds the application router, including the public floor-plan file service.
-///
-/// The static service is mounted outside the `/api` prefix. The returned OpenAPI
-/// document describes only the API routes.
-pub fn app_router(state: AppState) -> (Router, utoipa::openapi::OpenApi) {
-    let floor_plan_dir = state.floor_plan_dir.clone();
-    let (router, openapi) = router().with_state(state).split_for_parts();
-
-    (
-        router.nest_service("/floorplans", ServeDir::new(floor_plan_dir)),
-        openapi,
-    )
 }

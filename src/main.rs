@@ -1,4 +1,4 @@
-//! Starts the AP Mapper HTTP server and exposes its OpenAPI document.
+//! Starts the AP Mapper HTTP server.
 
 use std::{
     fs,
@@ -7,13 +7,9 @@ use std::{
 };
 
 use anyhow::Result;
-use tower_http::trace::{DefaultOnFailure, DefaultOnResponse, TraceLayer};
-use tracing::Level;
+use ap_mapper::app;
 use tracing_appender::{non_blocking::WorkerGuard, rolling};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
-use utoipa_swagger_ui::SwaggerUi;
-
-pub use ap_mapper::{api, db};
 
 const LOG_DIRECTORY: &str = "logs";
 const LOG_FILE_PREFIX: &str = "ap-mapper";
@@ -81,11 +77,12 @@ fn prune_old_logs_in(directory: &Path, max_files: usize) -> Result<()> {
     Ok(())
 }
 
-/// Initializes logging, the database, and the application router before serving HTTP requests.
+/// Initializes logging and the application before serving HTTP requests.
 ///
 /// # Errors
 ///
-/// Returns an error if logging setup, database initialization, listener binding, or HTTP serving fails.
+/// Returns an error if logging setup, application initialization, listener
+/// binding, or HTTP serving fails.
 #[tokio::main]
 async fn main() -> Result<()> {
     // Keep the guard alive for the lifetime of the application so buffered file logs are flushed.
@@ -107,26 +104,8 @@ async fn main() -> Result<()> {
         }
     });
 
-    let db = db::init("sqlite://data/ap-mapper.db").await?;
-    tracing::info!("Database initialized");
-
-    let app_state = api::state::AppState::new(db);
-
-    let (router, openapi) = api::app_router(app_state);
-    let app = router
-        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", openapi))
-        .layer(
-            TraceLayer::new_for_http()
-                .make_span_with(|request: &axum::http::Request<_>| {
-                    tracing::info_span!(
-                        "http_request",
-                        method = %request.method(),
-                        path = request.uri().path(),
-                    )
-                })
-                .on_response(DefaultOnResponse::new().level(Level::INFO))
-                .on_failure(DefaultOnFailure::new().level(Level::WARN)),
-        );
+    let app = app::build_router().await?;
+    tracing::info!("Application initialized");
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000").await?;
     tracing::info!(address = %listener.local_addr()?, "HTTP server listening");

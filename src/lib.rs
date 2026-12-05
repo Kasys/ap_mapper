@@ -1,8 +1,10 @@
-//! Backend library for the AP Mapper application.
+//! Library functionality for the AP Mapper application.
 //!
-//! Exposes the HTTP API and database initialization used by the server and
-//! integration tests.
+//! Exposes application construction, HTTP routing, database initialization,
+//! frontend hosting, and Wi-Fi scanning.
 
 pub mod api;
+pub mod app;
 pub mod db;
+pub mod frontend;
 pub mod scan;
