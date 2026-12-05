@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Color tokens</title>
+    <link rel="stylesheet" href="../styles/reset.css">
+    <link rel="stylesheet" href="../styles/tokens.css">
+    <link rel="stylesheet" href="../styles/layout.css">
+    <style>
+        .token-groups {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .token-group {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .token-group h3 {
+            font-size: 1rem;
+        }
+
+        .swatches {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+            gap: 0.75rem;
+        }
+
+        .swatch {
+            display: grid;
+            gap: 0.35rem;
+            min-width: 0;
+        }
+
+        .swatch-color {
+            min-height: 4rem;
+            border: 1px solid var(--color-border);
+            border-radius: 0.5rem;
+            background: var(--swatch);
+        }
+
+        .swatch-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .swatch-role {
+            color: var(--color-muted);
+            font-size: 0.8rem;
+        }
+
+        .status-samples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .status-sample {
+            padding: 0.6rem 0.85rem;
+            border-radius: 0.4rem;
+            color: var(--sample-text);
+            background: var(--sample-background);
+        }
+    </style>
+</head>
+<body>
+    <main class="token-groups">
+        <h2>Accent colours</h2>
+
+        <section class="token-group" aria-labelledby="primary-heading">
+            <h3 id="primary-heading">Primary</h3>
+            <div class="swatches">
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-primary)"></div>
+                    <span class="swatch-name">Primary</span>
+                    <span class="swatch-role">--color-primary</span>
+                </div>
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-primary-muted)"></div>
+                    <span class="swatch-name">Muted</span>
+                    <span class="swatch-role">--color-primary-muted</span>
+                </div>
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-primary-subtle)"></div>
+                    <span class="swatch-name">Subtle background</span>
+                    <span class="swatch-role">--color-primary-subtle</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="token-group" aria-labelledby="secondary-heading">
+            <h3 id="secondary-heading">Secondary</h3>
+            <div class="swatches">
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-secondary)"></div>
+                    <span class="swatch-name">Secondary</span>
+                    <span class="swatch-role">--color-secondary</span>
+                </div>
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-secondary-muted)"></div>
+                    <span class="swatch-name">Muted</span>
+                    <span class="swatch-role">--color-secondary-muted</span>
+                </div>
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-secondary-subtle)"></div>
+                    <span class="swatch-name">Subtle background</span>
+                    <span class="swatch-role">--color-secondary-subtle</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="token-group" aria-labelledby="tertiary-heading">
+            <h3 id="tertiary-heading">Tertiary</h3>
+            <div class="swatches">
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-tertiary)"></div>
+                    <span class="swatch-name">Tertiary</span>
+                    <span class="swatch-role">--color-tertiary</span>
+                </div>
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-tertiary-muted)"></div>
+                    <span class="swatch-name">Muted</span>
+                    <span class="swatch-role">--color-tertiary-muted</span>
+                </div>
+                <div class="swatch">
+                    <div class="swatch-color" style="--swatch: var(--color-tertiary-subtle)"></div>
+                    <span class="swatch-name">Subtle background</span>
+                    <span class="swatch-role">--color-tertiary-subtle</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="token-group" aria-labelledby="status-heading">
+            <h3 id="status-heading">Status colours</h3>
+            <div class="status-samples">
+                <span class="status-sample" style="--sample-text: var(--color-success); --sample-background: var(--color-success-subtle)">Success</span>
+                <span class="status-sample" style="--sample-text: var(--color-warning); --sample-background: var(--color-warning-subtle)">Warning</span>
+                <span class="status-sample" style="--sample-text: var(--color-danger); --sample-background: var(--color-danger-subtle)">Danger</span>
+                <span class="status-sample" style="--sample-text: var(--color-info); --sample-background: var(--color-info-subtle)">Info</span>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
