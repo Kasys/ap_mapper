@@ -177,7 +177,6 @@ A component can consume these tokens from its Shadow DOM:
 ```
 
 The design principle is **global consistency, local implementation**. Components own their internal layout and component-specific styling, but shared visual decisions should come from common design tokens rather than independently invented values.
-
 ### Shared stylesheets
 
 Use ordinary CSS files for document-level styling and global design tokens. This includes the global reset, page layout, typography defaults, and CSS custom properties declared on `:root`.
@@ -357,8 +356,7 @@ A generic scrollable list is a useful example. It owns scrolling and list layout
 
 ```html
 <scrollable-list>
-    <bssid-entry></bssid-entry>
-    <access-point-entry></access-point-entry>
+    <bssid-entry></bssid-entry>    <access-point-entry></access-point-entry>
     <some-other-component></some-other-component>
 </scrollable-list>
 ```
@@ -450,9 +448,22 @@ Do not promote a component merely because it might be reusable someday. Promote 
 
 Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
 
-Use `frontend/index.html` as a lightweight component playground. It loads the global styles and `js/main.js`, which reads `frontend/playground/index.json` and creates one tab for each listed HTML demo. Keep each demo as a standalone HTML file in `frontend/playground/`; it runs in its own iframe, so it can import components and initialize examples independently. Add a manifest entry when adding a demo. This keeps the playground simple without requiring a build tool or directory-listing support from the static file server.
+### Component playground
 
-Serve the frontend over HTTP during development rather than opening the file directly with `file://`; JavaScript ES modules are intended to be loaded from a server context. No build tool or bundler is required for this initial setup.
+Use `frontend/index.html` as a lightweight component playground for development. It currently occupies the frontend root and is served at `/`; this is a convenient temporary location, not a permanent application URL or hosting requirement. The playground may eventually move to a dedicated sub-URL.
+
+The playground is intentionally simple:
+
+- `frontend/playground/index.json` is the explicit list of demos and their tab titles. The static file server does not need to provide directory listings, and the playground does not discover files automatically.
+- Each entry has a `file` property naming a local HTML file directly inside `frontend/playground/` and a `title` property for its tab.
+- Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos.
+- A demo should include the shared document stylesheets it needs, import the relevant component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
+- The shell owns tab navigation and the theme selector. It propagates the selected theme to each demo iframe; individual demos should use the shared design tokens rather than implementing a separate theme selector.
+- Keep demo file references and asset imports relative so the frontend can be mounted under a different URL prefix later without baking the current root location into each demo.
+
+To add a demo, create a standalone `.html` file in `frontend/playground/` and add its filename and visible tab title to `frontend/playground/index.json`. Do not add a separate tab implementation to `main.js`; the manifest is the source of truth for the tabs.
+
+Serve the frontend over HTTP during development rather than opening `index.html` directly with `file://`; JavaScript ES modules and the manifest fetch require a server context. No build tool, bundler, or directory-listing support is required for this setup. If the playground moves to a sub-URL, update the static routing and verify the shell, manifest, iframe documents, and their relative asset paths at that mount point.
 
 The following is the initial structure for that work. Feature-specific component folders are examples of likely locations, not a requirement to create them before they are needed.
 
@@ -537,7 +548,3 @@ The current architectural decisions are:
 16. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
 17. Keep the interface responsive for desktop and tablet-sized viewports; phone-sized layouts are not required.
 18. Support touch input throughout the frontend. Hover may supplement interaction but must never be the only way to access information or actions; map navigation must account for touch gestures.
-
-These are the current architectural decisions. Revisit them when concrete implementation experience reveals a reason to do so.
-
-The exact source-file and component layout is an implementation detail that should continue to evolve as real features are built. The organizational rules above are settled; the illustrative tree is not a required layout.
