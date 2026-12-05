@@ -7,10 +7,7 @@ use std::{
 };
 
 use anyhow::Result;
-use tower_http::{
-    services::ServeDir,
-    trace::{DefaultOnFailure, DefaultOnResponse, TraceLayer},
-};
+use tower_http::trace::{DefaultOnFailure, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 use tracing_appender::{non_blocking::WorkerGuard, rolling};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
@@ -118,7 +115,6 @@ async fn main() -> Result<()> {
     let (router, openapi) = api::app_router(app_state);
     let app = router
         .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", openapi))
-        .fallback_service(ServeDir::new("frontend").append_index_html_on_directories(true))
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(|request: &axum::http::Request<_>| {
