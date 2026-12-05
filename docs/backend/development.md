@@ -34,18 +34,44 @@ Report checks accurately, including checks that could not be run.
 
 ## OpenAPI generation and pull-request validation
 
-The OpenAPI automation keeps the generated contract synchronized with Rust endpoint definitions:
+The backend workflows distinguish backend changes from frontend-only changes while
+preserving the required pull-request check names:
 
-- The `Generate OpenAPI` workflow runs on pushes to branches other than `master` when Rust source files, Cargo manifests, or `build.rs` change. It can also be started manually.
-- It waits for a 20-second quiet period, cancels an older run when a newer commit arrives on the same branch, checks out the latest branch state, and regenerates [`openapi.json`](openapi.json).
+- The `Generate OpenAPI` workflow runs on pushes to branches other than `master`
+  when `src/**`, `migrations/**`, Cargo manifests, or `build.rs` change. It can
+  also be started manually. Migration changes are included because `build.rs`
+  rebuilds the disposable SQLx compile-time database from the migration history.
+- Generation waits for a 20-second quiet period, cancels an older run when a newer
+  commit arrives on the same branch, checks out the latest branch state, and
+  regenerates [`openapi.json`](openapi.json).
 - It commits the generated file only when its contents changed.
-- Because pushes made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow, the generation workflow explicitly starts OpenAPI validation and the Tests workflow for the new branch head. These checks run independently and concurrently.
-- The Tests workflow is dispatched only when `workflow_dispatch` is available on the default branch, because GitHub only allows manual dispatch of workflows present on the default branch.
+- Because pushes made with GitHub Actions' `GITHUB_TOKEN` do not automatically
+  trigger another push or pull-request workflow, the generation workflow explicitly
+  starts OpenAPI validation and the Tests workflow when the generated specification
+  changes. These checks run independently and concurrently.
+- The Tests workflow is dispatched only when `workflow_dispatch` is available on
+  the default branch, because GitHub only allows manual dispatch of workflows
+  present on the default branch.
 
-For pull requests targeting `master`:
+For pull requests targeting `master`, both required workflows start so their
+required check names are reported even for frontend-only changes. Each workflow
+compares the pull-request base and head commits and skips its Rust setup and
+verification steps when its relevant backend paths are unchanged:
 
-- `Validate OpenAPI` waits for a 20-second quiet period, cancels older runs for the same pull request, checks the latest pull-request merge ref, regenerates the specification, and fails if that changes [`openapi.json`](openapi.json). It can also be started manually.
-- `Tests` runs `cargo test --locked` after the same quiet-period debounce and cancellation behavior. It also supports manual dispatch so a generated-file commit can be tested even though the `GITHUB_TOKEN` push does not trigger a new pull-request run.
+- `Tests` runs `cargo test --locked` when files under `src/`, `tests/`, or
+  `migrations/`, Cargo manifests, `build.rs`, or the backend workflow definitions
+  change.
+- `Validate OpenAPI` regenerates the specification and verifies that
+  [`openapi.json`](openapi.json) is up to date when source, migrations, Cargo
+  manifests, `build.rs`, the generated specification, or its workflow definitions
+  change.
+- Both workflows can be started manually. A manual run always performs its check,
+  regardless of changed paths.
+
+This keeps frontend-only pull requests free of backend compilation and tests
+without leaving required branch-protection checks pending. Migration changes
+trigger tests and OpenAPI validation because they affect the compile-time database
+used when building the backend.
 
 The expected feature-branch sequence is:
 
