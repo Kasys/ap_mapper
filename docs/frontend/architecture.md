@@ -450,26 +450,28 @@ frontend/
       styles/
         shared-shadow-styles.js
     features/
-      map/
+      network/
         components/
-          access-point-marker/
-        map.js
-        floor-plan.js
+          bssid-entry/
+        scanning/
+          components/
+            scan-results/
+          scanning.js
+        access-points/
+          components/
+            access-point-editor/
+          access-points.js
       floors/
         components/
           floor-selector/
           floor-list/
         floors.js
         floor-editor.js
-      access-points/
+      map/
         components/
-          access-point-editor/
-          bssid-entry/
-        access-points.js
-      scanning/
-        components/
-          scan-results/
-        scanning.js
+          access-point-marker/
+        map.js
+        floor-plan.js
 ```
 
 The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
