@@ -43,7 +43,7 @@ The scanner exposes this connection interface:
 
 ```rust
 impl Scanner {
-    pub fn connect(&self) -> ScanConnection;
+    pub(crate) fn connect(&self) -> ScanConnection;
 }
 
 pub struct ScanConnection {

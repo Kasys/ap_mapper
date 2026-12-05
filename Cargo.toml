@@ -25,6 +25,7 @@ sqlx = { version = "0.9", features = [
 ] }
 anyhow = "1.0.105"
 heck = "0.5.0"
+strum = { version = "0.28", features = ["derive"] }
 uuid = { version = "1.29.3", features = ["v4"] }
 tracing = "0.1.44"
 tracing-appender = "0.2"

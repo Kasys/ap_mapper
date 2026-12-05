@@ -10,14 +10,15 @@ The API is organized under `src/api/`.
 
 | Location | Responsibility |
 |---|---|
-| `src/api/mod.rs` | Defines `ApiDoc`, assembles the `/api` routes, and builds the complete application router with static floor-plan serving |
+| `src/api/mod.rs` | Defines `ApiDoc`, assembles `/api` resource routes and root-level error descriptions, and builds the application router with static floor-plan serving |
 | `src/api/state.rs` | Shared application state |
-| `src/api/error.rs` | Handler result, API errors, error codes, and serialized error response |
+| `src/api/error.rs` | Handler result, API errors, error codes, and serialized error responses and descriptions |
+| `src/api/errors/mod.rs` | Public JSON descriptions for stable API error identifiers |
 | `src/api/types.rs` | Types shared by multiple API resources |
 | `src/api/aps/` | Access-point routes, handlers, service logic, and types |
 | `src/api/bssids/` | Shared BSSID types, MAC normalization, and persistence service |
 | `src/api/floors/` | Floor routes, handlers, and types |
-| `src/api/scan.rs` | Live scan SSE endpoint |
+| `src/api/scan/mod.rs` | Live scan SSE endpoint |
 | `src/scan.rs` | Shared scanner lifecycle, scan events, and cross-platform `kawaiifi` scanning |
 | `src/api/floors/plan/` | Floor-plan resource handlers |
 
@@ -49,7 +50,7 @@ When adding an API error:
 3. Use the generated `error_codes::Variant` in the endpoint's Utoipa `responses` declaration.
 4. Return the corresponding `ApiError` from the handler.
 
-The response body is represented by `ApiErrorResponse`; field-level details use `FieldError`. The conversion and HTTP response behavior are implemented in the same module. Do not create a separate error format for an individual endpoint.
+The problem-details response body is represented by `ApiErrorResponse`; field-level details use `FieldError`. `ErrorCode` also parses its public kebab-case identifier through Strum's `EnumString` derive. The `GET /errors/{code}` route in `src/api/errors/mod.rs` returns a small JSON description represented by `ErrorDescription`. Error responses use the matching relative path as their `type` value.
 
 ## Shared and resource-specific data types
 
@@ -67,7 +68,7 @@ Request types are generally defined alongside their endpoint handlers when they 
 
 ## Routing
 
-`src/api/mod.rs` creates the root `OpenApiRouter`, attaches the generated OpenAPI document, and nests resource routers under `/api`. Its `app_router` function adds the public `/floorplans` `ServeDir` service outside the API prefix and returns the router together with the OpenAPI document.
+`src/api/mod.rs` creates the root `OpenApiRouter`, attaches the generated OpenAPI document, and nests resource routers under `/api`. The public `/errors/{code}` descriptions are mounted outside that prefix, as is the `/floorplans` `ServeDir` service. `app_router` returns the router together with the OpenAPI document.
 
 Each resource module exposes a router assembled from its endpoint handlers using `utoipa_axum`. Keep route definitions close to the handlers they expose. Follow the existing router composition pattern rather than maintaining a separate hand-written route list.
 

@@ -1,10 +1,8 @@
 //! Integration tests for the live scanning endpoint.
 
-mod common;
+use axum::http::{header::CONTENT_TYPE, Method, StatusCode};
 
-use axum::{http::{Method, StatusCode, header::CONTENT_TYPE}};
-
-use common::{request, setup};
+use crate::common::{request, setup};
 
 #[tokio::test]
 async fn scan_endpoint_opens_an_sse_stream() {

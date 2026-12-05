@@ -66,11 +66,11 @@ A pull request may be created when useful for review. The user retains final aut
 
 ## 8. Synchronize with master
 
-The default approach is to create a task branch from the latest `master`. If `master` advances while work is in progress, synchronization is a deliberate decision:
+Create new task branches from the latest `master`. Before opening a pull request, compare the feature branch with the current `master`:
 
-- Do not merge `master` into a feature branch unless the user explicitly instructs you to do so.
-- When explicitly instructed, merge the latest `master` into the current feature branch. Resolve conflicts carefully, preserving the intent of both sides, then verify, commit, and push the result.
-- A general request to prepare a branch, update a PR, or create a PR does not grant permission to merge `master` into the feature branch.
+- If the feature branch is **behind** `master` (there are commits on `master` that are not in the feature branch), recommend merging the latest `master` into the feature branch before opening the pull request. Resolve conflicts carefully, preserving the intent of both sides, then verify, commit, and push the result.
+- If the feature branch is equal to or ahead of `master` and is not behind, do not recommend a merge. Being ahead means the feature branch contains additional commits; that alone is not a reason to merge `master`.
+- Make this recommendation only when the branch is behind. Do not merge `master` automatically; wait for the user's explicit approval before performing the merge.
 
 ## 9. Pull requests and final merge
 
@@ -93,3 +93,30 @@ For implementation work, summarize:
 7. Branch or pull request link.
 
 Keep explanations concise and distinguish verified facts from assumptions. Do not report a test as added, changed, or deleted unless the corresponding test source was actually modified.
+
+## 11. OpenAPI generation and pull-request validation
+
+The OpenAPI automation keeps the generated contract synchronized with Rust endpoint definitions:
+
+- The `Generate OpenAPI` workflow runs on pushes to branches other than `master` when Rust source files, Cargo manifests, or `build.rs` change. It can also be started manually.
+- It waits for a 20-second quiet period, cancels an older run when a newer commit arrives on the same branch, checks out the latest branch state, and regenerates `docs/openapi.json`.
+- It commits the generated file only when its contents changed.
+- Because pushes made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow, the generation workflow explicitly starts OpenAPI validation and the Tests workflow for the new branch head. These checks run independently and concurrently.
+- The Tests workflow is dispatched only when `workflow_dispatch` is available on the default branch, because GitHub only allows manual dispatch of workflows present on the default branch.
+
+For pull requests targeting `master`:
+
+- `Validate OpenAPI` waits for a 20-second quiet period, cancels older runs for the same pull request, checks the latest pull-request merge ref, regenerates the specification, and fails if that changes `docs/openapi.json`. It can also be started manually.
+- `Tests` runs `cargo test --locked` after the same quiet-period debounce and cancellation behavior. It also supports manual dispatch so a generated-file commit can be tested even though the `GITHUB_TOKEN` push does not trigger a new pull-request run.
+
+The expected feature-branch workflow is:
+
+1. Create a task branch from the latest `master`.
+2. Implement and commit changes on that branch.
+3. Compare the task branch with the current `master`. If and only if the task branch is behind, recommend merging the latest `master` into it before opening the pull request; obtain the user's approval before performing that merge.
+4. Allow the generation workflow to update `openapi.json` after a short quiet period, if needed.
+5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
+6. Review and squash-merge only after the required checks pass.
+
+The `Protect master` repository ruleset requires both `Check generated OpenAPI specification` and `Run tests` before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote task branch after a successful merge.
+

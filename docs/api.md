@@ -45,6 +45,12 @@ Use compact representations for collections and relationship summaries, and comp
 
 Avoid adding nested data when the caller does not need it. In particular, a floor representation can include compact AP information needed to display the floor, while an AP representation can include its associated BSSIDs.
 
+## Floor-plan coordinates
+
+Access-point positions use coordinates normalized to the floor-plan image dimensions. The origin `(0, 0)` is the top-left corner; `(1, 1)` is the bottom-right corner. The x-axis increases to the right and the y-axis increases downward.
+
+Coordinates outside the `[0, 1]` range are explicitly allowed. Negative values place an access point beyond the top or left edge, while values greater than `1` place it beyond the bottom or right edge. The API stores and returns these values without clamping them, allowing access points to be positioned slightly outside the floor-plan image.
+
 ## Partial updates
 
 PATCH requests must distinguish three states for nullable fields:
@@ -69,51 +75,3 @@ Regenerate the OpenAPI specification locally with:
 ```sh
 cargo run --bin export_openapi
 ```
-
-### Keeping feature branches up to date
-
-`master` is the integration branch and the source of truth for shared changes. When a feature branch should include changes that have landed on `master`, merge `master` into the feature branch:
-
-```sh
-git fetch origin
-git switch <feature-branch>
-git merge origin/master
-git push
-```
-
-Do not rebase the feature branch as the normal synchronization method. Pull requests are squash-merged, so any merge commit used to bring `master` into the feature branch remains on that feature branch; the squash merge adds the feature's final changes to `master` without carrying over the feature branch's merge history.
-
-Do not keep feature branches continuously synchronized with `master`. The default is to merge `origin/master` into the feature branch once, just before opening the pull request. Merge it earlier only when changes on `master` affect the feature or when synchronizing sooner helps resolve conflicts. Resolve conflicts on the feature branch and push the resulting merge commit. Do not merge feature branches directly into `master`; complete the pull request using the repository's squash-merge workflow.
-
-### Automatic generation
-
-The `Generate OpenAPI` workflow runs on pushes to branches other than `master` when Rust source files, Cargo manifests, or `build.rs` change. It can also be started manually.
-
-To avoid redundant work during rapid development, it:
-
-1. Waits 20 seconds for a quiet period.
-2. Cancels an older run when a newer commit arrives on the same branch.
-3. Checks out the latest branch state after the delay.
-4. Regenerates `docs/openapi.json`.
-5. Commits the generated file only when its contents changed.
-
-Commits made with GitHub Actions' `GITHUB_TOKEN` do not automatically trigger another push or pull-request workflow. After committing an updated specification, the generation workflow therefore explicitly starts OpenAPI validation and the Tests workflow for the new branch head. These checks are independent and run concurrently; neither waits for or depends on the other. The Tests workflow is dispatched only when `workflow_dispatch` is available on the default branch. The guard is needed because GitHub only allows manual dispatch of workflows that are present on the default branch.
-
-### Pull request validation
-
-The `Validate OpenAPI` workflow runs for pull requests targeting `master`. It waits for a 20-second quiet period, cancels older runs for the same pull request, and checks the latest pull-request merge ref. It regenerates the specification and fails if that changes `docs/openapi.json`. It can also be started manually through GitHub Actions.
-
-The `Tests` workflow runs `cargo test --locked` for pull requests targeting `master`. It uses the same quiet-period debounce and cancellation behavior before checking out the latest pull-request state. It also supports manual dispatch so a generated-file commit can be tested even though the `GITHUB_TOKEN` push does not trigger a new pull-request run.
-
-The expected feature-branch workflow is:
-
-1. Create a feature branch from the latest `master`.
-2. Implement and commit changes on that branch.
-3. If changes on `master` affect the feature, merge `origin/master` into the branch when needed. Otherwise, do this once just before opening the pull request.
-4. The generation workflow updates `openapi.json` after a short quiet period, if needed.
-5. Open a pull request targeting `master`. OpenAPI validation and tests run independently and in parallel.
-6. Review and squash-merge only after the required checks pass.
-
-The `Protect master` repository ruleset requires both `Check generated OpenAPI specification` and `Run tests` before merging. It also requires linear history and prevents force pushes and branch deletion. Repository settings allow squash and rebase merges, but not merge commits. GitHub automatically deletes the remote feature branch after a successful merge.
-
-Do not use this document as a second API specification.

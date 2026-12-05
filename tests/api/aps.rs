@@ -412,6 +412,32 @@ async fn create_access_point_with_position() {
 }
 
 #[tokio::test]
+async fn create_access_point_with_position_outside_floor_plan_bounds() {
+    let app = setup().await;
+
+    let response = request(
+        &app,
+        Method::POST,
+        "/api/aps",
+        Some(json!({
+            "name": "Off-plan Access Point",
+            "position": {
+                "x": -0.25,
+                "y": 1.25
+            }
+        })),
+    )
+    .await;
+
+    assert_eq!(response.status(), StatusCode::CREATED);
+
+    let body: Value = response_json(response).await;
+
+    assert_eq!(body["position"]["x"], -0.25);
+    assert_eq!(body["position"]["y"], 1.25);
+}
+
+#[tokio::test]
 async fn create_access_point_with_bssids() {
     let app = crate::common::setup().await;
 

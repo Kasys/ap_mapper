@@ -28,12 +28,16 @@ A unit test in `src/db/mod.rs` verifies that initializing a file-backed database
 The five basic AP endpoints have integration coverage:
 
 - `GET /api/aps` – empty, one and multiple APs; floor and position values; BSSID counts.
-- `POST /api/aps` – name-only and optional fields; floor, position and BSSID creation; lowercase MAC normalization; invalid and case-insensitive duplicate MAC rejection; reassignment of an existing BSSID from another AP; missing floors; missing required name; rollback of failed creation.
+- `POST /api/aps` – name-only and optional fields; floor, position and BSSID creation; positions outside floor-plan bounds; lowercase MAC normalization; invalid and case-insensitive duplicate MAC rejection; reassignment of an existing BSSID from another AP; missing floors; missing required name; rollback of failed creation.
 - `GET /api/aps/{id}` – existing and nonexistent APs; BSSID lists; floor and position.
 - `PATCH /api/aps/{id}` – individual and combined updates; omitted and nullable fields; floor and position changes; BSSID replacement and reassignment; lowercase MAC normalization; invalid and case-insensitive duplicate MAC rejection; invalid floor and nonexistent AP.
 - `DELETE /api/aps/{id}` – existing and nonexistent APs; BSSID unlinking; optional BSSID deletion.
 
 The tests also verify relevant database state for relationship changes and failed operations.
+
+### Error descriptions
+
+`tests/api/errors.rs` verifies that known kebab-case error identifiers return their JSON description, unknown identifiers return 404, and problem-details responses use the matching public `/errors/{code}` path as their `type` value.
 
 ### BSSID assignments
 
