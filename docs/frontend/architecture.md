@@ -496,5 +496,6 @@ Open decisions include:
 - How should application state be owned and divided between feature modules and components? The current boundary is that feature-level code coordinates state while presentation components receive data, but the concrete state model is not chosen.
 - Which component communication conventions are appropriate for the actual feature flows? In particular, define when to use properties, custom events, or direct method calls rather than introducing a global event bus by default.
 - What rendering and update approach should components use? Choose a straightforward approach for the first components; do not introduce a rendering library or general rendering abstraction without a demonstrated need.
+- What accessibility and keyboard interaction requirements should custom components meet? Prefer semantic native HTML controls by default; define keyboard behaviour explicitly for custom controls and complex interactions.
 - Does the application need multiple themes?
 - What final source and folder structure best supports the features as they take shape? The working direction is feature-oriented folders with local `components/` subfolders, promoting components to the nearest common parent when reuse crosses folder boundaries.
