@@ -101,3 +101,7 @@ main h2 {
     border: 0;
     background: var(--color-background);
 }
+
+.playground-panel[hidden] {
+    display: none;
+}
