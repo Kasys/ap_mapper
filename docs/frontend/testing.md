@@ -20,7 +20,7 @@ Tests should focus on observable behaviour and public interfaces rather than pri
 
 ## Integration tests
 
-Feature and application integration tests should verify that components work together and that data flows correctly between API-facing code, feature logic, application state, and presentation components.
+Feature and application integration tests should verify that components work together and that data flows correctly across component boundaries. This includes component-owned API or SSE behaviour and coordination by a higher-level component when multiple children need shared state or data.
 
 Examples include:
 
