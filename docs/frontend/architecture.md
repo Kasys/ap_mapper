@@ -493,6 +493,28 @@ frontend/
 
 Keep `main.js` small: it should load the components needed by the playground and set up the examples being tested. Extract application startup or shared infrastructure into separate modules only when the implementation gives them a real responsibility. The exact feature and component layout should continue to emerge as real components are built. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
 
+## Responsive layout and input modalities
+
+### Responsive layout
+
+The frontend must remain usable on desktop and tablet-sized screens. Phone-sized layouts are not a requirement for the initial application.
+
+Design components and page layouts to adapt to the available viewport rather than assuming a fixed desktop width. At tablet widths, content should reflow or resize so that the primary interface remains usable without unintended horizontal overflow. Components should avoid hard-coded dimensions that prevent their parent layout from adapting; use flexible sizing and CSS layout primitives where appropriate.
+
+The exact breakpoints and tablet layout arrangements should be established by the views as they are implemented. Do not introduce a global breakpoint system or prescribe phone-specific layouts before there is a concrete need.
+
+### Touch and pointer input
+
+Every interactive part of the frontend must support touch input as well as conventional mouse and keyboard input. Touch support is a project-wide requirement, not something to add only to the map.
+
+Do not make functionality depend on hover. Hover may provide supplementary feedback on devices that support it, but the same information and actions must remain available through touch and other input methods. Interactive targets must have practical hit areas and sufficient spacing to avoid requiring precise taps, particularly in dense lists and toolbars.
+
+Use browser-native pointer and touch capabilities where appropriate. Avoid implementing separate mouse-only and touch-only interaction paths when a unified pointer interaction can serve both.
+
+The map requires particular attention because it supports direct manipulation. Its interaction design must account for touch gestures as well as mouse and keyboard input. Panning and zooming should work naturally with touch; multi-touch gestures such as pinch-to-zoom should be considered when implementing map navigation. Map controls must remain usable without relying exclusively on gestures, and gesture handling must not make ordinary page interaction or access to surrounding controls unreliable.
+
+These requirements define supported input modalities and responsive scope. Exact viewport breakpoints, target dimensions, and map gesture details should be decided alongside the relevant layouts and interactions.
+
 ## Current direction and open decisions
 
 The current architectural decisions are:
@@ -511,6 +533,8 @@ The current architectural decisions are:
 12. Use native DOM APIs and Web Components for rendering. Do not introduce a virtual DOM, rendering framework, or templating library. Components define their own Shadow DOM content; native `<template>` elements remain an option for a concrete use case, not a foundational pattern.
 13. Prefer semantic HTML and native controls for accessibility. Define keyboard interaction explicitly for custom controls and complex widgets.
 14. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
+15. Keep the interface responsive for desktop and tablet-sized viewports; phone-sized layouts are not required.
+16. Support touch input throughout the frontend. Hover may supplement interaction but must never be the only way to access information or actions; map navigation must account for touch gestures.
 
 These are the current architectural decisions. Revisit them when concrete implementation experience reveals a reason to do so.
 
