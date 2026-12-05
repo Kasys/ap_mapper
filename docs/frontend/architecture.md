@@ -79,7 +79,9 @@ Shadow DOM also introduces costs:
 
 Shadow DOM does not mean that a component is independent of its environment. Its public contract should make its dependencies and integration points explicit.
 
-Use open Shadow DOM by default (`mode: "open"`). It keeps the shadow root inspectable through `element.shadowRoot`, which helps with debugging, browser tooling, and tests. The component's internal DOM should still be treated as private: consumers should use its public interface rather than reaching into its implementation. Closed Shadow DOM (`mode: "closed"`) only hides the root from the element's `shadowRoot` property; it is not a security boundary and makes inspection and testing less convenient. Use it only if a concrete requirement justifies that trade-off.
+Use open Shadow DOM by default (`mode: "open"`). The component itself may access its own shadow root as part of its implementation. Code outside the component must never depend on `element.shadowRoot` or inspect or manipulate the component's internal DOM in production. External access is reserved for testing, debugging, and browser inspection. Production consumers interact with components exclusively through their public interfaces: attributes, properties, methods, events, and slots.
+
+Open mode is not a security boundary. Its purpose here is to keep component internals inspectable when developing and testing, not to expose those internals as an application integration point.
 
 ## Styling and design tokens
 
@@ -496,5 +498,4 @@ These are the current architectural decisions. Revisit them when concrete implem
 
 Open decisions include:
 
-- Does any concrete component have a requirement that justifies closed Shadow DOM instead of the open default?
 - What exact source-file structure best supports the implementation as it takes shape? The organizational rule is settled: use feature-oriented folders, keep components near their consumers, and promote them to the nearest common parent when real reuse crosses feature boundaries. The illustrative tree above is not a required layout.
