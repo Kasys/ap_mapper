@@ -458,7 +458,7 @@ The playground is intentionally simple:
 - Each entry has a `file` property naming a local HTML file directly inside `frontend/playground/` and a `title` property for its tab.
 - Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos.
 - A demo should include the shared document stylesheets it needs, import the relevant component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
-- The shell owns tab navigation and the theme selector. It propagates the selected theme to each demo iframe; individual demos should use the shared design tokens rather than implementing a separate theme selector.
+- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to each demo iframe; individual demos should use the shared design tokens rather than implementing a separate theme selector.
 - Keep demo file references and asset imports relative so the frontend can be mounted under a different URL prefix later without baking the current root location into each demo.
 
 To add a demo, create a standalone `.html` file in `frontend/playground/` and add its filename and visible tab title to `frontend/playground/index.json`. Do not add a separate tab implementation to `main.js`; the manifest is the source of truth for the tabs.
