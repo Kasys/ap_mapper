@@ -1,52 +1,129 @@
-import "./features/network/components/bssid-entry/bssid-entry.js";
-
 const themeSelect = document.querySelector("#theme-select");
+const tabs = document.querySelector("#playground-tabs");
+const panels = document.querySelector("#playground-panels");
 const root = document.documentElement;
 
 themeSelect.addEventListener("change", () => {
     if (themeSelect.value === "system") {
         delete root.dataset.theme;
+    } else {
+        root.dataset.theme = themeSelect.value;
+    }
+
+    for (const frame of panels.querySelectorAll("iframe")) {
+        applyTheme(frame);
+    }
+});
+
+function applyTheme(frame) {
+    if (!frame.contentDocument) {
         return;
     }
 
-    root.dataset.theme = themeSelect.value;
-});
+    const demoRoot = frame.contentDocument.documentElement;
 
-const playground = document.querySelector("#playground");
-playground.innerHTML = `
-    <div class="component-examples">
-        <h3>Full view</h3>
-        <bssid-entry id="bssid-full"></bssid-entry>
-
-        <h3>Full view at a narrower width</h3>
-        <div style="max-width: 34rem">
-            <bssid-entry id="bssid-narrow"></bssid-entry>
-        </div>
-
-        <h3>Summary view</h3>
-        <bssid-entry id="bssid-summary" view="summary"></bssid-entry>
-
-        <h3>Tag view</h3>
-        <bssid-entry id="bssid-tag" view="tag"></bssid-entry>
-
-        <h3>Hidden SSID</h3>
-        <bssid-entry id="bssid-hidden" view="summary"></bssid-entry>
-    </div>
-`;
-
-const example = {
-    mac: "02:00:00:00:00:01",
-    ssid: "AP Mapper Lab",
-    band: "2.4 GHz",
-    frequency: 2412
-};
-
-for (const id of ["bssid-full", "bssid-narrow", "bssid-summary", "bssid-tag"]) {
-    document.querySelector("#" + id).bssid = example;
+    if (root.dataset.theme) {
+        demoRoot.dataset.theme = root.dataset.theme;
+    } else {
+        delete demoRoot.dataset.theme;
+    }
 }
 
-document.querySelector("#bssid-hidden").bssid = {
-    ...example,
-    mac: "02:00:00:00:00:02",
-    ssid: ""
-};
+function selectTab(selectedTab) {
+    for (const tab of tabs.querySelectorAll('[role="tab"]')) {
+        const selected = tab === selectedTab;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+
+        const panel = document.getElementById(tab.getAttribute("aria-controls"));
+        panel.hidden = !selected;
+    }
+}
+
+function createDemo({ file, title }, index) {
+    const tabId = `playground-tab-${index}`;
+    const panelId = `playground-panel-${index}`;
+
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.id = tabId;
+    tab.className = "playground-tab";
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", panelId);
+    tab.setAttribute("aria-selected", "false");
+    tab.tabIndex = -1;
+    tab.textContent = title;
+    tab.addEventListener("click", () => selectTab(tab));
+    tab.addEventListener("keydown", event => {
+        const allTabs = [...tabs.querySelectorAll('[role="tab"]')];
+        const currentIndex = allTabs.indexOf(tab);
+        let nextIndex;
+
+        if (event.key === "ArrowRight") {
+            nextIndex = (currentIndex + 1) % allTabs.length;
+        } else if (event.key === "ArrowLeft") {
+            nextIndex = (currentIndex - 1 + allTabs.length) % allTabs.length;
+        } else if (event.key === "Home") {
+            nextIndex = 0;
+        } else if (event.key === "End") {
+            nextIndex = allTabs.length - 1;
+        } else {
+            return;
+        }
+
+        event.preventDefault();
+        allTabs[nextIndex].focus();
+        selectTab(allTabs[nextIndex]);
+    });
+
+    const panel = document.createElement("section");
+    panel.id = panelId;
+    panel.className = "playground-panel";
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tabId);
+    panel.hidden = true;
+
+    const frame = document.createElement("iframe");
+    frame.src = `./playground/${encodeURIComponent(file)}`;
+    frame.title = title;
+    frame.loading = "lazy";
+    frame.addEventListener("load", () => applyTheme(frame));
+
+    panel.append(frame);
+    tabs.append(tab);
+    panels.append(panel);
+
+    return tab;
+}
+
+async function loadDemos() {
+    try {
+        const response = await fetch("./playground/index.json");
+
+        if (!response.ok) {
+            throw new Error(`Could not load playground index: ${response.status}`);
+        }
+
+        const demos = await response.json();
+
+        if (!Array.isArray(demos) || demos.length === 0) {
+            throw new Error("The playground index does not contain any demos.");
+        }
+
+        const firstTab = demos.reduce((first, demo, index) => {
+            if (typeof demo.file !== "string" || !demo.file.endsWith(".html")
+                || typeof demo.title !== "string") {
+                throw new Error("Every playground demo needs an HTML file and a title.");
+            }
+
+            return first ?? createDemo(demo, index);
+        }, null);
+
+        selectTab(firstTab);
+    } catch (error) {
+        panels.textContent = "Could not load playground demos.";
+        console.error(error);
+    }
+}
+
+loadDemos();
