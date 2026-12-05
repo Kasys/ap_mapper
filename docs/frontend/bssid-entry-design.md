@@ -34,7 +34,7 @@ The layout responds to the component's available width, not the viewport width. 
 
 ## Summary view
 
-The summary view is a compact, single-line representation containing:
+The summary view is a compact representation containing:
 
 - MAC address.
 - SSID.
