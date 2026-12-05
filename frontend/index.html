@@ -18,13 +18,19 @@
         </div>
 
         <div class="page-header-controls">
-            <div class="viewport-presets" role="group" aria-label="Demo viewport width">
-                <button type="button" data-viewport="full" aria-label="Full available width">Full</button>
-                <button type="button" data-viewport="tablet" aria-label="Tablet width, 768 pixels">Tablet</button>
-                <button type="button" data-viewport="screen-half" aria-label="Half screen width">½ Screen</button>
-                <button type="button" data-viewport="screen-third" aria-label="One third screen width">⅓ Screen</button>
-                <button type="button" data-viewport="tablet-half" aria-label="Half tablet width">½ Tablet</button>
-                <button type="button" data-viewport="tablet-third" aria-label="One third tablet width">⅓ Tablet</button>
+            <div class="viewport-presets" aria-label="Demo viewport size">
+                <div class="viewport-preset-group" role="group" aria-label="Screen size">
+                    <span>Screen</span>
+                    <button type="button" data-viewport="screen-full">Full</button>
+                    <button type="button" data-viewport="screen-half">½</button>
+                    <button type="button" data-viewport="screen-third">⅓</button>
+                </div>
+                <div class="viewport-preset-group" role="group" aria-label="Tablet size">
+                    <span>Tablet</span>
+                    <button type="button" data-viewport="tablet-full">Full</button>
+                    <button type="button" data-viewport="tablet-half">½</button>
+                    <button type="button" data-viewport="tablet-third">⅓</button>
+                </div>
             </div>
 
             <label>
