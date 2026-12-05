@@ -1,13 +1,21 @@
 # BSSID entry design
 
-This document defines the agreed visual design for the reusable BSSID entry component. It is the design reference for its implementation.
+This document defines the agreed visual design and public data contract for the reusable BSSID entry component.
 
-The component supports three presentation views: `full`, `summary`, and `tag`. All views represent the same BSSID data:
+The component supports three presentation views: `full`, `summary`, and `tag`. All views receive normalized BSSID data through the JavaScript `bssid` property:
 
-- **MAC address** — colon-separated six-octet address.
-- **SSID** — network name.
-- **Band** — wireless band, for example `2.4 GHz` or `5 GHz`.
-- **Frequency** — operating frequency in MHz, for example `2412 MHz`.
+```javascript
+{
+    mac: "02:00:00:00:00:01",
+    ssid: "AP Mapper Lab",
+    band: "2.4 GHz",
+    frequency: 2412
+}
+```
+
+The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. For now, live scan observations provide `bssid` and frequency in kHz but no band; the consumer maps `bssid` to `mac`, converts frequency to MHz, and derives the band. When the live scan contract later includes band, the consumer can pass it through.
+
+The `view` attribute accepts `full`, `summary`, or `tag`. It defaults to `full`; invalid values also fall back to `full`.
 
 ## Full view
 
@@ -22,7 +30,7 @@ The full view displays all four properties.
   - SSID has a copy button beside its value.
   - Each badge has a copy button positioned at the end of the badge.
 
-The layout responds to the component's available width, not the viewport width. The badges remain grouped on the right; the MAC and SSID arrangement adapts to the remaining space.
+The layout responds to the component's available width, not the viewport width. CSS container queries control the layout. The initial estimated thresholds are 38rem for stacking the properties and 23rem for moving the badges below them; tune these in the playground as the component is evaluated.
 
 ## Summary view
 
@@ -33,7 +41,7 @@ The summary view is a compact, single-line representation containing:
 - Band badge.
 - Frequency badge.
 
-Only the MAC address has a copy button. The summary is intended for compact list entries where the full property layout would take too much space.
+Only the MAC address has a copy button. The summary remains on one line and can scroll horizontally when its contents do not fit.
 
 ## Tag view
 
@@ -41,10 +49,12 @@ The tag view displays only the MAC address. It has no additional properties or c
 
 ## Shared presentation behaviour
 
-- An empty SSID must not result in an unexplained blank value. Display it as **Hidden network**.
+- An empty or missing SSID is displayed as **Hidden SSID**.
+- Missing band or frequency values are shown as **Unknown band** or **Unknown frequency**.
 - Keep the MAC address visually distinct and easy to scan.
-- Copy controls must be real buttons with accessible names that identify the value being copied.
-- Copy icons inside badges are positioned after the badge text and must remain independently interactive; clicking the badge text itself should not trigger copying.
+- Copy controls are real buttons with accessible names that identify the value being copied.
+- After a successful copy, the relevant copy icon becomes a checkmark and flashes green for two seconds, then returns to its copy icon.
+- Copy icons inside badges are positioned after the badge text and remain independently interactive; clicking the badge text itself does not trigger copying.
 - The component only presents the supplied BSSID data. It does not retrieve BSSID data itself.
 
 ## Illustrative examples
@@ -58,7 +68,6 @@ The examples use representative values and describe layout, not final colors, sp
 │ MAC address                 SSID                  ┌─────────┐ │
 │ 02:00:00:00:00:01  [copy]    AP Mapper Lab [copy]  │ 2.4 GHz │ │
 │                                                    │  2412 MHz│ │
-│                                                    └─────────┘ │
 └──────────────────────────────────────────────────────────────┘
 ```
 
