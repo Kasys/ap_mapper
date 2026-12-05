@@ -116,6 +116,14 @@ AP Mapper uses the first interface returned by `kawaiifi::default_interface()` w
 
 Only one interface is scanned at a time. Multi-adapter scanning and selection UI are out of scope.
 
+### Mock scanning
+
+For development on machines without a Wi-Fi adapter, set `AP_MAPPER_MOCK_SCAN` to any value before starting AP Mapper. The scanner checks only whether the variable is present; its value is ignored, so an empty value also enables mock mode.
+
+Mock mode bypasses hardware interface discovery and emits synthetic snapshots through the same scanner and SSE event path as real scans. It reports the adapter name `AP Mapper Mock Wi-Fi Adapter`, several stable example BSSIDs, changing RSSI values, and an intermittently absent network so the frontend can exercise snapshot reconciliation and delayed removal.
+
+When the variable is absent, the existing `kawaiifi` hardware scanning path is used. Mock observations are never written to SQLite and do not create or modify configured AP or BSSID records. Mock mode is intended only for development and testing.
+
 ### Scan timing and failures
 
 Use a minimum interval of **500 ms** between scan requests. The current value is a scanner constant.
