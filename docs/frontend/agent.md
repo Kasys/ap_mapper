@@ -34,7 +34,8 @@ The current implementation determines what is actually implemented. These docume
 
 - Keep application logic modular and responsibilities explicit.
 - Prefer browser-native capabilities and existing project conventions.
-- Keep reusable presentation components independent of API fetching.
+- Start with cohesive components that own the behaviour and data retrieval needed for their feature; extract responsibilities only when a concrete reuse or separation need emerges.
+- Avoid global application state by default; keep state with the component or feature that owns it.
 - Keep temporary scan observations separate from persistent AP and BSSID configuration.
 - Keep component interfaces explicit: attributes, properties, methods, events, and slots each have a purpose.
 - Keep source documentation useful and focused on public interfaces and non-obvious implementation decisions.
