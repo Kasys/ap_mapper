@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>BSSID entries</title>
+    <link rel="stylesheet" href="../styles/reset.css">
+    <link rel="stylesheet" href="../styles/tokens.css">
+    <link rel="stylesheet" href="../styles/layout.css">
+    <script type="module">
+        import "../js/features/network/components/bssid-entry/bssid-entry.js";
+
+        const example = {
+            mac: "02:00:00:00:00:01",
+            ssid: "AP Mapper Lab",
+            band: "2.4 GHz",
+            frequency: 2412
+        };
+
+        for (const id of ["bssid-full", "bssid-narrow", "bssid-summary", "bssid-tag"]) {
+            document.querySelector("#" + id).bssid = example;
+        }
+
+        document.querySelector("#bssid-hidden").bssid = {
+            ...example,
+            mac: "02:00:00:00:00:02",
+            ssid: ""
+        };
+    </script>
+    <style>
+        .component-examples {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .component-examples h2 {
+            margin: 0;
+        }
+
+        .component-examples h3 {
+            margin-bottom: -0.5rem;
+            font-size: 1rem;
+        }
+
+        .narrow-example {
+            max-width: 34rem;
+        }
+    </style>
+</head>
+<body>
+    <main class="component-examples">
+        <h2>BSSID entries</h2>
+        <h3>Full view</h3>
+        <bssid-entry id="bssid-full"></bssid-entry>
+
+        <h3>Full view at a narrower width</h3>
+        <div class="narrow-example">
+            <bssid-entry id="bssid-narrow"></bssid-entry>
+        </div>
+
+        <h3>Summary view</h3>
+        <bssid-entry id="bssid-summary" view="summary"></bssid-entry>
+
+        <h3>Tag view</h3>
+        <bssid-entry id="bssid-tag" view="tag"></bssid-entry>
+
+        <h3>Hidden SSID</h3>
+        <bssid-entry id="bssid-hidden" view="summary"></bssid-entry>
+    </main>
+</body>
+</html>
