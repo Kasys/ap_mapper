@@ -110,16 +110,19 @@ async function loadDemos() {
             throw new Error("The playground index does not contain any demos.");
         }
 
-        const firstTab = demos.reduce((first, demo, index) => {
+        panels.replaceChildren();
+
+        const demoTabs = demos.map((demo, index) => {
             if (typeof demo.file !== "string" || !demo.file.endsWith(".html")
+                || demo.file.includes("/") || demo.file.includes("\\")
                 || typeof demo.title !== "string") {
-                throw new Error("Every playground demo needs an HTML file and a title.");
+                throw new Error("Every playground demo needs a local HTML file and a title.");
             }
 
-            return first ?? createDemo(demo, index);
-        }, null);
+            return createDemo(demo, index);
+        });
 
-        selectTab(firstTab);
+        selectTab(demoTabs[0]);
     } catch (error) {
         panels.textContent = "Could not load playground demos.";
         console.error(error);
