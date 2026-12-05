@@ -57,10 +57,10 @@ function applyViewportPreset(preset) {
 
     const available = frame.parentElement.getBoundingClientRect();
     const isTablet = preset.startsWith("tablet");
-    const baseWidth = isTablet ? 768 : available.width;
+    const baseWidth = isTablet ? 1024 : available.width;
     const widthFactor = preset.endsWith("half") ? 0.5
         : preset.endsWith("third") ? 1 / 3
-        : 1;
+            : 1;
 
     frame.style.width = `${Math.min(baseWidth, available.width) * widthFactor}px`;
 
