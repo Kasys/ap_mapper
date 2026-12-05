@@ -1,0 +1,483 @@
+# Frontend architecture
+
+This document records the frontend's architectural direction and the decisions made so far. It distinguishes current preferences from options that still need evaluation. Concrete implementation requirements may refine these decisions.
+
+The frontend uses browser-native technologies rather than a UI framework. Project-wide frontend guidance and document ownership are described in [agent.md](agent.md).
+
+## Technology
+
+The intended frontend technology is:
+
+- HTML for document structure and native controls.
+- CSS for layout and styling.
+- Vanilla JavaScript with ES modules for application logic.
+- SVG for scalable graphics and map-related visuals where appropriate.
+
+The goal is to use native browser capabilities for modularity, reuse, encapsulation, and testing without introducing a frontend framework.
+
+## Modularity
+
+Organize the frontend into modules and meaningful UI components. A modular structure should make the application easier to reason about, allow parts to be developed and tested in isolation, and reduce unintended interactions.
+
+JavaScript ES modules and Web Components solve related but different problems:
+
+- **ES modules** organize JavaScript code and define module boundaries.
+- **Web Components** provide reusable custom HTML elements with their own lifecycle and, optionally, encapsulated DOM and styles.
+
+They work together: a component can be implemented in an ES module and registered as a custom element.
+
+Keep module responsibilities clear. Reusable presentation components should not become responsible for application-wide data retrieval or feature workflows. Feature-level code coordinates data, state, and interactions; components present supplied data and report user interactions through their public interfaces.
+
+## Web Components
+
+### Component boundaries
+
+The current preference is to use Web Components for meaningful, reusable UI components, while keeping basic HTML elements native.
+
+Potential Web Components include:
+
+- A scan list.
+- A BSSID entry used in a scan list, an access-point detail view, or a history view.
+- An access-point marker on the floor-plan map.
+- A dialog.
+- A toolbar, sidebar, or notification container.
+
+Basic elements inside these components should generally remain ordinary HTML:
+
+- Buttons inside a dialog.
+- Labels and inputs.
+- Small layout wrappers.
+- Elements that do not have meaningful independent behaviour or reuse requirements.
+
+Do not turn every HTML element into a custom element. A Web Component should represent a meaningful UI responsibility or reusable unit.
+
+### Shadow DOM
+
+The working preference is to use Shadow DOM for Web Components to benefit from encapsulation. A component should own its internal markup, behaviour, and component-specific styles as far as practical.
+
+Potential benefits include:
+
+- Fewer accidental style and implementation interactions.
+- Clearer component boundaries and public interfaces.
+- Reuse across different views.
+- Independent component testing.
+- Use of native browser capabilities without a UI framework.
+
+Shadow DOM also introduces costs:
+
+- Ordinary global CSS selectors do not reach into a component's shadow tree.
+- Components need explicit contracts for configuration, data, events, slots, and layout.
+- Cross-component communication needs deliberate event and ownership design.
+- Component lifecycle and rendering code add some boilerplate.
+- Map markers and overlays need a clear boundary between internal presentation and parent-controlled positioning.
+
+Shadow DOM does not mean that a component is independent of its environment. Its public contract should make its dependencies and integration points explicit.
+
+The exact Shadow DOM mode and any exceptions should be settled when implementing the first components; the current preference is about using Shadow DOM, not a decision about every low-level option.
+
+## Styling and design tokens
+
+The preferred direction is to combine globally defined design tokens with local component styles.
+
+### Global CSS custom properties
+
+Define shared visual values as CSS custom properties in global stylesheets. Custom properties inherit through Shadow DOM boundaries, allowing components to use the same design tokens without global selectors reaching into their internals.
+
+Tokens may cover:
+
+- Colors: background, surfaces, text, muted text, primary, danger, success, borders, hover, and focus states.
+- Spacing: a small, consistent spacing scale.
+- Typography: font family, sizes, weights, and line heights.
+- Borders: widths, colors, and radii.
+- Other shared values such as shadows and transitions.
+
+Illustrative example:
+
+```css
+/* styles/tokens.css */
+
+:root {
+    --color-background: #181a1b;
+    --color-surface: #242729;
+    --color-surface-hover: #303536;
+
+    --color-text: #f0f0f0;
+    --color-text-muted: #a0a5a8;
+
+    --color-primary: #4a90e2;
+    --color-danger: #d9534f;
+    --color-success: #4caf50;
+
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+
+    --border-radius-sm: 4px;
+    --border-radius-md: 8px;
+    --border-color: #3b4144;
+
+    --font-family: system-ui, sans-serif;
+    --font-size-sm: 0.875rem;
+    --font-size-md: 1rem;
+    --font-size-lg: 1.25rem;
+}
+```
+
+A component can consume these tokens from its Shadow DOM:
+
+```css
+:host {
+    display: block;
+    color: var(--color-text);
+    font-family: var(--font-family);
+}
+
+.entry {
+    padding: var(--spacing-md);
+    background: var(--color-surface);
+    border-radius: var(--border-radius-md);
+}
+```
+
+The design principle is **global consistency, local implementation**. Components own their internal layout and component-specific styling, but shared visual decisions should come from common design tokens rather than independently invented values.
+
+### Shared stylesheets
+
+Some CSS rules may be reusable across multiple components, for example common button variants, form controls, cards, and typography rules.
+
+Constructable stylesheets and `adoptedStyleSheets` are one possible solution. A stylesheet can be created once and adopted by multiple shadow roots.
+
+Illustrative example:
+
+```javascript
+// shared-styles.js
+
+const sharedStyles = new CSSStyleSheet();
+
+sharedStyles.replaceSync(`
+    .card {
+        background: var(--color-surface);
+        border: 1px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+    }
+`);
+
+export default sharedStyles;
+```
+
+```javascript
+import sharedStyles from "./shared-styles.js";
+
+class ScanList extends HTMLElement {
+    constructor() {
+        super();
+
+        this.attachShadow({ mode: "open" });
+        this.shadowRoot.adoptedStyleSheets = [sharedStyles];
+    }
+}
+```
+
+This remains an option, not a settled requirement. Check the supported browser versions and practical needs before adopting it. Fetching shared CSS at runtime from every component is not the preferred initial approach because it adds asynchronous loading and runtime requests.
+
+### Themes
+
+Global design tokens can provide the basis for themes: a theme can change values at the application root, and components that consume those tokens inherit the updated values.
+
+Whether AP Mapper needs multiple themes and how theme selection should work remain open.
+
+## Component configuration and composition
+
+Configuration and composition are different concepts:
+
+- **Configuration** tells a component how to behave or present the data it owns.
+- **Composition** supplies content that the component hosts but does not need to understand.
+
+### Public component interfaces
+
+The intended division is:
+
+| Mechanism | Intended use |
+|---|---|
+| HTML attributes | Simple, declarative configuration |
+| JavaScript properties | Complex values, objects, arrays, and data |
+| Methods | Explicit operations or actions |
+| Custom events | Communicating changes or actions to consumers |
+
+For example, a BSSID entry might support declarative configuration:
+
+```html
+<bssid-entry
+    layout="full"
+    data-mode="live"
+></bssid-entry>
+```
+
+It could also receive complex data through JavaScript:
+
+```javascript
+const entry = document.querySelector("bssid-entry");
+
+entry.layout = "full";
+entry.dataMode = "live";
+entry.bssid = {
+    mac: "AA:BB:CC:DD:EE:FF",
+    signal: -54,
+    frequency: 5180
+};
+```
+
+Simple values such as layout and data mode are suitable for attributes. Complex objects and arrays should be passed as JavaScript properties because HTML attributes are strings.
+
+### Attribute reflection
+
+A useful pattern is to reflect simple JavaScript properties to HTML attributes and observe attribute changes. This supports both declarative HTML configuration and a convenient JavaScript API.
+
+Web Components provide:
+
+- `static observedAttributes` to declare attributes to observe.
+- `attributeChangedCallback(name, oldValue, newValue)` to react to changes.
+
+Illustrative example:
+
+```javascript
+class BssidEntry extends HTMLElement {
+    static observedAttributes = ["layout", "data-mode"];
+
+    constructor() {
+        super();
+        this.attachShadow({ mode: "open" });
+    }
+
+    get layout() {
+        return this.getAttribute("layout") ?? "full";
+    }
+
+    set layout(value) {
+        this.setAttribute("layout", value);
+    }
+
+    get dataMode() {
+        return this.getAttribute("data-mode") ?? "saved";
+    }
+
+    set dataMode(value) {
+        this.setAttribute("data-mode", value);
+    }
+
+    attributeChangedCallback(name, oldValue, newValue) {
+        if (oldValue !== newValue) {
+            this.render();
+        }
+    }
+
+    render() {
+        // Update the component's internal presentation.
+    }
+}
+
+customElements.define("bssid-entry", BssidEntry);
+```
+
+This is an illustrative pattern, not a finalized component implementation.
+
+Consider the following when designing component interfaces:
+
+- Do not reflect complex objects into attributes. Use JavaScript properties for objects and arrays.
+- Avoid redundant state. If an attribute is the source of truth for a simple configuration value, derive the property getter from that attribute instead of maintaining a second copy.
+- Validate attribute values and define sensible defaults.
+- Avoid unnecessary rendering when an attribute has not actually changed.
+- Methods should represent meaningful operations rather than merely duplicating property setters. For example, `refresh()` or `select()` may be meaningful methods; a `setLayout()` method is usually unnecessary if a `layout` property already exists.
+- Define valid configuration combinations and the behaviour for invalid values.
+
+### BSSID component example
+
+A reusable BSSID component could support multiple presentation variants:
+
+- `full`: Show the complete BSSID representation.
+- `mac`: Show only the MAC address.
+- Additional layouts can be introduced when real views require them.
+
+It could also distinguish the kind of data it represents:
+
+- `live`: A temporary observation from a scan, potentially including signal strength and other live scan data.
+- `saved`: A configured BSSID belonging to the persistent network map.
+
+Possible combinations:
+
+| Layout | Data mode | Meaning |
+|---|---|---|
+| `full` | `live` | Full live scan result |
+| `full` | `saved` | Full configured BSSID |
+| `mac` | `live` | MAC address only, from a scan |
+| `mac` | `saved` | MAC address only, from configuration |
+
+These values are examples, not a finalized component API. The actual variants should follow the needs of AP Mapper's views. If some combinations do not make sense, the component should reject them or define clear fallback behaviour.
+
+The component should own the representation of a BSSID, not the process of retrieving it from the API. It should receive relevant BSSID data and configuration from its consumer. This allows reuse in scan results, AP details, and history views without coupling the component to a particular data source.
+
+### Composition with slots
+
+Use slots when a component needs to host arbitrary external elements, not as the default way to configure its own representation.
+
+A generic scrollable list is a useful example. It owns scrolling and list layout but does not need to know what its children represent.
+
+```html
+<scrollable-list>
+    <bssid-entry></bssid-entry>
+    <access-point-entry></access-point-entry>
+    <some-other-component></some-other-component>
+</scrollable-list>
+```
+
+A component can expose named slots for structured composition. For example, a dialog might provide header, default-content, and footer slots:
+
+```html
+<div class="dialog">
+    <header>
+        <slot name="header"></slot>
+    </header>
+
+    <main>
+        <slot></slot>
+    </main>
+
+    <footer>
+        <slot name="footer"></slot>
+    </footer>
+</div>
+```
+
+Consumers can provide the content:
+
+```html
+<app-dialog>
+    <h2 slot="header">Delete access point?</h2>
+
+    <p>Are you sure you want to delete this access point?</p>
+
+    <div slot="footer">
+        <button>Cancel</button>
+        <button>Delete</button>
+    </div>
+</app-dialog>
+```
+
+Slotted content remains in the consumer's DOM and styling context. The component's Shadow DOM styles do not automatically apply to the internals of slotted elements. This lets the component control its structure while the consumer supplies and styles the content.
+
+## Component responsibilities and data flow
+
+Components should generally present data supplied by their consumers rather than fetching their own data from the API.
+
+For example:
+
+- A BSSID entry receives a BSSID object and displays it.
+- A scan-list feature obtains scan observations and supplies them to the list and its entries.
+- An access-point detail feature obtains the relevant AP data and supplies it to the appropriate components.
+
+Feature-level modules coordinate data retrieval, application state, and interactions. Presentation components expose clear properties, methods, and events for their consumers.
+
+Custom events can report interactions or changes to a parent. Event names and payload conventions should be defined consistently.
+
+The exact division between feature modules, API modules, and application state is still to be worked out as frontend features are designed. See [API integration](api.md).
+
+## Map and layout boundaries
+
+The floor-plan map has special layout requirements. Access-point markers may be Web Components, but the map must remain responsible for positioning them relative to the floor plan.
+
+A marker can encapsulate its internal appearance and interaction. Its parent map controls its position, coordinate conversion, and relationship to the floor-plan coordinate system.
+
+Shadow DOM encapsulates styles; it does not remove the need for a clear layout contract between a component and its parent.
+
+SVG may be appropriate for map overlays, geometry, and other visual elements. The exact division between HTML, SVG, and Web Components should follow the actual map requirements.
+
+The backend API defines AP positions as normalized coordinates relative to the floor-plan image: `(0, 0)` is top-left and `(1, 1)` is bottom-right. Values outside that range are valid. The frontend must preserve this contract; see the [API contract](../../backend/openapi.json) and [backend API design](../backend/api.md#floor-plan-coordinates).
+
+## Possible project structure
+
+The following is an initial sketch only. It is not a proposed final directory structure.
+
+```text
+frontend/
+  index.html
+  styles/
+    tokens.css
+    themes.css
+    layout.css
+    shared/
+      typography.css
+      forms.css
+      buttons.css
+      cards.css
+  js/
+    main.js
+    app.js
+    api/
+      client.js
+      floors.js
+      access-points.js
+      scanning.js
+    components/
+      dialog/
+        dialog.js
+        dialog.css
+      toolbar/
+        toolbar.js
+        toolbar.css
+      sidebar/
+        sidebar.js
+        sidebar.css
+      notification/
+        notification.js
+        notification.css
+      scrollable-list/
+        scrollable-list.js
+        scrollable-list.css
+      bssid-entry/
+        bssid-entry.js
+        bssid-entry.css
+    features/
+      map/
+        map.js
+        floor-plan.js
+        access-point-marker.js
+      floors/
+        floors.js
+        floor-editor.js
+      access-points/
+        access-points.js
+        access-point-editor.js
+      scanning/
+        scanner.js
+        scan-results.js
+```
+
+The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
+
+## Current direction and open decisions
+
+The current working preferences are:
+
+1. Use HTML, CSS, vanilla JavaScript, and SVG.
+2. Organize the frontend into ES modules and meaningful UI components.
+3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
+4. Prefer Shadow DOM for component encapsulation.
+5. Use global CSS custom properties as shared design tokens.
+6. Consider shared constructable stylesheets for reusable CSS rules, after checking browser support.
+7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
+8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
+9. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
+10. Keep presentation components independent of API fetching; supply their data from feature-level code.
+11. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
+
+These are working design preferences, not an immutable specification. Revisit them as concrete frontend features are designed.
+
+Open decisions include:
+
+- Which browser versions and capabilities must be supported?
+- Should shared styles use constructable stylesheets, ordinary imported CSS, or another approach?
+- Which components genuinely benefit from being Web Components?
+- What is the final source and folder structure for application state, features, API access, and reusable components?
+- Does the application need multiple themes?
+- Which component communication conventions are appropriate for the actual feature flows?

@@ -19,7 +19,7 @@ Keep temporary scan observations separate from persistent network-map configurat
 ## Technology
 
 - **Backend:** Rust application and HTTP API. See [backend guidance](backend/agent.md) for the current stack, persistence model, and backend sources of truth.
-- **Frontend:** HTML, CSS, vanilla JavaScript, and SVG. See [frontend architecture](frontend/frontend.md) for the current working direction.
+- **Frontend:** HTML, CSS, vanilla JavaScript, and SVG. See [frontend guidance](frontend/agent.md) for frontend-specific sources of truth and [frontend architecture](frontend/architecture.md) for the current design direction.
 
 Do not infer that a planned feature is already implemented. Inspect the current source and the relevant contract before relying on behavior.
 
@@ -28,7 +28,7 @@ Do not infer that a planned feature is already implemented. Inspect the current 
 | Area | Source / guidance |
 |---|---|
 | Backend architecture, technology, persistence, and backend sources of truth | [backend/agent.md](backend/agent.md) |
-| API contract: paths, methods, parameters, schemas, statuses, and documented errors | [backend/openapi.json](backend/openapi.json) |
+| API contract: paths, methods, parameters, schemas, statuses, documented errors | [backend/openapi.json](backend/openapi.json) |
 | API domain concepts and design principles | [backend/api.md](backend/api.md) |
 | API implementation progress | [backend/api_implementation.md](backend/api_implementation.md) |
 | API handler and shared type reference | [backend/api_types.md](backend/api_types.md) |
@@ -37,7 +37,9 @@ Do not infer that a planned feature is already implemented. Inspect the current 
 | Backend integration testing infrastructure and coverage | [backend/tests.md](backend/tests.md) |
 | Backend logging | [backend/logging.md](backend/logging.md) |
 | Wi-Fi scanning design | [backend/scan_design.md](backend/scan_design.md) |
-| Frontend architecture and working decisions | [frontend/frontend.md](frontend/frontend.md) |
+| Frontend architecture, modules, components, and styling | [frontend/architecture.md](frontend/architecture.md) |
+| Frontend API and scan integration | [frontend/api.md](frontend/api.md) |
+| Frontend component and integration testing | [frontend/testing.md](frontend/testing.md) |
 | Frontend development conventions, including logging | [frontend/development.md](frontend/development.md) |
 | JavaScript and Web Component documentation conventions | [frontend/documentation.md](frontend/documentation.md) |
 | General branch, commit, push, and pull-request workflow | [development-workflow.md](development-workflow.md) |

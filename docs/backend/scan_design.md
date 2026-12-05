@@ -13,7 +13,7 @@ Scan observations are temporary data. They are separate from persistent AP and B
 Use the existing HTTP server for both REST and Server-Sent Events (SSE):
 
 - REST remains responsible for ordinary request/response operations and persistent resources.
-- SSE provides a long-lived, server-to-client stream for live scan updates.
+- SSE provides a long-lived server-to-client stream for live scan updates.
 - The browser uses the native JavaScript `EventSource` API.
 - The SSE endpoint is `GET /api/scan`.
 - There are no explicit scan start or stop endpoints. Opening an SSE subscription expresses interest in live scanning.
@@ -194,7 +194,7 @@ Axum sends an SSE keep-alive comment every 15 seconds for connection maintenance
 
 ## Frontend integration
 
-The browser-side subscription lifecycle and snapshot handling are documented in [frontend architecture](../frontend/frontend.md#scan-integration).
+The browser-side subscription lifecycle and snapshot handling are documented in [frontend API integration](../frontend/api.md#live-wi-fi-scanning).
 
 ## Proposed component responsibilities
 
@@ -206,7 +206,7 @@ The browser-side subscription lifecycle and snapshot handling are documented in 
 | Scanner task | Runs the repeated scan cycle, checks whether subscribers remain, and creates complete snapshots |
 | Tokio broadcast channel | Distributes scan results and errors to active SSE subscriptions |
 | SSE handler | Owns a scan connection and forwards scanner events over HTTP |
-| Frontend | Consumes the SSE stream and reconciles complete snapshots; see [frontend architecture](../frontend/frontend.md#scan-integration) |
+| Frontend | Consumes the SSE stream and reconciles complete snapshots; see [frontend API integration](../frontend/api.md#live-wi-fi-scanning) |
 
 ## Non-goals for the initial implementation
 
