@@ -55,24 +55,95 @@ function applyViewportPreset(preset) {
         return;
     }
 
-    const availableWidth = frame.parentElement.getBoundingClientRect().width;
-    const tabletWidth = Math.min(768, availableWidth);
-    const widths = {
-        full: null,
-        tablet: tabletWidth,
-        "screen-half": availableWidth / 2,
-        "screen-third": availableWidth / 3,
-        "tablet-half": tabletWidth / 2,
-        "tablet-third": tabletWidth / 3
-    };
+    const available = frame.parentElement.getBoundingClientRect();
+    const isTablet = preset.startsWith("tablet");
+    const baseWidth = isTablet ? 768 : available.width;
+    const widthFactor = preset.endsWith("half") ? 0.5
+        : preset.endsWith("third") ? 1 / 3
+        : 1;
 
-    const width = widths[preset];
+    frame.style.width = `${Math.min(baseWidth, available.width) * widthFactor}px`;
 
-    if (width === null || width === undefined) {
-        frame.style.removeProperty("width");
+    if (isTablet) {
+        frame.style.height = "1024px";
     } else {
-        frame.style.width = `${width}px`;
+        frame.style.removeProperty("height");
     }
+}
+
+function createResizeHandle(container, dimension) {
+    const handle = document.createElement("button");
+    handle.type = "button";
+    handle.className = `playground-frame-resize-handle playground-frame-resize-handle--${dimension}`;
+    handle.setAttribute("aria-label", dimension === "width"
+        ? "Resize demo width"
+        : "Resize demo height");
+    handle.title = dimension === "width"
+        ? "Drag to resize width"
+        : "Drag to resize height";
+
+    handle.addEventListener("pointerdown", event => {
+        if (event.button !== 0) {
+            return;
+        }
+
+        event.preventDefault();
+        const bounds = container.getBoundingClientRect();
+        const parentBounds = container.parentElement.getBoundingClientRect();
+        const start = {
+            pointerId: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            width: bounds.width,
+            height: bounds.height,
+            maxWidth: parentBounds.width
+        };
+
+        handle.setPointerCapture(event.pointerId);
+        container.classList.add("is-resizing");
+
+        function resize(moveEvent) {
+            if (moveEvent.pointerId !== start.pointerId) return;
+
+            if (dimension === "width") {
+                const width = Math.min(start.maxWidth, Math.max(240, start.width + moveEvent.clientX - start.x));
+                container.style.width = `${width}px`;
+            } else {
+                const height = Math.max(180, start.height + moveEvent.clientY - start.y);
+                container.style.height = `${height}px`;
+            }
+        }
+
+        function finish(endEvent) {
+            if (endEvent.pointerId !== start.pointerId) return;
+
+            handle.removeEventListener("pointermove", resize);
+            handle.removeEventListener("pointerup", finish);
+            handle.removeEventListener("pointercancel", finish);
+            container.classList.remove("is-resizing");
+        }
+
+        handle.addEventListener("pointermove", resize);
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", finish);
+    });
+
+    handle.addEventListener("keydown", event => {
+        const bounds = container.getBoundingClientRect();
+        const step = event.shiftKey ? 64 : 16;
+        let next;
+
+        if (dimension === "width" && event.key === "ArrowLeft") next = Math.max(240, bounds.width - step);
+        else if (dimension === "width" && event.key === "ArrowRight") next = bounds.width + step;
+        else if (dimension === "height" && event.key === "ArrowUp") next = Math.max(180, bounds.height - step);
+        else if (dimension === "height" && event.key === "ArrowDown") next = bounds.height + step;
+        else return;
+
+        container.style[dimension] = `${next}px`;
+        event.preventDefault();
+    });
+
+    return handle;
 }
 
 document.querySelectorAll("[data-viewport]").forEach(button => {
@@ -136,7 +207,11 @@ function createDemo({ file, title }, index) {
         applyTheme(frame);
     });
 
-    frameContainer.append(frame);
+    frameContainer.append(
+        frame,
+        createResizeHandle(frameContainer, "width"),
+        createResizeHandle(frameContainer, "height")
+    );
     panel.append(frameContainer);
     tabs.append(tab);
     panels.append(panel);
