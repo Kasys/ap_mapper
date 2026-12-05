@@ -39,12 +39,6 @@ function selectTab(selectedTab) {
         const panel = document.getElementById(tab.getAttribute("aria-controls"));
         panel.hidden = !selected;
 
-        if (selected) {
-            const frame = panel.querySelector("iframe");
-            if (frame?.contentDocument) {
-                resizeFrame(frame);
-            }
-        }
     }
 
     try {
