@@ -174,15 +174,17 @@ class BssidEntry extends HTMLElement {
 
         try {
             await navigator.clipboard.writeText(String(value));
+            if (!this.isConnected) return;
             const previous = this._timers.get(button);
             if (previous) clearTimeout(previous);
+            const accessibleField = field === "mac" ? "MAC address" : field;
             button.classList.add("copied");
-            button.setAttribute("aria-label", "Copied " + field);
+            button.setAttribute("aria-label", "Copied " + accessibleField);
             button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg>';
             this._status.textContent = field + " copied";
             this._timers.set(button, setTimeout(() => {
                 button.classList.remove("copied");
-                button.setAttribute("aria-label", "Copy " + field);
+                button.setAttribute("aria-label", "Copy " + accessibleField);
                 button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path></svg>';
                 this._timers.delete(button);
             }, 2000));
