@@ -36,4 +36,4 @@ jobs:
         run: cargo run --bin export_openapi
 
       - name: Verify specification is up to date
-        run: git diff --exit-code -- docs/openapi.json
+        run: git diff --exit-code -- docs/backend/openapi.json
