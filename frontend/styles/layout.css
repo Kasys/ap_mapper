@@ -139,7 +139,6 @@ main h2 {
 .playground-panel iframe {
     display: block;
     width: 100%;
-    min-height: 100%;
     border: 0;
     background: var(--color-background);
 }
