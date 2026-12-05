@@ -17,14 +17,25 @@
             <p>Temporary component playground</p>
         </div>
 
-        <label>
+        <div class="page-header-controls">
+            <div class="viewport-presets" role="group" aria-label="Demo viewport width">
+                <button type="button" data-viewport="full" aria-label="Full available width">Full</button>
+                <button type="button" data-viewport="tablet" aria-label="Tablet width, 768 pixels">Tablet</button>
+                <button type="button" data-viewport="screen-half" aria-label="Half screen width">½ Screen</button>
+                <button type="button" data-viewport="screen-third" aria-label="One third screen width">⅓ Screen</button>
+                <button type="button" data-viewport="tablet-half" aria-label="Half tablet width">½ Tablet</button>
+                <button type="button" data-viewport="tablet-third" aria-label="One third tablet width">⅓ Tablet</button>
+            </div>
+
+            <label>
             Theme
             <select id="theme-select">
                 <option value="system" selected>System</option>
                 <option value="light">Light</option>
                 <option value="dark">Dark</option>
             </select>
-        </label>
+            </label>
+        </div>
     </header>
 
     <main>
