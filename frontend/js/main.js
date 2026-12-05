@@ -48,6 +48,44 @@ function selectTab(selectedTab) {
     }
 }
 
+function getDevicePixelRatio() {
+    return Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0
+        ? window.devicePixelRatio
+        : 1;
+}
+
+function updateScaledFrame(frame, logicalWidth, logicalHeight, scale) {
+    const iframe = frame.querySelector("iframe");
+
+    frame.dataset.displayScale = String(scale);
+    frame.dataset.logicalWidth = String(logicalWidth);
+    frame.dataset.logicalHeight = String(logicalHeight);
+
+    frame.style.width = `${logicalWidth * scale}px`;
+    frame.style.height = `${logicalHeight * scale}px`;
+
+    iframe.style.width = `${logicalWidth}px`;
+    iframe.style.height = `${logicalHeight}px`;
+    iframe.style.transform = `scale(${scale})`;
+}
+
+function updateFrameDisplaySize(frame, displayWidth, displayHeight) {
+    const scale = Number(frame.dataset.displayScale) || 1;
+    updateScaledFrame(frame, displayWidth / scale, displayHeight / scale, scale);
+}
+
+function resetFrameScaling(frame) {
+    const iframe = frame.querySelector("iframe");
+
+    delete frame.dataset.displayScale;
+    delete frame.dataset.logicalWidth;
+    delete frame.dataset.logicalHeight;
+
+    iframe.style.removeProperty("width");
+    iframe.style.removeProperty("height");
+    iframe.style.removeProperty("transform");
+}
+
 function applyViewportPreset(preset) {
     const frame = panels.querySelector(".playground-panel:not([hidden]) .playground-frame");
 
@@ -57,16 +95,17 @@ function applyViewportPreset(preset) {
 
     const available = frame.parentElement.getBoundingClientRect();
     const isTablet = preset.startsWith("tablet");
-    const baseWidth = isTablet ? 1024 : available.width;
     const widthFactor = preset.endsWith("half") ? 0.5
         : preset.endsWith("third") ? 1 / 3
             : 1;
 
-    frame.style.width = `${Math.min(baseWidth, available.width) * widthFactor}px`;
-
     if (isTablet) {
-        frame.style.height = "768px";
+        const scale = 1 / getDevicePixelRatio();
+        const logicalWidth = Math.min(1024, available.width / scale) * widthFactor;
+        updateScaledFrame(frame, logicalWidth, 768, scale);
     } else {
+        resetFrameScaling(frame);
+        frame.style.width = `${available.width * widthFactor}px`;
         frame.style.removeProperty("height");
     }
 }
@@ -107,10 +146,10 @@ function createResizeHandle(container, dimension) {
 
             if (dimension === "width") {
                 const width = Math.min(start.maxWidth, Math.max(240, start.width + moveEvent.clientX - start.x));
-                container.style.width = `${width}px`;
+                updateFrameDisplaySize(container, width, start.height);
             } else {
                 const height = Math.max(180, start.height + moveEvent.clientY - start.y);
-                container.style.height = `${height}px`;
+                updateFrameDisplaySize(container, start.width, height);
             }
         }
 
@@ -139,12 +178,31 @@ function createResizeHandle(container, dimension) {
         else if (dimension === "height" && event.key === "ArrowDown") next = bounds.height + step;
         else return;
 
-        container.style[dimension] = `${next}px`;
+        if (dimension === "width") {
+            updateFrameDisplaySize(container, next, bounds.height);
+        } else {
+            updateFrameDisplaySize(container, bounds.width, next);
+        }
         event.preventDefault();
     });
 
     return handle;
 }
+
+window.addEventListener("resize", () => {
+    const frame = panels.querySelector(".playground-panel:not([hidden]) .playground-frame");
+
+    if (!frame || !frame.dataset.logicalWidth || !frame.dataset.logicalHeight) {
+        return;
+    }
+
+    updateScaledFrame(
+        frame,
+        Number(frame.dataset.logicalWidth),
+        Number(frame.dataset.logicalHeight),
+        1 / getDevicePixelRatio()
+    );
+});
 
 document.querySelectorAll("[data-viewport]").forEach(button => {
     button.addEventListener("click", () => {
