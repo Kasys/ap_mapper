@@ -1,6 +1,6 @@
 # Frontend development
 
-This document defines frontend development conventions that apply across the application. The project-wide guidance is in [../agent.md](../agent.md), and the current frontend design direction is collected in [frontend.md](frontend.md).
+This document defines frontend development conventions that apply across the application. The project-wide guidance is in [../agent.md](../agent.md), and the frontend's architectural decisions are collected in [architecture.md](architecture.md).
 
 ## Logging
 
