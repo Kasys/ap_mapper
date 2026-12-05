@@ -450,7 +450,7 @@ Do not promote a component merely because it might be reusable someday. Promote 
 
 Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
 
-The initial frontend needs a small document shell and module entry point so components can be developed and inspected in a browser before the complete application exists. Use `frontend/index.html` as a temporary component playground: it loads the global styles and `js/main.js`, provides a place to mount or write small component examples, and can evolve into the real application entry point later. Do not build a separate testing framework or speculative application layers around it.
+Use `frontend/index.html` as a lightweight component playground. It loads the global styles and `js/main.js`, which reads `frontend/playground/index.json` and creates one tab for each listed HTML demo. Keep each demo as a standalone HTML file in `frontend/playground/`; it runs in its own iframe, so it can import components and initialize examples independently. Add a manifest entry when adding a demo. This keeps the playground simple without requiring a build tool or directory-listing support from the static file server.
 
 Serve the frontend over HTTP during development rather than opening the file directly with `file://`; JavaScript ES modules are intended to be loaded from a server context. No build tool or bundler is required for this initial setup.
 
