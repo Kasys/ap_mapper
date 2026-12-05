@@ -7,13 +7,13 @@ This document describes the integration-test infrastructure, the coverage curren
 The integration-test helpers live under `tests/common/`.
 
 - `tests/common/mod.rs`
-  - `setup` creates a fresh in-memory SQLite database, initializes `AppState`, and builds the actual API router.
+  - `setup` creates a fresh in-memory SQLite database, initializes `AppState`, and builds the complete application router, including the API, frontend, floor-plan service, and Swagger UI.
   - `request` sends HTTP requests through the router with `tower::ServiceExt`, without starting a network listener.
   - `response_json` deserializes JSON response bodies.
 - `tests/common/db_helper.rs`
   - Provides reusable fixtures and database assertions, including helpers for test BSSIDs, floors, and access points.
 
-The tests use the real Axum router and a separate in-memory database for each test.
+The tests use the real application router and a separate in-memory database for each test.
 
 ## Current test coverage
 
@@ -22,6 +22,10 @@ The integration tests are organized by resource under `tests/api/`.
 ### Database initialization
 
 A unit test in `src/db/mod.rs` verifies that initializing a file-backed database creates a missing parent directory and database file.
+
+### Frontend hosting
+
+`tests/api/frontend.rs` verifies that the application serves the frontend index document at `/` and a static stylesheet under `/styles/`.
 
 ### Access points
 

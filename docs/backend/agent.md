@@ -18,6 +18,15 @@ The backend uses:
 
 Use the existing project dependencies and architecture. Do not introduce additional frameworks or dependencies without a good reason.
 
+## Application structure
+
+- `src/app.rs` initializes the runtime database and composes the API, frontend, floor-plan file service, Swagger UI, and HTTP tracing middleware into one application router.
+- `src/api/` defines API routes, handlers, shared state, and the OpenAPI contract.
+- `src/frontend.rs` serves the static website from `frontend/`.
+- `src/main.rs` initializes logging, starts log retention cleanup, binds the HTTP listener, and runs the server. Keep listener and process lifecycle concerns out of the library.
+
+The application router can also be assembled from an existing `AppState`, which allows integration tests to exercise the same composition with isolated resources.
+
 ## Persistence model
 
 Persistent application data is stored in SQLite through SQLx. The authoritative database schema is the complete [migration history](../../migrations/). The initial migration defines the core tables and relationships; later migrations may modify that schema.
@@ -42,6 +51,7 @@ Consult the relevant source before making backend recommendations or changes:
 
 | Area | Source of truth / guidance |
 |---|---|
+| Application composition and startup router | [`app.rs`](../../src/app.rs) |
 | API contract: paths, methods, parameters, schemas, statuses, documented errors | [`openapi.json`](openapi.json) |
 | Database schema | [migration history](../../migrations/) |
 | API domain concepts and design principles | [`api.md`](api.md) |
@@ -50,7 +60,7 @@ Consult the relevant source before making backend recommendations or changes:
 | Endpoint implementation guidance | [`Implement-an-Axum-API-Endpoint.md`](Implement-an-Axum-API-Endpoint.md) |
 | Rust documentation conventions | [`documentation.md`](documentation.md) |
 | Integration testing infrastructure, coverage, and conventions | [`tests.md`](tests.md) |
-| Application logging configuration and retention | [`logging.md`](logging.md) |
+| Application logging | [`logging.md`](logging.md) |
 | Wi-Fi scanning design | [`scan_design.md`](scan_design.md) |
 | Backend build, database, Cargo, and OpenAPI workflow details | [`development.md`](development.md) |
 
@@ -64,11 +74,3 @@ The current source code determines what is actually implemented. The OpenAPI spe
 - Consider error handling and validation as part of every implementation.
 - Do not silently introduce behavior that changes existing API contracts.
 - Follow [`development.md`](development.md) for backend-specific build, database, Cargo, and OpenAPI workflow details.
-
-When implementing a backend feature, consider its effects on:
-
-1. Database structure and relationships.
-2. API endpoints and request/response types.
-3. Error handling.
-4. Integration tests.
-5. OpenAPI documentation.

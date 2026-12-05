@@ -12,7 +12,7 @@ use sqlx::SqlitePool;
 use tempfile::TempDir;
 use tower::ServiceExt;
 
-use ap_mapper::{api, api::state::AppState, db};
+use ap_mapper::{api::state::AppState, app, db};
 
 pub mod db_helper;
 
@@ -38,7 +38,7 @@ pub async fn setup() -> TestApp {
     let floor_plan_dir = tempfile::tempdir().expect("Failed to create floor-plan test directory");
 
     let app_state = AppState::with_floor_plan_dir(db.clone(), floor_plan_dir.path());
-    let (router, _) = api::app_router(app_state);
+    let router = app::router_with_state(app_state);
 
     TestApp {
         router,
