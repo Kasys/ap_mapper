@@ -123,7 +123,6 @@ function createDemo({ file, title }, index) {
         resizeFrame(frame);
 
         const observer = new ResizeObserver(() => resizeFrame(frame));
-        observer.observe(frame.contentDocument.documentElement);
         observer.observe(frame.contentDocument.body);
     });
 
@@ -176,5 +175,13 @@ async function loadDemos() {
         console.error(error);
     }
 }
+
+window.addEventListener("resize", () => {
+    for (const frame of panels.querySelectorAll("iframe")) {
+        if (!frame.closest(".playground-panel").hidden) {
+            resizeFrame(frame);
+        }
+    }
+});
 
 loadDemos();
