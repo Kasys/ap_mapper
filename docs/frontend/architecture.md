@@ -15,6 +15,12 @@ The intended frontend technology is:
 
 The goal is to use native browser capabilities for modularity, reuse, encapsulation, and testing without introducing a frontend framework.
 
+### Browser support
+
+Assume users run an up-to-date browser with current support for the web platform features AP Mapper uses. Do not add compatibility work for outdated browsers pre-emptively.
+
+When considering a feature whose support is uneven across current browsers, evaluate that specific feature and its practical impact before adopting it. Browser compatibility is handled case by case rather than through a broad legacy-browser support policy.
+
 ## Modularity
 
 Organize the frontend into modules and meaningful UI components. A modular structure should make the application easier to reason about, allow parts to be developed and tested in isolation, and reduce unintended interactions.
@@ -144,9 +150,13 @@ The design principle is **global consistency, local implementation**. Components
 
 ### Shared stylesheets
 
-Some CSS rules may be reusable across multiple components, for example common button variants, form controls, cards, and typography rules.
+Use ordinary CSS files for document-level styling and global design tokens. This includes the global reset, page layout, typography defaults, and CSS custom properties declared on `:root`.
 
-Constructable stylesheets and `adoptedStyleSheets` are one possible solution. A stylesheet can be created once and adopted by multiple shadow roots.
+For styles inside Shadow DOM, keep component-specific rules with the component that owns them. When the same rules genuinely need to be shared by multiple shadow roots, prefer constructable stylesheets and `adoptedStyleSheets`: a stylesheet can be created once and adopted by multiple components without duplicating its rules.
+
+Global CSS custom properties continue to inherit into shadow trees, so components can consume the application's design tokens even though ordinary global selectors cannot reach their internals.
+
+Do not introduce a shared stylesheet abstraction for every component by default. A component with a small, unique set of styles can keep those styles local. Use constructable stylesheets where sharing provides a concrete benefit.
 
 Illustrative example:
 
@@ -179,7 +189,9 @@ class ScanList extends HTMLElement {
 }
 ```
 
-This remains an option, not a settled requirement. Check the supported browser versions and practical needs before adopting it. Fetching shared CSS at runtime from every component is not the preferred initial approach because it adds asynchronous loading and runtime requests.
+This is the preferred approach for styles that are shared across multiple Shadow DOM components. The project assumes current browsers, so compatibility with outdated browser versions is not a reason to avoid constructable stylesheets. Still, use them where they simplify actual style sharing rather than as an abstraction for its own sake.
+
+For component-only styles, choose the simplest local approach that fits the component. Avoid fetching CSS at runtime from each component because it adds asynchronous loading and runtime requests.
 
 ### Themes
 
@@ -394,9 +406,15 @@ SVG may be appropriate for map overlays, geometry, and other visual elements. Th
 
 The backend API defines AP positions as normalized coordinates relative to the floor-plan image: `(0, 0)` is top-left and `(1, 1)` is bottom-right. Values outside that range are valid. The frontend must preserve this contract; see the [API contract](../backend/openapi.json) and [backend API design](../backend/api.md#floor-plan-coordinates).
 
-## Possible project structure
+## Source-file organization
 
-The following is an initial sketch only. It is not a proposed final directory structure.
+Organize the frontend primarily by feature or domain. Keep a feature's UI components, supporting modules, and styles together when they belong to that feature. Put genuinely reusable components and cross-feature infrastructure in shared areas.
+
+Avoid making a global `components/` directory the default home for every custom element. A component used only by one feature should normally live with that feature; promote it to a shared area when reuse across features becomes real.
+
+Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
+
+The following is an illustrative starting point, not a required final directory structure.
 
 ```text
 frontend/
@@ -418,25 +436,13 @@ frontend/
       floors.js
       access-points.js
       scanning.js
-    components/
-      dialog/
-        dialog.js
-        dialog.css
-      toolbar/
-        toolbar.js
-        toolbar.css
-      sidebar/
-        sidebar.js
-        sidebar.css
-      notification/
-        notification.js
-        notification.css
-      scrollable-list/
-        scrollable-list.js
-        scrollable-list.css
-      bssid-entry/
-        bssid-entry.js
-        bssid-entry.css
+    shared/
+      components/
+        dialog/
+        notification/
+        scrollable-list/
+      styles/
+        shared-shadow-styles.js
     features/
       map/
         map.js
@@ -449,8 +455,11 @@ frontend/
         access-points.js
         access-point-editor.js
       scanning/
-        scanner.js
+        scanning.js
         scan-results.js
+        bssid-entry/
+          bssid-entry.js
+          bssid-entry.css
 ```
 
 The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
@@ -464,7 +473,7 @@ The current working preferences are:
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
 4. Prefer Shadow DOM for component encapsulation.
 5. Use global CSS custom properties as shared design tokens.
-6. Consider shared constructable stylesheets for reusable CSS rules, after checking browser support.
+6. Use ordinary CSS for document-level styles and design tokens; prefer constructable stylesheets for CSS shared across multiple Shadow DOM components, while keeping unique component styles local.
 7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
 8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
 9. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
@@ -475,9 +484,7 @@ These are working design preferences, not an immutable specification. Revisit th
 
 Open decisions include:
 
-- Which browser versions and capabilities must be supported?
-- Should shared styles use constructable stylesheets, ordinary imported CSS, or another approach?
-- Which components genuinely benefit from being Web Components?
-- What is the final source and folder structure for application state, features, API access, and reusable components?
+- Which components genuinely benefit from being Web Components? Decide incrementally as features are implemented.
 - Does the application need multiple themes?
 - Which component communication conventions are appropriate for the actual feature flows?
+- What final source and folder structure best supports the features as they take shape?
