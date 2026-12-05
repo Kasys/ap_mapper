@@ -2,6 +2,7 @@ const themeSelect = document.querySelector("#theme-select");
 const tabs = document.querySelector("#playground-tabs");
 const panels = document.querySelector("#playground-panels");
 const root = document.documentElement;
+const activeTabStorageKey = "ap-mapper-playground-active-tab";
 
 themeSelect.addEventListener("change", () => {
     if (themeSelect.value === "system") {
@@ -29,6 +30,22 @@ function applyTheme(frame) {
     }
 }
 
+function resizeFrame(frame) {
+    const document = frame.contentDocument;
+
+    if (!document) {
+        return;
+    }
+
+    const contentHeight = Math.max(
+        document.documentElement.scrollHeight,
+        document.body?.scrollHeight ?? 0,
+        frame.parentElement.clientHeight
+    );
+
+    frame.style.height = `${contentHeight}px`;
+}
+
 function selectTab(selectedTab) {
     for (const tab of tabs.querySelectorAll('[role="tab"]')) {
         const selected = tab === selectedTab;
@@ -37,6 +54,12 @@ function selectTab(selectedTab) {
 
         const panel = document.getElementById(tab.getAttribute("aria-controls"));
         panel.hidden = !selected;
+    }
+
+    try {
+        localStorage.setItem(activeTabStorageKey, selectedTab.dataset.file);
+    } catch {
+        // Tab selection still works when browser storage is unavailable.
     }
 }
 
@@ -53,6 +76,7 @@ function createDemo({ file, title }, index) {
     tab.setAttribute("aria-selected", "false");
     tab.tabIndex = -1;
     tab.textContent = title;
+    tab.dataset.file = file;
     tab.addEventListener("click", () => selectTab(tab));
     tab.addEventListener("keydown", event => {
         const allTabs = [...tabs.querySelectorAll('[role="tab"]')];
@@ -87,7 +111,14 @@ function createDemo({ file, title }, index) {
     frame.src = `./playground/${encodeURIComponent(file)}`;
     frame.title = title;
     frame.loading = "lazy";
-    frame.addEventListener("load", () => applyTheme(frame));
+    frame.addEventListener("load", () => {
+        applyTheme(frame);
+        resizeFrame(frame);
+
+        const observer = new ResizeObserver(() => resizeFrame(frame));
+        observer.observe(frame.contentDocument.documentElement);
+        observer.observe(frame.contentDocument.body);
+    });
 
     panel.append(frame);
     tabs.append(tab);
@@ -122,7 +153,17 @@ async function loadDemos() {
             return createDemo(demo, index);
         });
 
-        selectTab(demoTabs[0]);
+        let rememberedFile;
+
+        try {
+            rememberedFile = localStorage.getItem(activeTabStorageKey);
+        } catch {
+            // Fall back to the first demo when browser storage is unavailable.
+        }
+
+        const initialTab = demoTabs.find(tab => tab.dataset.file === rememberedFile)
+            ?? demoTabs[0];
+        selectTab(initialTab);
     } catch (error) {
         panels.textContent = "Could not load playground demos.";
         console.error(error);
