@@ -458,13 +458,17 @@ The following is the initial structure for that work. Feature-specific component
 
 ```text
 frontend/
-  index.html                 # temporary component playground
+  index.html                 # playground shell and tab navigation
+  playground/
+    index.json               # demo files and tab titles
+    bssid-entries.html       # one standalone HTML document per tab
+    color-tokens.html
   styles/
     reset.css                # document-level reset
     tokens.css               # global light and dark design tokens
     layout.css               # document-level layout and typography
   js/
-    main.js                  # playground entry point; imports component modules
+    main.js                  # playground tab and theme handling
     shared/
       styles/
         button-styles.js     # shared constructable stylesheet, when needed
