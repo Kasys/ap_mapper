@@ -15,25 +15,13 @@ body {
     line-height: 1.5;
 }
 
-.page-header,
-main {
+.content-width {
     width: min(100% - 2rem, 70rem);
     margin-inline: auto;
 }
 
-/* The playground shell spans the viewport; demo documents keep the content cap. */
-.playground-shell .page-header,
-.playground-shell main {
-    width: 100%;
-    max-width: none;
-}
-
 .playground-shell .page-header {
     padding-inline: 1rem;
-}
-
-.playground-shell main {
-    padding-inline: 0;
 }
 
 .page-header {
@@ -50,6 +38,44 @@ main {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
+}
+
+.page-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.viewport-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.viewport-presets button {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.35rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.viewport-presets button:hover,
+.viewport-presets button:focus-visible {
+    border-color: var(--color-focus);
+    background: var(--color-surface-hover);
+}
+
+@media (max-width: 52rem) {
+    .page-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .page-header-controls {
+        flex-wrap: wrap;
+    }
 }
 
 .page-header h1 {
@@ -157,15 +183,16 @@ main h2 {
 }
 
 .playground-frame {
-    position: relative;
     display: flex;
     flex: 0 0 auto;
     width: 100%;
     height: 100%;
-    min-width: 0;
-    min-height: 0;
+    min-width: 240px;
+    min-height: 180px;
     max-width: 100%;
     max-height: 100%;
+    overflow: auto;
+    resize: both;
 }
 
 .playground-frame iframe {
@@ -177,47 +204,6 @@ main h2 {
     min-height: 0;
     border: 0;
     background: var(--color-background);
-}
-
-.playground-frame-resize-handle {
-    position: absolute;
-    z-index: 1;
-    display: block;
-    padding: 0;
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    background: var(--color-surface-hover);
-    touch-action: none;
-    user-select: none;
-}
-
-.playground-frame-resize-handle:hover,
-.playground-frame-resize-handle:focus-visible {
-    border-color: var(--color-focus);
-    background: var(--color-accent);
-    outline: none;
-}
-
- .playground-frame-resize-handle--horizontal {
-    top: 50%;
-    right: 0;
-    width: 0.65rem;
-    height: 3rem;
-    transform: translateY(-50%);
-    cursor: ew-resize;
-}
-
-.playground-frame-resize-handle--vertical {
-    bottom: 0;
-    left: 50%;
-    width: 3rem;
-    height: 0.65rem;
-    transform: translateX(-50%);
-    cursor: ns-resize;
-}
-
-.playground-frame.is-resizing iframe {
-    pointer-events: none;
 }
 
 .playground-panel[hidden] {
