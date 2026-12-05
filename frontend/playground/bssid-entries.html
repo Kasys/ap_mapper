@@ -7,7 +7,7 @@
     <title>BSSID entries</title>
     <link rel="stylesheet" href="../styles/reset.css">
     <link rel="stylesheet" href="../styles/tokens.css">
-    <link rel="stylesheet" href="./demo.css">
+    <link rel="stylesheet" href="../styles/layout.css">
     <script type="module">
         import "../js/features/network/components/bssid-entry/bssid-entry.js";
 
@@ -29,6 +29,11 @@
         };
     </script>
     <style>
+        main {
+            min-height: 0;
+            overflow: auto;
+        }
+
         .component-examples {
             display: grid;
             gap: 1rem;
