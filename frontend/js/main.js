@@ -48,89 +48,38 @@ function selectTab(selectedTab) {
     }
 }
 
-function createResizeHandle(container, dimension) {
-    const handle = document.createElement("button");
-    handle.type = "button";
-    handle.className = "playground-frame-resize-handle";
-    handle.addEventListener("pointerdown", event => {
-        if (event.button !== 0) {
-            return;
-        }
+function applyViewportPreset(preset) {
+    const frame = panels.querySelector(".playground-panel:not([hidden]) .playground-frame");
 
-        event.preventDefault();
-        const bounds = container.getBoundingClientRect();
-        handle.setPointerCapture(event.pointerId);
-        container.classList.add("is-resizing");
+    if (!frame) {
+        return;
+    }
 
-        const start = {
-            pointerId: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            width: bounds.width,
-            height: bounds.height
-        };
+    const availableWidth = frame.parentElement.getBoundingClientRect().width;
+    const tabletWidth = Math.min(768, availableWidth);
+    const widths = {
+        full: null,
+        tablet: tabletWidth,
+        "screen-half": availableWidth / 2,
+        "screen-third": availableWidth / 3,
+        "tablet-half": tabletWidth / 2,
+        "tablet-third": tabletWidth / 3
+    };
 
-        function resize(moveEvent) {
-            if (moveEvent.pointerId !== start.pointerId) {
-                return;
-            }
+    const width = widths[preset];
 
-            const panel = container.parentElement.getBoundingClientRect();
-
-            if (dimension === "width") {
-                const width = Math.min(panel.width, Math.max(240, start.width + moveEvent.clientX - start.x));
-                container.style.width = `${width}px`;
-            } else {
-                const height = Math.min(panel.height, Math.max(180, start.height + moveEvent.clientY - start.y));
-                container.style.height = `${height}px`;
-            }
-        }
-
-        function finish(endEvent) {
-            if (endEvent.pointerId !== start.pointerId) {
-                return;
-            }
-
-            handle.removeEventListener("pointermove", resize);
-            handle.removeEventListener("pointerup", finish);
-            handle.removeEventListener("pointercancel", finish);
-            container.classList.remove("is-resizing");
-        }
-
-        handle.addEventListener("pointermove", resize);
-        handle.addEventListener("pointerup", finish);
-        handle.addEventListener("pointercancel", finish);
-    });
-
-    handle.addEventListener("keydown", event => {
-        const panel = container.parentElement.getBoundingClientRect();
-        const bounds = container.getBoundingClientRect();
-        const step = event.shiftKey ? 64 : 16;
-        let next;
-
-        if (dimension === "width") {
-            if (event.key === "ArrowLeft") next = Math.max(240, bounds.width - step);
-            else if (event.key === "ArrowRight") next = Math.min(panel.width, bounds.width + step);
-        } else {
-            if (event.key === "ArrowUp") next = Math.max(180, bounds.height - step);
-            else if (event.key === "ArrowDown") next = Math.min(panel.height, bounds.height + step);
-        }
-
-        if (event.key === "Home") {
-            container.style.removeProperty(dimension);
-            event.preventDefault();
-        } else if (next !== undefined) {
-            container.style[dimension] = `${next}px`;
-            event.preventDefault();
-        }
-    });
-
-    handle.addEventListener("dblclick", () => {
-        container.style.removeProperty(dimension);
-    });
-
-    return handle;
+    if (width === null || width === undefined) {
+        frame.style.removeProperty("width");
+    } else {
+        frame.style.width = `${width}px`;
+    }
 }
+
+document.querySelectorAll("[data-viewport]").forEach(button => {
+    button.addEventListener("click", () => {
+        applyViewportPreset(button.dataset.viewport);
+    });
+});
 
 function createDemo({ file, title }, index) {
     const tabId = `playground-tab-${index}`;
@@ -187,17 +136,7 @@ function createDemo({ file, title }, index) {
         applyTheme(frame);
     });
 
-    const horizontalHandle = createResizeHandle(frameContainer, "width");
-    horizontalHandle.className = "playground-frame-resize-handle playground-frame-resize-handle--horizontal";
-    horizontalHandle.setAttribute("aria-label", `Resize ${title} width`);
-    horizontalHandle.title = "Drag to resize width; double-click to reset";
-
-    const verticalHandle = createResizeHandle(frameContainer, "height");
-    verticalHandle.className = "playground-frame-resize-handle playground-frame-resize-handle--vertical";
-    verticalHandle.setAttribute("aria-label", `Resize ${title} height`);
-    verticalHandle.title = "Drag to resize height; double-click to reset";
-
-    frameContainer.append(frame, horizontalHandle, verticalHandle);
+    frameContainer.append(frame);
     panel.append(frameContainer);
     tabs.append(tab);
     panels.append(panel);
