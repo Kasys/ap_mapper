@@ -191,7 +191,11 @@ class ScanList extends HTMLElement {
 
 This is the preferred approach for styles that are shared across multiple Shadow DOM components. The project assumes current browsers, so compatibility with outdated browser versions is not a reason to avoid constructable stylesheets. Still, use them where they simplify actual style sharing rather than as an abstraction for its own sake.
 
-For component-only styles, choose the simplest local approach that fits the component. Avoid fetching CSS at runtime from each component because it adds asynchronous loading and runtime requests.
+For component-specific styles, prefer a local style definition kept with the Web Component implementation. For example, the component module can define a style element that is placed in its shadow root, or define a component-local stylesheet. This keeps a component's markup, behaviour, and unique styles together.
+
+For common component styles that are intentionally shared across multiple Web Components—for example, consistent button styling—use a shared constructable stylesheet and adopt it in the relevant shadow roots. This gives common building blocks a single styling definition without forcing every component to use a shared stylesheet abstraction.
+
+Avoid fetching CSS at runtime from each component because it adds asynchronous loading and runtime requests.
 
 ### Themes
 
@@ -408,9 +412,11 @@ The backend API defines AP positions as normalized coordinates relative to the f
 
 ## Source-file organization
 
-Organize the frontend primarily by feature or domain. Keep a feature's UI components, supporting modules, and styles together when they belong to that feature. Put genuinely reusable components and cross-feature infrastructure in shared areas.
+Organize the frontend primarily by feature or domain. Keep a feature's UI components, supporting modules, and styles together when they belong to that feature.
 
-Avoid making a global `components/` directory the default home for every custom element. A component used only by one feature should normally live with that feature; promote it to a shared area when reuse across features becomes real.
+A folder may have its own `components/` subfolder for components that are common within that folder's scope. A component should start at the lowest sensible level in the hierarchy. If another sibling feature needs it, consider moving it to the nearest common parent so both features can use it without depending on each other's internals. If reuse crosses broader feature boundaries, it can move into a higher-level shared area.
+
+Do not promote a component merely because it might be reusable someday. Promote it when there is a real second use or when its responsibility is clearly shared. A component with only one consumer can remain next to that consumer; a `components/` subfolder is useful when there are multiple components or a meaningful local component group.
 
 Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
 
@@ -445,21 +451,25 @@ frontend/
         shared-shadow-styles.js
     features/
       map/
+        components/
+          access-point-marker/
         map.js
         floor-plan.js
-        access-point-marker.js
       floors/
+        components/
+          floor-selector/
+          floor-list/
         floors.js
         floor-editor.js
       access-points/
+        components/
+          access-point-editor/
+          bssid-entry/
         access-points.js
-        access-point-editor.js
       scanning/
+        components/
+          scan-results/
         scanning.js
-        scan-results.js
-        bssid-entry/
-          bssid-entry.js
-          bssid-entry.css
 ```
 
 The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
@@ -473,7 +483,7 @@ The current working preferences are:
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
 4. Prefer Shadow DOM for component encapsulation.
 5. Use global CSS custom properties as shared design tokens.
-6. Use ordinary CSS for document-level styles and design tokens; prefer constructable stylesheets for CSS shared across multiple Shadow DOM components, while keeping unique component styles local.
+6. Use ordinary CSS for document-level styles and design tokens; keep unique Web Component styles local to their implementation, and use constructable stylesheets for styles shared by common components such as buttons.
 7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
 8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
 9. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
@@ -487,4 +497,4 @@ Open decisions include:
 - Which components genuinely benefit from being Web Components? Decide incrementally as features are implemented.
 - Does the application need multiple themes?
 - Which component communication conventions are appropriate for the actual feature flows?
-- What final source and folder structure best supports the features as they take shape?
+- What final source and folder structure best supports the features as they take shape? The working direction is feature-oriented folders with local `components/` subfolders, promoting components to the nearest common parent when reuse crosses folder boundaries.
