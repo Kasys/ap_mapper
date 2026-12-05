@@ -519,8 +519,8 @@ The current architectural decisions are:
 2. Organize the frontend into ES modules and meaningful UI components.
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
 4. Always use open Shadow DOM for component encapsulation. Production code outside a component must not access its shadow root or internal DOM.
-5. Use global CSS custom properties as shared design tokens, follow the system light/dark preference by default, and allow explicit light/dark overrides at the document root.
-6. Use ordinary CSS for document-level styles and design tokens. Keep unique Web Component styles local at first, then factor out repeated visual conventions into shared CSS stylesheets as components are developed.
+5. Define every fixed colour in `frontend/styles/tokens.css` as a semantic CSS custom property. Components consume those roles and do not define literal colours or derive their own colour mixes. Follow the system light/dark preference by default, and allow explicit light/dark overrides at the document root.
+6. Use ordinary CSS for document-level styles and design tokens. Keep unique non-colour Web Component styles local at first, then factor out repeated visual conventions into shared CSS stylesheets as components are developed.
 7. Define straightforward Shadow DOM markup and component-specific CSS as readable JavaScript template strings when appropriate. Use DOM APIs such as `textContent` for dynamic values rather than interpolating data into HTML strings.
 8. Use a `render()` method to synchronize a component's presentation with its state when that gives the component a clear and simple update path; do not require it where it adds no value.
 9. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
