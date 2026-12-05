@@ -1,6 +1,6 @@
 # Frontend architecture
 
-This document records the frontend's architectural direction and the decisions made so far. It distinguishes current preferences from options that still need evaluation. Concrete implementation requirements may refine these decisions.
+This document records the frontend's architectural direction and the decisions made so far. It distinguishes settled decisions from implementation details that should emerge as the frontend takes shape.
 
 The frontend uses browser-native technologies rather than a UI framework. Project-wide frontend guidance and document ownership are described in [agent.md](agent.md).
 
@@ -79,7 +79,7 @@ Shadow DOM also introduces costs:
 
 Shadow DOM does not mean that a component is independent of its environment. Its public contract should make its dependencies and integration points explicit.
 
-The exact Shadow DOM mode and any exceptions should be settled when implementing the first components; the current preference is about using Shadow DOM, not a decision about every low-level option.
+Use open Shadow DOM by default (`mode: "open"`). It keeps the shadow root inspectable through `element.shadowRoot`, which helps with debugging, browser tooling, and tests. The component's internal DOM should still be treated as private: consumers should use its public interface rather than reaching into its implementation. Closed Shadow DOM (`mode: "closed"`) only hides the root from the element's `shadowRoot` property; it is not a security boundary and makes inspection and testing less convenient. Use it only if a concrete requirement justifies that trade-off.
 
 ## Styling and design tokens
 
@@ -199,9 +199,9 @@ Avoid fetching CSS at runtime from each component because it adds asynchronous l
 
 ### Themes
 
-Global design tokens can provide the basis for themes: a theme can change values at the application root, and components that consume those tokens inherit the updated values.
+AP Mapper will provide light and dark themes. Define the shared design tokens as CSS custom properties at the document root, then override their values for the dark theme. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
 
-Whether AP Mapper needs multiple themes and how theme selection should work remain open.
+Use a root attribute to select the active theme, for example `data-theme="light"` or `data-theme="dark"`. Components should not implement theme selection independently. The default theme, how users switch themes, and whether the choice is persisted can be decided during implementation.
 
 ## Component configuration and composition
 
@@ -434,21 +434,24 @@ Do not promote a component merely because it might be reusable someday. Promote 
 
 Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
 
-The following is an illustrative starting point, not a required final directory structure.
+The initial frontend needs a small document shell and module entry point so components can be developed and inspected in a browser before the complete application exists. Use `frontend/index.html` as a temporary component playground: it loads the global styles and `js/main.js`, provides a place to mount or write small component examples, and can evolve into the real application entry point later. Do not build a separate testing framework or speculative application layers around it.
+
+Serve the frontend over HTTP during development rather than opening the file directly with `file://`; JavaScript ES modules are intended to be loaded from a server context. No build tool or bundler is required for this initial setup.
+
+The following is the initial structure for that work. Feature-specific component folders are examples of likely locations, not a requirement to create them before they are needed.
 
 ```text
 frontend/
-  index.html
+  index.html                 # temporary component playground
   styles/
-    reset.css
-    tokens.css
-    layout.css
+    reset.css                # document-level reset
+    tokens.css               # global light and dark design tokens
+    layout.css               # document-level layout and typography
   js/
-    main.js
-    app.js
+    main.js                  # playground entry point; imports component modules
     shared/
       styles/
-        button-styles.js
+        button-styles.js     # shared constructable stylesheet, when needed
     features/
       network/
         components/
@@ -456,9 +459,9 @@ frontend/
         scanning/
           components/
             scan-list/
-        access-points/
-          components/
-            access-point-editor/
+      access-points/
+        components/
+          access-point-editor/
       floors/
         components/
           floor-selector/
@@ -468,7 +471,7 @@ frontend/
           access-point-marker/
 ```
 
-The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
+Keep `main.js` small: it should load the components needed by the playground and set up the examples being tested. Extract application startup or shared infrastructure into separate modules only when the implementation gives them a real responsibility. The exact feature and component layout should continue to emerge as real components are built. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
 
 ## Current direction and open decisions
 
@@ -477,8 +480,8 @@ The current architectural decisions are:
 1. Use HTML, CSS, vanilla JavaScript, and SVG.
 2. Organize the frontend into ES modules and meaningful UI components.
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
-4. Prefer Shadow DOM for component encapsulation.
-5. Use global CSS custom properties as shared design tokens.
+4. Use open Shadow DOM by default for component encapsulation; use closed mode only when a concrete requirement justifies its drawbacks.
+5. Use global CSS custom properties as shared design tokens, with light and dark themes selected at the document root.
 6. Use ordinary CSS for document-level styles and design tokens; keep unique Web Component styles local to their implementation, and use constructable stylesheets for styles shared by common components such as buttons.
 7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
 8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
@@ -494,5 +497,4 @@ These are the current architectural decisions. Revisit them when concrete implem
 Open decisions include:
 
 - Which Shadow DOM mode should components use, and what concrete cases (if any) justify exceptions to the default Shadow DOM approach?
-- Does the application need multiple themes?
 - What exact source-file structure best supports the implementation as it takes shape? The organizational rule is settled: use feature-oriented folders, keep components near their consumers, and promote them to the nearest common parent when real reuse crosses feature boundaries. The illustrative tree above is not a required layout.
