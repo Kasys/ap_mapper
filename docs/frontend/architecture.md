@@ -426,14 +426,9 @@ The following is an illustrative starting point, not a required final directory 
 frontend/
   index.html
   styles/
+    reset.css
     tokens.css
-    themes.css
     layout.css
-    shared/
-      typography.css
-      forms.css
-      buttons.css
-      cards.css
   js/
     main.js
     app.js
@@ -444,11 +439,12 @@ frontend/
       scanning.js
     shared/
       components/
+        button/
         dialog/
         notification/
         scrollable-list/
       styles/
-        shared-shadow-styles.js
+        button-styles.js
     features/
       network/
         components/
@@ -497,6 +493,8 @@ These are working design preferences, not an immutable specification. Revisit th
 Open decisions include:
 
 - Which components genuinely benefit from being Web Components? Decide incrementally as features are implemented.
+- How should application state be owned and divided between feature modules and components? The current boundary is that feature-level code coordinates state while presentation components receive data, but the concrete state model is not chosen.
+- Which component communication conventions are appropriate for the actual feature flows? In particular, define when to use properties, custom events, or direct method calls rather than introducing a global event bus by default.
+- What rendering and update approach should components use? Choose a straightforward approach for the first components; do not introduce a rendering library or general rendering abstraction without a demonstrated need.
 - Does the application need multiple themes?
-- Which component communication conventions are appropriate for the actual feature flows?
 - What final source and folder structure best supports the features as they take shape? The working direction is feature-oriented folders with local `components/` subfolders, promoting components to the nearest common parent when reuse crosses folder boundaries.
