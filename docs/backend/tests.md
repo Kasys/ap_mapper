@@ -68,7 +68,7 @@ The deletion tests also verify the resulting AP/BSSID database state and removal
 
 ### Live Wi-Fi scanning
 
-`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. Unit tests in `src/scan.rs` verify scan-result and scan-error payloads and that dropping a connection guard decrements the subscriber count. The `kawaiifi` integration requires separate verification on Windows, Linux, and macOS machines with Wi-Fi hardware. In particular, verify which interface `default_interface()` selects and whether its scan results are usable on each platform.
+`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. Unit tests in `src/scan.rs` verify scan-result and scan-error payloads, connection-guard cleanup, and mock snapshots with changing signal strengths and network visibility. The `kawaiifi` integration requires separate verification on Windows, Linux, and macOS machines with Wi-Fi hardware. In particular, verify which interface `default_interface()` selects and whether its scan results are usable on each platform.
 
 ### Floor plans
 
