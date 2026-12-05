@@ -87,7 +87,9 @@ A possible reconciliation approach is to:
 - Mark BSSIDs absent from a snapshot as temporarily missing.
 - Apply delayed removal, for example after a timeout or a number of missed scans.
 
-The missing-entry and delayed-removal policy is not decided yet. The user experience should determine how long a temporarily unseen BSSID remains visible and whether it is shown differently while missing. The backend does not retain observation history solely to support this frontend behaviour.
+For the initial implementation, use a provisional **10-second timeout** measured from the last successful observation of a BSSID. If it is absent from subsequent complete snapshots, keep it visible as temporarily missing during that period, then remove it from the current live results.
+
+This is a frontend presentation/reconciliation policy, not a backend retention requirement or a guarantee about scan frequency. Revisit it when the real scan cadence and user experience can be evaluated. The backend does not retain observation history solely to support this frontend behaviour.
 
 Scan observations remain temporary. They are not persisted by the scanner and must not be confused with configured BSSID records.
 
