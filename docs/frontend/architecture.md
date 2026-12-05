@@ -101,6 +101,16 @@ Always use open Shadow DOM (`mode: "open"`). The component itself may access its
 
 Open mode is not a security boundary. Its purpose here is to keep component internals inspectable when developing and testing, not to expose those internals as an application integration point.
 
+### Shadow DOM markup and rendering
+
+For straightforward components, define the static Shadow DOM markup and component-specific CSS as readable JavaScript template strings. Assign the markup to `shadowRoot.innerHTML` and place the CSS in a `<style>` element inside the shadow root. Keeping the structure and styles together in the component module makes the component easy to inspect and discuss without introducing a separate templating system.
+
+Keep dynamic values out of HTML string interpolation. Populate text and other changing content through DOM APIs such as `textContent`, and update attributes or properties deliberately. This avoids treating data as markup and keeps the static template easy to read.
+
+Use a `render()` method when it provides a clear, central place to synchronize the component's internal DOM with its current state. Property setters, observed attribute changes, and lifecycle callbacks can call it when appropriate. This pattern is useful when several parts of the presentation depend on the same state, but it is a convention to use when it simplifies the component—not a requirement for every component or every small DOM update.
+
+The `render()` method should remain ordinary DOM update logic. Do not introduce a virtual DOM, rendering framework, or templating library for this pattern.
+
 ## Styling and design tokens
 
 The preferred direction is to combine globally defined design tokens with local component styles.
@@ -172,11 +182,11 @@ The design principle is **global consistency, local implementation**. Components
 
 Use ordinary CSS files for document-level styling and global design tokens. This includes the global reset, page layout, typography defaults, and CSS custom properties declared on `:root`.
 
-For styles inside Shadow DOM, keep component-specific rules with the component that owns them. When the same rules genuinely need to be shared by multiple shadow roots, prefer constructable stylesheets and `adoptedStyleSheets`: a stylesheet can be created once and adopted by multiple components without duplicating its rules.
+For styles inside Shadow DOM, keep component-specific rules with the component that owns them at first. As multiple components develop common visual conventions, factor those rules into shared CSS stylesheets rather than letting each component maintain a slightly different copy. Examples may include common button treatment, badges, focus states, or repeated layout primitives.
 
 Global CSS custom properties continue to inherit into shadow trees, so components can consume the application's design tokens even though ordinary global selectors cannot reach their internals.
 
-Do not introduce a shared stylesheet abstraction for every component by default. A component with a small, unique set of styles can keep those styles local. Use constructable stylesheets where sharing provides a concrete benefit.
+Do not extract styles speculatively. Let repeated patterns emerge during component development, then give shared rules a clear home under the frontend's shared styles. The exact file organization and mechanism for making those styles available inside multiple shadow roots can evolve with the implementation. Constructable stylesheets and `adoptedStyleSheets` are a suitable browser-native option when a stylesheet needs to be adopted by several components.
 
 Illustrative example:
 
@@ -211,9 +221,9 @@ class ScanList extends HTMLElement {
 
 This is the preferred approach for styles that are shared across multiple Shadow DOM components. The project assumes current browsers, so compatibility with outdated browser versions is not a reason to avoid constructable stylesheets. Still, use them where they simplify actual style sharing rather than as an abstraction for its own sake.
 
-For component-specific styles, prefer a local style definition kept with the Web Component implementation. For example, the component module can define a style element that is placed in its shadow root, or define a component-local stylesheet. This keeps a component's markup, behaviour, and unique styles together.
+For component-specific styles, prefer a local style definition kept with the Web Component implementation. A component can define its CSS as a template string, create a `<style>` element, and append it to its shadow root. This keeps a component's markup, behaviour, and unique styles together.
 
-For common component styles that are intentionally shared across multiple Web Components—for example, consistent button styling—use a shared constructable stylesheet and adopt it in the relevant shadow roots. This gives common building blocks a single styling definition without forcing every component to use a shared stylesheet abstraction.
+As common styles are identified, move them into shared CSS stylesheets and use an appropriate browser-native way to apply them to the relevant shadow roots. Constructable stylesheets with `adoptedStyleSheets` are one suitable option.
 
 Avoid fetching CSS at runtime from each component because it adds asynchronous loading and runtime requests.
 
@@ -510,17 +520,19 @@ The current architectural decisions are:
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
 4. Always use open Shadow DOM for component encapsulation. Production code outside a component must not access its shadow root or internal DOM.
 5. Use global CSS custom properties as shared design tokens, follow the system light/dark preference by default, and allow explicit light/dark overrides at the document root.
-6. Use ordinary CSS for document-level styles and design tokens; keep unique Web Component styles local to their implementation, and use constructable stylesheets for styles shared by common components such as buttons.
-7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
+6. Use ordinary CSS for document-level styles and design tokens. Keep unique Web Component styles local at first, then factor out repeated visual conventions into shared CSS stylesheets as components are developed.
+7. Define straightforward Shadow DOM markup and component-specific CSS as readable JavaScript template strings when appropriate. Use DOM APIs such as `textContent` for dynamic values rather than interpolating data into HTML strings.
+8. Use a `render()` method to synchronize a component's presentation with its state when that gives the component a clear and simple update path; do not require it where it adds no value.
+11. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
 8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
-9. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
-10. Start with cohesive components that own the complete behaviour needed for their feature, including data retrieval where appropriate. Extract separate components or modules only when a concrete need for independent reuse or responsibility emerges.
-11. Avoid global application state by default; keep state with the component or feature that owns it, and coordinate it through higher-level components when sharing is necessary.
-12. Use native DOM APIs and Web Components for rendering. Do not introduce a virtual DOM, rendering framework, or templating library. Components define their own Shadow DOM content; native `<template>` elements remain an option for a concrete use case, not a foundational pattern.
-13. Prefer semantic HTML and native controls for accessibility. Define keyboard interaction explicitly for custom controls and complex widgets.
-14. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
-15. Keep the interface responsive for desktop and tablet-sized viewports; phone-sized layouts are not required.
-16. Support touch input throughout the frontend. Hover may supplement interaction but must never be the only way to access information or actions; map navigation must account for touch gestures.
+11. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
+12. Start with cohesive components that own the complete behaviour needed for their feature, including data retrieval where appropriate. Extract separate components or modules only when a concrete need for independent reuse or responsibility emerges.
+13. Avoid global application state by default; keep state with the component or feature that owns it, and coordinate it through higher-level components when sharing is necessary.
+14. Use native DOM APIs and Web Components for rendering. Do not introduce a virtual DOM, rendering framework, or templating library. Components define their own Shadow DOM content; native `<template>` elements remain an option for a concrete use case, not a foundational pattern.
+15. Prefer semantic HTML and native controls for accessibility. Define keyboard interaction explicitly for custom controls and complex widgets.
+16. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
+17. Keep the interface responsive for desktop and tablet-sized viewports; phone-sized layouts are not required.
+18. Support touch input throughout the frontend. Hover may supplement interaction but must never be the only way to access information or actions; map navigation must account for touch gestures.
 
 These are the current architectural decisions. Revisit them when concrete implementation experience reveals a reason to do so.
 
