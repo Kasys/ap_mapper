@@ -94,7 +94,7 @@ class BssidEntry extends HTMLElement {
                 padding: .3rem .55rem;
                 border: 1px solid var(--color-border, currentColor);
                 border-radius: 999px;
-                background: color-mix(in srgb, var(--color-accent, currentColor) 10%, transparent);
+                background: var(--color-primary-subtle);
                 font-size: .78rem;
                 white-space: nowrap;
             }
@@ -149,7 +149,7 @@ class BssidEntry extends HTMLElement {
             }
 
             button:hover {
-                background: color-mix(in srgb, var(--color-text, currentColor) 9%, transparent);
+                background: var(--color-surface-hover);
                 color: var(--color-text, currentColor);
             }
 
@@ -159,8 +159,8 @@ class BssidEntry extends HTMLElement {
             }
 
             button.copied {
-                background: color-mix(in srgb, #20a45a 20%, transparent);
-                color: #168447;
+                background: var(--color-success-subtle);
+                color: var(--color-success);
             }
 
             button svg {
