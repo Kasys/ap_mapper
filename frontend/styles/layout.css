@@ -56,3 +56,48 @@ main h2 {
 .placeholder {
     max-width: 42rem;
 }
+
+.playground-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 1.25rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.playground-tab {
+    padding: 0.65rem 1rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0.35rem 0.35rem 0 0;
+    background: transparent;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+
+.playground-tab:hover {
+    background: var(--color-surface-hover);
+    color: var(--color-text);
+}
+
+.playground-tab[aria-selected="true"] {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-accent);
+}
+
+.playground-tab:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+}
+
+.playground-panel {
+    padding-top: 1rem;
+}
+
+.playground-panel iframe {
+    display: block;
+    width: 100%;
+    min-height: 42rem;
+    border: 0;
+    background: var(--color-background);
+}
