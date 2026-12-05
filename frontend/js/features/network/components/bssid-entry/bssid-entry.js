@@ -134,16 +134,6 @@ class BssidEntry extends HTMLElement {
                 white-space: nowrap;
             }
 
-            .summary {
-                display: flex;
-                align-items: center;
-                gap: .65rem;
-                width: 100%;
-                min-width: 0;
-                overflow-x: auto;
-                padding: .2rem 0;
-                white-space: nowrap;
-            }
 
             .summary-mac {
                 display: inline-flex;
