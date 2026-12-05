@@ -496,5 +496,5 @@ These are the current architectural decisions. Revisit them when concrete implem
 
 Open decisions include:
 
-- Which Shadow DOM mode should components use, and what concrete cases (if any) justify exceptions to the default Shadow DOM approach?
+- Does any concrete component have a requirement that justifies closed Shadow DOM instead of the open default?
 - What exact source-file structure best supports the implementation as it takes shape? The organizational rule is settled: use feature-oriented folders, keep components near their consumers, and promote them to the nearest common parent when real reuse crosses feature boundaries. The illustrative tree above is not a required layout.
