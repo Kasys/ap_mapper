@@ -12,14 +12,14 @@ Do not maintain a second, manually copied endpoint or schema inventory here. Whe
 
 ## Responsibilities and boundaries
 
-The frontend is a client of the backend API:
+The frontend is a client of the backend API. Keep API responsibilities close to the feature that owns them unless there is a concrete reason to share or separate them:
 
-- API-facing code performs HTTP requests and translates responses into data usable by the application.
-- Feature-level code coordinates API operations, application state, and user interactions.
-- Presentation components receive data through their public interfaces and display it. They should not independently fetch their own resources.
+- A cohesive component may perform the API or SSE operations it needs, own the resulting state and lifecycle, and render the data. The scan-list component is an example: it can initially own the scan subscription, observation processing, and list rendering together.
+- Shared low-level transport functionality, such as a common HTTP client or SSE helper, may live in API modules when multiple features need it. This does not require moving feature-specific state or lifecycle out of the owning component.
+- When multiple components need the same data or operation, a higher-level feature component can coordinate it and pass data through component properties.
 - User actions that change persistent AP or BSSID configuration must result in explicit API operations.
 
-The exact division between a shared API client, resource-specific modules, feature modules, and application state remains open until the first frontend features are designed.
+Do not split fetching, state management, and rendering into separate layers in advance. Start with a cohesive implementation and extract a responsibility when it needs independent reuse or has a distinct lifecycle. Avoid global application state by default.
 
 Keep the distinction between persistent resources and temporary scan observations. A scan result must not silently create or modify a configured AP or BSSID. The user must explicitly choose to make a discovered BSSID part of the managed network map. See [backend API design](../backend/api.md#temporary-observations).
 
