@@ -198,8 +198,7 @@ main h2 {
     outline: none;
 }
 
-.playground-frame-resize-handle--horizontal {
-    top: 50%;
+ .playground-frame-resize-handle--horizontal {
     top: 50%;
     right: 0;
     width: 0.65rem;
