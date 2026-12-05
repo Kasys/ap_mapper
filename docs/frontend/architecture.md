@@ -392,7 +392,7 @@ Shadow DOM encapsulates styles; it does not remove the need for a clear layout c
 
 SVG may be appropriate for map overlays, geometry, and other visual elements. The exact division between HTML, SVG, and Web Components should follow the actual map requirements.
 
-The backend API defines AP positions as normalized coordinates relative to the floor-plan image: `(0, 0)` is top-left and `(1, 1)` is bottom-right. Values outside that range are valid. The frontend must preserve this contract; see the [API contract](../../backend/openapi.json) and [backend API design](../backend/api.md#floor-plan-coordinates).
+The backend API defines AP positions as normalized coordinates relative to the floor-plan image: `(0, 0)` is top-left and `(1, 1)` is bottom-right. Values outside that range are valid. The frontend must preserve this contract; see the [API contract](../backend/openapi.json) and [backend API design](../backend/api.md#floor-plan-coordinates).
 
 ## Possible project structure
 
