@@ -1,8 +1,6 @@
 //! Integration tests for the hosted frontend.
 
-use axum::{
-    http::{Method, StatusCode},
-};
+use axum::http::{Method, StatusCode};
 
 use crate::common::{request, response_bytes, setup};
 
