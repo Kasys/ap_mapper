@@ -1,1 +1,1 @@
-cargo watch -x run -i target/ -i data/
+cargo watch -x run -i target/ -i data/ -i logs/ -i frontend/
