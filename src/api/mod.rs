@@ -80,18 +80,13 @@ pub fn router() -> OpenApiRouter<AppState> {
 
 /// Builds the application router, including the public floor-plan file service.
 ///
-/// The static service is mounted outside the `/api` prefix. The returned OpenAPI
-/// document describes only the API routes.
+/// The returned OpenAPI document describes only the API routes.
 pub fn app_router(state: AppState) -> (Router, utoipa::openapi::OpenApi) {
     let floor_plan_dir = state.floor_plan_dir.clone();
     let (router, openapi) = router().with_state(state).split_for_parts();
 
     (
-        router
-            .nest_service("/floorplans", ServeDir::new(floor_plan_dir))
-            .fallback_service(
-                ServeDir::new("frontend").append_index_html_on_directories(true),
-            ),
+        router.nest_service("/floorplans", ServeDir::new(floor_plan_dir)),
         openapi,
     )
 }
