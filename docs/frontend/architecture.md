@@ -32,7 +32,7 @@ JavaScript ES modules and Web Components solve related but different problems:
 
 They work together: a component can be implemented in an ES module and registered as a custom element.
 
-Keep module responsibilities clear. Reusable presentation components should not become responsible for application-wide data retrieval or feature workflows. Feature-level code coordinates data, state, and interactions; components present supplied data and report user interactions through their public interfaces.
+Keep module responsibilities clear, but do not split responsibilities prematurely. Start by implementing a component as a cohesive unit, including the behaviour and data retrieval it needs. Extract responsibilities into separate components or modules when a concrete reuse or separation need emerges. Avoid global application state by default: state should live in the component or feature that owns the corresponding responsibility, and higher-level components should coordinate state only when it genuinely needs to be shared.
 
 ## Web Components
 
@@ -380,21 +380,36 @@ Consumers can provide the content:
 </app-dialog>
 ```
 
-Slotted content remains in the consumer's DOM and styling context. The component's Shadow DOM styles do not automatically apply to the internals of slotted elements. This lets the component control its structure while the consumer supplies and styles the content.
+Slotted content remains in the consumer's DOM and ## Component responsibilities and data flow
 
-## Component responsibilities and data flow
+### Start cohesive, extract when needed
 
-Components should generally present data supplied by their consumers rather than fetching their own data from the API.
+Begin with the component that represents the feature or UI responsibility, and put the complete implementation in it. This includes the behaviour needed to fulfil its purpose, even when that means connecting to the backend, gathering data, managing its state, and rendering that data.
 
-For example:
+The scan list illustrates this approach:
 
-- A BSSID entry receives a BSSID object and displays it.
-- A scan-list feature obtains scan observations and supplies them to the list and its entries.
-- An access-point detail feature obtains the relevant AP data and supplies it to the appropriate components.
+1. Start with a scan-list component that opens the scan SSE connection, gathers and processes scan observations, manages the relevant connection and observation state, and renders the observations as a list.
+2. Do not separate the scan connection, data handling, and rendering in advance just because they are conceptually different responsibilities.
+3. If a concrete need for reuse appears, extract the relevant responsibility. For example, if another part of the interface needs scan observations without displaying the list, extract a `scan-gatherer` component. If another view needs to display a list from a different data source, extract a `scan-list` component that receives its data. The original scan feature can then compose the two.
 
-Feature-level modules coordinate data retrieval, application state, and interactions. Presentation components expose clear properties, methods, and events for their consumers.
+The same principle applies elsewhere: start with a cohesive implementation and split it when a responsibility needs to be used independently, has a distinct lifecycle, or otherwise benefits from a separate boundary. Do not create layers or components speculatively.
 
-Custom events can report interactions or changes to a parent. Event names and payload conventions should be defined consistently.
+This does not mean every component should fetch data. A BSSID entry, for example, has the responsibility of presenting a BSSID and should receive the relevant data from its consumer. The component that owns the scan-list feature may own both gathering and rendering because those responsibilities initially serve one cohesive feature.
+
+### State and communication
+
+Avoid global application state as a base rule. State belongs in the component or feature that owns it. A component may own backend connection state, fetched data, transient UI state, and the lifecycle needed to manage them. A higher-level component coordinates state when multiple children genuinely need to share it.
+
+Use the component's public interface to communicate with its consumers:
+
+- Properties pass complex data from parent to child.
+- Custom events report user actions or meaningful changes from child to parent.
+- Methods expose explicit operations that a consumer may invoke.
+
+Prefer communication through the nearest common parent for sibling components. Do not introduce a global event bus or global store by default. Event names and payload conventions should be defined consistently.
+
+API modules may still provide shared low-level HTTP or SSE client functionality where useful. Extracting a transport helper does not require splitting the feature's ownership of its data and lifecycle. See [API integration](api.md).
+onventions should be defined consistently.
 
 The exact division between feature modules, API modules, and application state is still to be worked out as frontend features are designed. See [API integration](api.md).
 
@@ -414,65 +429,7 @@ The backend API defines AP positions as normalized coordinates relative to the f
 
 Organize the frontend primarily by feature or domain. Keep a feature's UI components, supporting modules, and styles together when they belong to that feature.
 
-A folder may have its own `components/` subfolder for components that are common within that folder's scope. A component should start at the lowest sensible level in the hierarchy. If another sibling feature needs it, consider moving it to the nearest common parent so both features can use it without depending on each other's internals. If reuse crosses broader feature boundaries, it can move into a higher-level shared area.
-
-Do not promote a component merely because it might be reusable someday. Promote it when there is a real second use or when its responsibility is clearly shared. A component with only one consumer can remain next to that consumer; a `components/` subfolder is useful when there are multiple components or a meaningful local component group.
-
-Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
-
-The following is an illustrative starting point, not a required final directory structure.
-
-```text
-frontend/
-  index.html
-  styles/
-    reset.css
-    tokens.css
-    layout.css
-  js/
-    main.js
-    app.js
-    api/
-      client.js
-      floors.js
-      access-points.js
-      scanning.js
-    shared/
-      components/
-        button/
-        dialog/
-        notification/
-        scrollable-list/
-      styles/
-        button-styles.js
-    features/
-      network/
-        components/
-          bssid-entry/
-        scanning/
-          components/
-            scan-results/
-          scanning.js
-        access-points/
-          components/
-            access-point-editor/
-          access-points.js
-      floors/
-        components/
-          floor-selector/
-          floor-list/
-        floors.js
-        floor-editor.js
-      map/
-        components/
-          access-point-marker/
-        map.js
-        floor-plan.js
-```
-
-The exact structure should be decided once the real frontend requirements and implementation are clearer. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
-
-## Current direction and open decisions
+A folder may have its own `components/` subfolder for components that are common within that folder's scope. A component should st## Current direction and open decisions
 
 The current working preferences are:
 
@@ -485,17 +442,16 @@ The current working preferences are:
 7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
 8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
 9. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
-10. Keep presentation components independent of API fetching; supply their data from feature-level code.
-11. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
+10. Start with cohesive components that own the complete behaviour needed for their feature, including data retrieval where appropriate. Extract separate components or modules only when a concrete need for independent reuse or responsibility emerges.
+11. Avoid global application state by default; keep state with the component or feature that owns it, and coordinate it through higher-level components when sharing is necessary.
+12. Use native DOM APIs and Web Components for rendering. Do not introduce a virtual DOM, rendering framework, or templating library. Components define their own Shadow DOM content; native `<template>` elements remain an option for a concrete use case, not a foundational pattern.
+13. Prefer semantic HTML and native controls for accessibility. Define keyboard interaction explicitly for custom controls and complex widgets.
+14. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
 
-These are working design preferences, not an immutable specification. Revisit them as concrete frontend features are designed.
+These are the current architectural decisions. Revisit them when concrete implementation experience reveals a reason to do so.
 
 Open decisions include:
 
 - Which components genuinely benefit from being Web Components? Decide incrementally as features are implemented.
-- How should application state be owned and divided between feature modules and components? The current boundary is that feature-level code coordinates state while presentation components receive data, but the concrete state model is not chosen.
-- Which component communication conventions are appropriate for the actual feature flows? In particular, define when to use properties, custom events, or direct method calls rather than introducing a global event bus by default.
-- What rendering and update approach should components use? Choose a straightforward approach for the first components; do not introduce a rendering library or general rendering abstraction without a demonstrated need.
-- What accessibility and keyboard interaction requirements should custom components meet? Prefer semantic native HTML controls by default; define keyboard behaviour explicitly for custom controls and complex interactions.
 - Does the application need multiple themes?
 - What final source and folder structure best supports the features as they take shape? The working direction is feature-oriented folders with local `components/` subfolders, promoting components to the nearest common parent when reuse crosses folder boundaries.
