@@ -87,6 +87,8 @@ class BssidEntry extends HTMLElement {
         this._ssid = createProperty("ssid", "SSID");
         this._band = this.createBadge("band", "Band", "brand");
         this._frequency = this.createBadge("frequency", "Frequency", "neutral");
+        this._bandCopyControl = this._band.querySelector("[data-copy-control]");
+        this._frequencyCopyControl = this._frequency.querySelector("[data-copy-control]");
 
         this._layouts = {
             full: this.shadowRoot.querySelector('[data-view="full"]'),
@@ -208,8 +210,13 @@ class BssidEntry extends HTMLElement {
 
         this._mac.querySelector("[data-copy-control]").hidden = view === "tag";
         this._ssid.querySelector("[data-copy-control]").hidden = !full;
-        this._band.querySelector("[data-copy-control]").hidden = !full;
-        this._frequency.querySelector("[data-copy-control]").hidden = !full;
+        if (full) {
+            this._band.append(this._bandCopyControl);
+            this._frequency.append(this._frequencyCopyControl);
+        } else {
+            this._bandCopyControl.remove();
+            this._frequencyCopyControl.remove();
+        }
 
         if (full) {
             this._layouts.properties.append(this._mac, this._ssid);
