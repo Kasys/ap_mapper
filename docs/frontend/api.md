@@ -80,12 +80,12 @@ The backend sends keep-alive comments for connection maintenance. They are trans
 Each successful `scan_result` contains a complete snapshot, not a list of incremental changes. The frontend owns reconciliation and presentation of these snapshots.
 
 The `<bssid-list>` component reconciles each snapshot by:
+- Match entries by BSSID MAC address and update existing entries in place.
+- Insert newly discovered BSSIDs at their sorted position by SSID and then MAC address.
+- Mark BSSIDs absent from a snapshot as stale without moving their existing DOM elements.
+- Remove an absent entry entirely when at least 10 seconds have passed since its last observation and a subsequent complete snapshot still does not contain it.
 
-- Match entries by BSSID MAC address.
-- Update existing entries with the latest observation data.
-- Add newly discovered BSSIDs.
-- Mark BSSIDs absent from a snapshot as temporarily missing.
-- Remove an absent entry when at least 10 seconds have passed since its last observation and a subsequent complete snapshot still does not contain it.
+Reconciliation does not globally reorder existing entries. This preserves the position and DOM identity of retained entries, including stale entries, so their staleness transition is not restarted by list sorting. Newly discovered entries are inserted in order relative to the entries already displayed.
 
 The list also provides client-side filters for SSID and band. The SSID filter performs a case-insensitive substring match; an empty SSID is searchable as **Hidden SSID**. The band filter selects one exact band or all bands, including **Unknown**. Filtering only changes which retained observations are displayed; it does not change the scan subscription, snapshot reconciliation, or retention. The count badge reflects the number of entries matching the current filters. The toolbar also shows elapsed time since the last received scan snapshot. Its circular indicator fills clockwise over 10 seconds and changes from green through yellow to red; the elapsed-time text continues increasing after the ring is full. A newly received snapshot resets the timer and ring.
 
