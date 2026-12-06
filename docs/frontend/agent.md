@@ -18,6 +18,7 @@ The goal is to use native browser capabilities rather than introduce a frontend 
 | Area | Source / guidance |
 |---|---|
 | Frontend architecture and working decisions | [architecture.md](architecture.md) |
+| Web Awesome evaluation, self-hosting, theming, and AI references | [web-awesome.md](web-awesome.md) |
 | Backend HTTP contract consumed by the frontend | [backend OpenAPI specification](../backend/openapi.json) |
 | Backend API domain behaviour | [backend API design](../backend/api.md) |
 | REST and SSE integration responsibilities | [api.md](api.md) |
