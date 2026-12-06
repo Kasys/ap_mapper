@@ -41,7 +41,7 @@ the frontend over HTTP rather than opening `index.html` with `file://`.
 
 ## Modularity
 
-Organize the frontend into modules and meaningful UI components. A modular structure should make the application easier to reason about, allow parts to be developed and tested in isolation, and reduce unintended interactions.
+Organize the frontend into modules and meaningful UI components. A modular structure should make the frontend easier to reason about, allow parts to be developed and tested in isolation, and reduce unintended interactions.
 
 JavaScript ES modules and Web Components solve related but different problems:
 
@@ -323,34 +323,8 @@ Consider the following when designing component interfaces:
 
 - Do not reflect complex objects into attributes. Use JavaScript properties for objects and arrays.
 - Avoid redundant state. If an attribute is the source of truth for a simple configuration value, derive the property getter from that attribute instead of maintaining a second copy.
-- Validate attribute values and define sensible defaults.
-- Avoid unnecessary rendering when an attribute has not actually changed.
-- Methods should represent meaningful operations rather than merely duplicating property setters. For example, `refresh()` or `select()` may be meaningful methods; a `setLayout()` method is usually unnecessary if a `layout` property already exists.
-- Define valid configuration combinations and the behaviour for invalid values.
-
-### BSSID component
-
-The BSSID entry is implemented in
-`frontend/js/features/network/components/bssid-entry/bssid-entry.js`.
-Its agreed visual design and detailed data contract are documented in
-[BSSID entry design](bssid-entry-design.md).
-
-The public interface is intentionally small:
-
-- The `view` attribute selects `full`, `summary`, or `tag`. When absent,
-  the full view is the implicit default and no attribute is added. Invalid
-  non-empty values fall back to `full`; removing the attribute restores the
-  implicit default.
-- The `bssid` JavaScript property receives a normalized object containing
-  `mac`, `ssid`, `band`, and `frequency`.
-- Frequency is expressed in MHz.
-- Empty or missing SSIDs are displayed as `Hidden SSID`.
-
-The component is presentational and does not retrieve data. Consumers normalize
-persistent BSSID records or temporary scan observations before assigning the
-property. Until the live scan contract includes a band, the scan consumer derives
-it during normalization. The component does not distinguish live and saved
-records because that distinction does not currently change its presentation.
+- Validate at the component boundary and define how invalid values are handled.
+- Keep the public interface focused on real consumers and requirements.
 
 ### Composition with slots
 
@@ -460,9 +434,9 @@ The playground is intentionally simple:
 
 - `frontend/playground/index.json` is the explicit list of demos and their tab titles. The static file server does not need to provide directory listings, and the playground does not discover files automatically.
 - Each entry has a `file` property naming a local HTML file directly inside `frontend/playground/` and a `title` property for its tab.
-- Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos. Demo documents load Web Awesome's self-hosted stylesheet and loader and apply the Default theme and palette. The shell and demos use the available width by default. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
+- Each demo is a complete, standalone HTML document. The playground creates an iframe only for the selected demo and keeps exactly one active demo iframe. On initial load and every tab switch, it replaces the active panel's contents with the selected demo's iframe. Removing the previous iframe unloads its document and releases resources owned by that demo, including open SSE connections. Demos are not preloaded. Demo documents load Web Awesome's self-hosted stylesheet and loader and apply the Default theme and palette. The shell and demos use the available width by default. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
 - A demo should load the local Web Awesome stylesheet and loader, import its own AP Mapper component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
-- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to each demo iframe; individual demos map the propagated preference to Web Awesome's wa-light or wa-dark classes and follow the operating-system preference when the shell is set to System.
+- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to the active demo iframe; individual demos map the propagated preference to Web Awesome's wa-light or wa-dark classes and follow the operating-system preference when the shell is set to System.
 - Keep demo filenames in the manifest relative to `frontend/playground/`, but construct their iframe URLs with root-absolute paths. Use root-absolute paths for asset URLs, ES module imports, and fetch requests throughout the shell and demos, matching the current Axum hosting contract.
 
 To add a demo, create a standalone `.html` file in `frontend/playground/` and add its filename and visible tab title to `frontend/playground/index.json`. Do not add a separate tab implementation to `main.js`; the manifest is the source of truth for the tabs.
@@ -508,8 +482,6 @@ Keep `main.js` small: it should load the components needed by the playground and
 The frontend must remain usable on desktop and tablet-sized screens. Phone-sized layouts are not a requirement for the initial application.
 
 Design components and page layouts to adapt to the available viewport rather than assuming a fixed desktop width. At tablet widths, content should reflow or resize so that the primary interface remains usable without unintended horizontal overflow. Components should avoid hard-coded dimensions that prevent their parent layout from adapting; use flexible sizing and CSS layout primitives where appropriate.
-
-The exact breakpoints and tablet layout arrangements should be established by the views as they are implemented. Do not introduce a global breakpoint system or prescribe phone-specific layouts before there is a concrete need.
 
 ### Touch and pointer input
 
