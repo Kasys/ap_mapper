@@ -162,8 +162,13 @@ theme and palette are the baseline.
 The shell owns the theme selector and propagates explicit choices to each
 demo iframe through data-theme. Each demo applies the matching
 wa-light or wa-dark class and follows the operating-system preference
-when the shell is set to System. Keep demo asset references relative where
-possible so the frontend can be mounted under another URL prefix later.
+when the shell is set to System.
+
+Because Axum serves the contents of `frontend/` at the URL root, use
+root-absolute paths (`/...`) for frontend assets, ES module imports, demo
+iframes, and fetch requests. Do not use document-relative paths (`./...` or
+`../...`); they break when the same page is reached through a different URL
+path.
 
 ## AI documentation — required references
 
