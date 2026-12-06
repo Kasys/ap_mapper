@@ -66,7 +66,7 @@ class BssidList extends HTMLElement {
                 </wa-callout>
 
                 <wa-scroller class="results" orientation="vertical">
-                    <div class="wa-stack wa-gap-s" data-role="items">
+                    <div class="wa-stack wa-gap-2xs" data-role="items">
                         <wa-callout data-role="empty" variant="neutral" size="s">
                             Waiting for the first scan result…
                         </wa-callout>
