@@ -44,7 +44,6 @@ class BssidList extends HTMLElement {
                     min-height: 0;
                 }
 
-
                 .observation[hidden],
                 [hidden] {
                     display: none;
