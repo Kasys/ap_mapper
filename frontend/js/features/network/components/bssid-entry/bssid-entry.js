@@ -181,7 +181,7 @@ class BssidEntry extends HTMLElement {
 
                         <dt class="wa-visually-hidden">Frequency</dt>
                         <dd>
-                            <wa-badge class="wa-font-size-s" variant="brand" pill data-role="frequency-badge">
+                            <wa-badge class="wa-font-size-s" variant="neutral" pill data-role="frequency-badge">
                                 <span data-field="frequency"></span>
                                 <wa-copy-button
                                     slot="end"
