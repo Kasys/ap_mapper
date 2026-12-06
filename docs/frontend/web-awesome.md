@@ -22,18 +22,25 @@ evaluation.
 
 The pinned package is `@awesome.me/webawesome@3.15.0`. The source package is
 not copied into the repository as a runtime dependency. Instead, the
-`frontend/vendor/webawesome/install.ps1` script downloads the exact npm
-release and prepares the self-hosted files under `frontend/vendor/webawesome/`.
+`frontend/vendor/webawesome/install.ps1` script downloads the exact package
+archive directly from the npm registry:
 
-Run it from the repository root:
+```text
+https://registry.npmjs.org/@awesome.me/webawesome/-/webawesome-3.15.0.tgz
+```
+
+Run the installer from the repository root:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File frontend/vendor/webawesome/install.ps1
 ```
 
-The script requires Node.js/npm and PowerShell. npm is only used to download
-the package; the application does not need npm at runtime and no build step is
-introduced.
+The installer requires PowerShell and Windows' built-in `tar.exe`, but does
+not require Node.js or npm. It downloads the archive with
+`Invoke-WebRequest`, extracts it, checks the package version and required
+assets, then prepares the local distribution under
+`frontend/vendor/webawesome/`. The existing distribution is left untouched
+if download, extraction, or validation fails.
 
 The installer copies:
 
@@ -41,6 +48,8 @@ The installer copies:
 - `dist/styles/` for themes, palettes, utilities, and native styles.
 - `dist/skills/` for AI Agent Skills.
 - `dist/llms.txt` for the complete component API reference.
+- `package.json`, `LICENSE.md`, and `VERSION` for package metadata,
+  licensing, and version tracking.
 
 The playground loads these local files. It does not contact a Web Awesome CDN.
 Keep the generated distribution together so the loader can resolve its local
