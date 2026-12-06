@@ -84,8 +84,8 @@ class BssidEntry extends HTMLElement {
                 wa-card::after {
                     content: "";
                     position: absolute;
-                    inset: 0;
-                    border-radius: inherit;
+                    inset: var(--wa-panel-border-width);
+                    border-radius: calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width));
                     background: color-mix(in srgb, var(--wa-color-danger-fill-loud) 18%, transparent);
                     pointer-events: none;
                     transform: scaleX(0);
