@@ -72,6 +72,7 @@ class BssidEntry extends HTMLElement {
             <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/utilities.css">
             <style>
                 :host { display: block; container-type: inline-size; }
+                :host([view="tag"]) { display: inline-block; }
 
                 dl { margin: 0; }
                 dd { margin: 0; }
@@ -277,7 +278,7 @@ class BssidEntry extends HTMLElement {
     render() {
         this._cardElement.setAttribute(
             "appearance",
-            this.view === "summary" ? "plain" : "outlined"
+            "outlined"
         );
 
         const data = this._bssid ?? {};
