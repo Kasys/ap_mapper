@@ -106,6 +106,20 @@ class BssidEntry extends HTMLElement {
                     gap: var(--wa-space-s);
                 }
 
+                :host([view="summary"]) [data-role="ssid"] {
+                    grid-area: ssid;
+                    min-width: 0;
+                }
+
+                :host([view="summary"]) [data-role="mac"] {
+                    grid-area: mac;
+                }
+
+                :host([view="summary"]) [data-role="badges"] {
+                    grid-area: badges;
+                    flex-wrap: nowrap;
+                }
+
                 :host([view="summary"]) .label { display: none; }
 
                 :host([view="summary"]) [data-role="ssid"] [data-copy-control],
