@@ -407,9 +407,6 @@ frontend/
     web-awesome-bssid.html   # Web Awesome component composition demo
   js/
     main.js                  # playground tab and theme handling
-    shared/
-      styles/
-        button-styles.js     # shared constructable stylesheet, when needed
     features/
       network/
         components/
