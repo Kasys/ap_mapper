@@ -325,7 +325,24 @@ class BssidList extends HTMLElement {
         }
 
         this._setStatus("", "neutral", true);
+        this._sortEntries();
         this._renderCount();
+    }
+
+    _sortEntries() {
+        const sorted = [...this._observations.values()].sort((a, b) => {
+            const ssidA = a.bssid.ssid.trim().toLocaleLowerCase();
+            const ssidB = b.bssid.ssid.trim().toLocaleLowerCase();
+            const ssidOrder = ssidA.localeCompare(ssidB);
+
+            if (ssidOrder !== 0) return ssidOrder;
+
+            return a.bssid.mac.localeCompare(b.bssid.mac);
+        });
+
+        for (const item of sorted) {
+            this._itemsElement.append(item.wrapper);
+        }
     }
 
     _startScanAgeTimer() {
