@@ -58,10 +58,11 @@ function getFrequencyColor(frequency, band) {
  * Presentational BSSID Web Component.
  * @property {{mac: string, ssid: string, band: string, frequency: number} | null} bssid
  * @attribute view - "full" (default when absent), "summary", or "tag".
+ * @attribute stale - Mutes the entry and animates a 10-second red progress bar.
  * Frequency is in MHz. An empty SSID is displayed as "Hidden SSID".
  */
 class BssidEntry extends HTMLElement {
-    static observedAttributes = ["view"];
+    static observedAttributes = ["view", "stale"];
 
     constructor() {
         super();
@@ -74,6 +75,39 @@ class BssidEntry extends HTMLElement {
                 :host { display: block; container-type: inline-size; }
                 :host([view="tag"]) { display: inline-block; }
                 :host([view="tag"]) wa-card { width: max-content; max-width: 100%; }
+
+                wa-card {
+                    position: relative;
+                }
+
+                wa-card::after {
+                    content: "";
+                    position: absolute;
+                    inset-inline-start: 0;
+                    inset-block-end: 0;
+                    width: 0;
+                    height: var(--wa-space-3xs);
+                    border-end-start-radius: inherit;
+                    border-end-end-radius: inherit;
+                    background: var(--wa-color-danger-fill-loud);
+                    pointer-events: none;
+                    transition: none;
+                }
+
+                :host([stale]) wa-card::after {
+                    width: 100%;
+                    transition: width 10s linear;
+                }
+
+                :host([stale]) .content {
+                    opacity: 0.65;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    :host([stale]) wa-card::after {
+                        transition-duration: 0s;
+                    }
+                }
 
                 dl { margin: 0; }
                 dd { margin: 0; }
@@ -279,6 +313,14 @@ class BssidEntry extends HTMLElement {
 
     set view(value) {
         this.setAttribute("view", value);
+    }
+
+    get stale() {
+        return this.hasAttribute("stale");
+    }
+
+    set stale(value) {
+        this.toggleAttribute("stale", Boolean(value));
     }
 
     render() {
