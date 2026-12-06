@@ -41,8 +41,8 @@ function getFrequencyColor(frequency, band) {
     if (position === null) {
         return null;
     }
-    const lowerTint = position <= 0.5 ? 700 : 800;
-    const upperTint = position <= 0.5 ? 800 : 900;
+    const lowerTint = position <= 0.5 ? 20 : 30;
+    const upperTint = position <= 0.5 ? 30 : 40;
     const blend = position <= 0.5 ? position * 200 : (position - 0.5) * 200;
 
     return `color-mix(in srgb, var(--wa-color-${band.hue}-${lowerTint}) ${100 - blend}%, var(--wa-color-${band.hue}-${upperTint}) ${blend}%)`;
@@ -262,17 +262,21 @@ class BssidEntry extends HTMLElement {
         if (frequencyBand) {
             this._bandBadge.style.setProperty(
                 "--wa-color-fill-loud",
-                `var(--wa-color-${frequencyBand.hue}-800)`
+                `var(--wa-color-${frequencyBand.hue}-30)`
             );
+            this._bandBadge.style.setProperty("--wa-color-on-loud", "white");
         } else {
             this._bandBadge.style.removeProperty("--wa-color-fill-loud");
+            this._bandBadge.style.removeProperty("--wa-color-on-loud");
         }
 
         const frequencyColor = getFrequencyColor(data.frequency, frequencyBand);
         if (frequencyColor) {
             this._frequencyBadge.style.setProperty("--wa-color-fill-loud", frequencyColor);
+            this._frequencyBadge.style.setProperty("--wa-color-on-loud", "white");
         } else {
             this._frequencyBadge.style.removeProperty("--wa-color-fill-loud");
+            this._frequencyBadge.style.removeProperty("--wa-color-on-loud");
         }
 
         const copyValues = {
