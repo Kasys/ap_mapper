@@ -151,8 +151,9 @@ only for component-specific constraints that the utilities do not cover.
 
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
 It imports those component modules directly and loads the focused layout
-utility stylesheet in its Shadow DOM. Its remaining custom CSS is limited
-to text wrapping and host/card sizing.
+utility stylesheet in its Shadow DOM. Its only custom CSS rule preserves
+the `hidden` behavior when layout utilities set an explicit `display`
+value; no other component-specific CSS is currently needed.
 
 ## Playground
 
