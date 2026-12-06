@@ -1,26 +1,21 @@
 $ErrorActionPreference = "Stop"
 
 $Version = "3.15.0"
+$PackageUrl = "https://registry.npmjs.org/@awesome.me/webawesome/-/webawesome-$Version.tgz"
 $VendorDirectory = $PSScriptRoot
 $TemporaryDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("ap-mapper-webawesome-" + [guid]::NewGuid())
 
 try {
     New-Item -ItemType Directory -Path $TemporaryDirectory | Out-Null
 
-    Write-Host "Downloading @awesome.me/webawesome@$Version..."
-    & npm.cmd pack "@awesome.me/webawesome@$Version" --pack-destination $TemporaryDirectory
-    if ($LASTEXITCODE -ne 0) {
-        throw "npm pack failed. Make sure Node.js and npm are installed and available on PATH."
-    }
+    $ArchivePath = Join-Path $TemporaryDirectory "webawesome.tgz"
+    Write-Host "Downloading Web Awesome $Version..."
+    Invoke-WebRequest -Uri $PackageUrl -OutFile $ArchivePath
 
-    $Archive = Get-ChildItem -Path $TemporaryDirectory -Filter "*.tgz" | Select-Object -First 1
-    if (-not $Archive) {
-        throw "npm pack did not produce a package archive."
-    }
-
-    & tar.exe -xzf $Archive.FullName -C $TemporaryDirectory
+    Write-Host "Extracting package..."
+    & tar.exe -xzf $ArchivePath -C $TemporaryDirectory
     if ($LASTEXITCODE -ne 0) {
-        throw "Could not extract the Web Awesome package."
+        throw "Could not extract the Web Awesome package. Make sure Windows tar.exe is available."
     }
 
     $PackageDirectory = Join-Path $TemporaryDirectory "package"
@@ -46,6 +41,18 @@ try {
         }
     }
 
+    # Prepare the complete distribution before replacing the current vendor files.
+    $StagingDirectory = Join-Path $TemporaryDirectory "vendor"
+    New-Item -ItemType Directory -Path $StagingDirectory | Out-Null
+    Copy-Item (Join-Path $PackageDirectory "dist-cdn") $StagingDirectory -Recurse
+    New-Item -ItemType Directory -Path (Join-Path $StagingDirectory "dist") | Out-Null
+    Copy-Item (Join-Path $PackageDirectory "dist/styles") (Join-Path $StagingDirectory "dist") -Recurse
+    Copy-Item (Join-Path $PackageDirectory "dist/skills") (Join-Path $StagingDirectory "dist") -Recurse
+    Copy-Item (Join-Path $PackageDirectory "dist/llms.txt") (Join-Path $StagingDirectory "dist") -Force
+    Copy-Item (Join-Path $PackageDirectory "package.json") $StagingDirectory -Force
+    Copy-Item (Join-Path $PackageDirectory "LICENSE.md") $StagingDirectory -Force
+    Set-Content -Path (Join-Path $StagingDirectory "VERSION") -Value $Version -NoNewline
+
     foreach ($Directory in @("dist-cdn", "dist")) {
         $Destination = Join-Path $VendorDirectory $Directory
         if (Test-Path $Destination) {
@@ -53,17 +60,12 @@ try {
         }
     }
 
-    Copy-Item (Join-Path $PackageDirectory "dist-cdn") $VendorDirectory -Recurse
-    New-Item -ItemType Directory -Path (Join-Path $VendorDirectory "dist") | Out-Null
-    Copy-Item (Join-Path $PackageDirectory "dist/styles") (Join-Path $VendorDirectory "dist") -Recurse
-    Copy-Item (Join-Path $PackageDirectory "dist/skills") (Join-Path $VendorDirectory "dist") -Recurse
-    Copy-Item (Join-Path $PackageDirectory "dist/llms.txt") (Join-Path $VendorDirectory "dist") -Force
-    Copy-Item (Join-Path $PackageDirectory "package.json") $VendorDirectory -Force
+    Copy-Item (Join-Path $StagingDirectory "dist-cdn") $VendorDirectory -Recurse
+    Copy-Item (Join-Path $StagingDirectory "dist") $VendorDirectory -Recurse
+    Copy-Item (Join-Path $StagingDirectory "package.json") $VendorDirectory -Force
+    Copy-Item (Join-Path $StagingDirectory "LICENSE.md") $VendorDirectory -Force
+    Copy-Item (Join-Path $StagingDirectory "VERSION") $VendorDirectory -Force
 
-    $LicensePath = Join-Path $PackageDirectory "LICENSE.md"
-    Copy-Item $LicensePath (Join-Path $VendorDirectory "LICENSE.md") -Force
-
-    Set-Content -Path (Join-Path $VendorDirectory "VERSION") -Value $Version -NoNewline
     Write-Host "Web Awesome $Version is ready in $VendorDirectory."
 }
 finally {
