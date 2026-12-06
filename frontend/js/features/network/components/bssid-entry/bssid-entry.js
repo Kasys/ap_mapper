@@ -17,7 +17,7 @@ class BssidEntry extends HTMLElement {
         this.attachShadow({ mode: "open" });
         this._bssid = null;
 
-        const styles = \`
+        const styles = `
             :host {
                 display: block;
                 min-width: 0;
@@ -42,9 +42,9 @@ class BssidEntry extends HTMLElement {
             wa-badge {
                 font-size: var(--wa-font-size-s);
             }
-        \`;
+        `;
 
-        const template = \`
+        const template = `
             <wa-card class="full" aria-label="BSSID details">
                 <div class="full-content wa-flank wa-flank:end wa-gap-l">
                     <div class="properties wa-grid wa-gap-l" style="--min-column-size: 28ch;">
@@ -62,9 +62,9 @@ class BssidEntry extends HTMLElement {
                             </span>
                         </section>
 
-                        <section class="property">
-                            <span class="label">SSID</span>
-                            <span class="value">
+                        <section class="property wa-stack wa-gap-2xs">
+                            <span class="label wa-caption-m wa-color-text-quiet">SSID</span>
+                            <span class="value wa-cluster wa-gap-xs">
                                 <span class="summary-ssid" data-field="ssid"></span>
                                 <wa-copy-button data-copy="ssid"
                                     copy-label="Copy SSID"
@@ -120,7 +120,7 @@ class BssidEntry extends HTMLElement {
             </div>
 
             <code class="tag" data-field="mac" hidden></code>
-        \`;
+        `;
 
         const style = document.createElement("style");
         style.textContent = styles;
