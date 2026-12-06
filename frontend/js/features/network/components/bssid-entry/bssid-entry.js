@@ -19,6 +19,8 @@ class BssidEntry extends HTMLElement {
             <style>
                 :host { display: block; container-type: inline-size; }
 
+                dd { margin: 0; }
+
                 :host(:not([view="summary"]):not([view="tag"])) .content {
                     display: grid;
                     grid-template-columns: minmax(0, 1fr) auto;
@@ -39,16 +41,6 @@ class BssidEntry extends HTMLElement {
                 }
 
                 :host([view="summary"]) .label { display: none; }
-
-                :host([view="summary"]) [data-role="mac"],
-                :host([view="summary"]) [data-role="ssid"],
-                :host([view="summary"]) [data-role="badges"] {
-                    flex-direction: row;
-                }
-
-                :host([view="summary"]) [data-role="badges"] {
-                    flex-wrap: wrap;
-                }
 
                 :host([view="summary"]) [data-role="ssid"] [data-copy-control],
                 :host([view="summary"]) [data-role="badges"] [data-copy-control] {
@@ -81,71 +73,79 @@ class BssidEntry extends HTMLElement {
             </style>
 
             <wa-card aria-label="BSSID details">
-                <div class="content wa-cluster wa-gap-l">
+                <dl class="content wa-cluster wa-gap-l">
                     <div class="wa-stack wa-gap-2xs" data-role="mac">
-                        <span class="label wa-caption-xs">MAC address</span>
-                        <span class="value wa-cluster wa-gap-xs">
+                        <dt class="label wa-caption-xs">MAC address</dt>
+                        <dd class="value wa-cluster wa-gap-xs">
                             <code data-field="mac"></code>
-                            <span data-copy-control="mac">
-                                <wa-copy-button
-                                    data-copy="mac"
-                                    copy-label="Copy MAC address"
-                                    success-label="MAC address copied"
-                                    error-label="Could not copy mac address"
-                                    feedback-duration="2000"
-                                    tooltip="full"
-                                ></wa-copy-button>
-                            </span>
-                        </span>
+                            <wa-copy-button
+                                data-copy="mac"
+                                copy-label="Copy MAC address"
+                                success-label="MAC address copied"
+                                error-label="Could not copy mac address"
+                                feedback-duration="2000"
+                                tooltip="full"
+                                data-copy-control="mac"
+                            ></wa-copy-button>
+                        </dd>
                     </div>
 
                     <div class="wa-stack wa-gap-2xs" data-role="ssid">
-                        <span class="label wa-caption-xs">SSID</span>
-                        <span class="value wa-cluster wa-gap-xs">
+                        <dt class="label wa-caption-xs">SSID</dt>
+                        <dd class="value wa-cluster wa-gap-xs">
                             <span data-field="ssid"></span>
-                            <span data-copy-control="ssid">
-                                <wa-copy-button
-                                    data-copy="ssid"
-                                    copy-label="Copy SSID"
-                                    success-label="SSID copied"
-                                    error-label="Could not copy ssid"
-                                    feedback-duration="2000"
-                                    tooltip="full"
-                                ></wa-copy-button>
-                            </span>
-                        </span>
+                            <wa-copy-button
+                                data-copy="ssid"
+                                copy-label="Copy SSID"
+                                success-label="SSID copied"
+                                error-label="Could not copy ssid"
+                                feedback-duration="2000"
+                                tooltip="full"
+                                data-copy-control="ssid"
+                            ></wa-copy-button>
+                        </dd>
                     </div>
 
-                    <div class="wa-stack wa-gap-xs wa-align-items-start" data-role="badges">
-                        <wa-badge class="wa-font-size-s" variant="brand" pill>
-                            <span data-field="band"></span>
-                            <span slot="end" data-copy-control="band">
-                                <wa-copy-button
-                                    data-copy="band"
-                                    copy-label="Copy band"
-                                    success-label="Band copied"
-                                    error-label="Could not copy band"
-                                    feedback-duration="2000"
-                                    tooltip="full"
-                                ></wa-copy-button>
-                            </span>
-                        </wa-badge>
+                    <div class="wa-cluster wa-gap-xs" data-role="badges">
+                        <div class="wa-stack wa-gap-2xs">
+                            <dt class="wa-visually-hidden">Band</dt>
+                            <dd>
+                                <wa-badge class="wa-font-size-s" variant="brand" pill>
+                                    <span data-field="band"></span>
+                                    <wa-copy-button
+                                        slot="end"
+                                        data-copy="band"
+                                        copy-label="Copy band"
+                                        success-label="Band copied"
+                                        error-label="Could not copy band"
+                                        feedback-duration="2000"
+                                        tooltip="full"
+                                        data-copy-control="band"
+                                    ></wa-copy-button>
+                                </wa-badge>
+                            </dd>
+                        </div>
 
-                        <wa-badge class="wa-font-size-s" variant="neutral" pill>
-                            <span data-field="frequency"></span>
-                            <span slot="end" data-copy-control="frequency">
-                                <wa-copy-button
-                                    data-copy="frequency"
-                                    copy-label="Copy frequency"
-                                    success-label="Frequency copied"
-                                    error-label="Could not copy frequency"
-                                    feedback-duration="2000"
-                                    tooltip="full"
-                                ></wa-copy-button>
-                            </span>
-                        </wa-badge>
+                        <div class="wa-stack wa-gap-2xs">
+                            <dt class="wa-visually-hidden">Frequency</dt>
+                            <dd>
+                                <wa-badge class="wa-font-size-s" variant="neutral" pill>
+                                    <span data-field="frequency"></span>
+                                    <wa-copy-button
+                                        slot="end"
+                                        data-copy="frequency"
+                                        copy-label="Copy frequency"
+                                        success-label="Frequency copied"
+                                        error-label="Could not copy frequency"
+                                        feedback-duration="2000"
+                                        tooltip="full"
+                                        data-copy-control="frequency"
+                                    ></wa-copy-button>
+                                </wa-badge>
+                            </dd>
+                        </div>
                     </div>
-                </div>
+                </dl>
             </wa-card>
         `;
 
