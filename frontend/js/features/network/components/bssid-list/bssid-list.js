@@ -230,9 +230,7 @@ class BssidList extends HTMLElement {
         }
 
         for (const [key, item] of this._observations) {
-            if (!seen.has(key) && !item.entry.stale) {
-                item.entry.stale = true;
-            }
+            item.entry.stale = !seen.has(key);
         }
 
         this._hasReceivedSnapshot = true;
