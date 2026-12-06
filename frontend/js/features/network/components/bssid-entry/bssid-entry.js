@@ -1,3 +1,7 @@
+import "/vendor/webawesome/dist-cdn/components/card/card.js";
+import "/vendor/webawesome/dist-cdn/components/badge/badge.js";
+import "/vendor/webawesome/dist-cdn/components/copy-button/copy-button.js";
+
 /**
  * Presentational BSSID Web Component.
  * @property {{mac: string, ssid: string, band: string, frequency: number} | null} bssid
@@ -12,9 +16,8 @@ class BssidEntry extends HTMLElement {
 
         this.attachShadow({ mode: "open" });
         this._bssid = null;
-        this._timers = new Map();
 
-        const styles = `
+        const styles = \`
             :host {
                 display: block;
                 min-width: 0;
@@ -31,114 +34,77 @@ class BssidEntry extends HTMLElement {
                 display: none !important;
             }
 
-            .full {
+            wa-card {
+                width: 100%;
+            }
+
+            .full-content {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
                 align-items: center;
-                gap: 1rem;
-                padding: .875rem 1rem;
-                border: 1px solid var(--wa-color-surface-border, currentColor);
-                border-radius: .5rem;
-                background: var(--wa-color-surface-default, transparent);
+                gap: var(--wa-space-l);
+                min-width: 0;
             }
 
             .properties {
                 display: grid;
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: .875rem;
+                gap: var(--wa-space-l);
                 min-width: 0;
             }
 
             .property {
                 display: grid;
-                gap: .2rem;
+                gap: var(--wa-space-2xs);
                 min-width: 0;
             }
 
             .label {
-                color: var(--wa-color-text-quiet, currentColor);
-                font-size: .75rem;
+                color: var(--wa-color-text-quiet);
+                font-size: var(--wa-font-size-xs);
             }
 
             .value {
                 display: flex;
                 align-items: center;
-                gap: .4rem;
+                gap: var(--wa-space-xs);
                 min-width: 0;
-                font-size: .9rem;
             }
 
-            .text {
+            .value code,
+            .summary-mac {
+                font-family: var(--wa-font-family-code, monospace);
+                white-space: nowrap;
+            }
+
+            .value code {
                 min-width: 0;
                 overflow-wrap: anywhere;
-            }
-
-            .mac .text,
-            .summary-mac {
-                font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-                white-space: nowrap;
             }
 
             .badges {
                 display: flex;
                 flex-direction: column;
-                align-items: stretch;
-                gap: .4rem;
+                align-items: flex-start;
+                gap: var(--wa-space-xs);
             }
 
-            .badge {
-                display: inline-flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: .55rem;
-                padding: .3rem .55rem;
-                border: 1px solid var(--wa-color-surface-border, currentColor);
-                border-radius: 999px;
-                background: var(--wa-color-brand-fill-quiet);
-                font-size: .78rem;
-                white-space: nowrap;
+            wa-badge {
+                font-size: var(--wa-font-size-s);
             }
 
             .summary {
                 display: flex;
                 align-items: center;
                 flex-wrap: wrap;
-                gap: .65rem;
-                width: 100%;
+                gap: var(--wa-space-m);
                 min-width: 0;
-                padding: .2rem 0;
             }
-
-            .summary-mac {
-                font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-                white-space: nowrap;
-            }
-
-            .badges {
-                display: flex;
-                flex-direction: column;
-                align-items: stretch;
-                gap: .4rem;
-            }
-
-            .badge {
-                display: inline-flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: .55rem;
-                padding: .3rem .55rem;
-                border: 1px solid var(--wa-color-surface-border, currentColor);
-                border-radius: 999px;
-                background: var(--wa-color-brand-fill-quiet);
-                font-size: .78rem;
-                white-space: nowrap;
-            }
-
 
             .summary-mac {
                 display: inline-flex;
                 align-items: center;
-                gap: .35rem;
+                gap: var(--wa-space-xs);
             }
 
             .summary-ssid {
@@ -146,85 +112,22 @@ class BssidEntry extends HTMLElement {
                 overflow-wrap: anywhere;
             }
 
-            .summary .badge {
-                flex: 0 0 auto;
-            }
-
             .tag {
                 display: inline-block;
-                padding: .25rem .5rem;
-                border-radius: .3rem;
-                background: var(--wa-color-surface-default, transparent);
-                font: .85rem ui-monospace, SFMono-Regular, Consolas, monospace;
-            }
-
-            button {
-                display: inline-grid;
-                place-items: center;
-                flex: 0 0 auto;
-                width: 2rem;
-                height: 2rem;
-                padding: 0;
-                border: 0;
-                border-radius: .35rem;
-                background: transparent;
-                color: var(--wa-color-text-quiet, currentColor);
-                cursor: pointer;
-                touch-action: manipulation;
-            }
-
-            button:hover {
-                background: var(--wa-color-neutral-fill-quiet);
-                color: var(--color-text, currentColor);
-            }
-
-            button:focus-visible {
-                outline: 2px solid var(--wa-color-focus, currentColor);
-                outline-offset: 2px;
-            }
-
-            button.copied {
-                background: var(--wa-color-success-fill-quiet);
-                color: var(--wa-color-success-on-quiet);
-            }
-
-            button svg {
-                width: 1rem;
-                height: 1rem;
-                fill: none;
-                stroke: currentColor;
-                stroke-width: 1.8;
-                stroke-linecap: round;
-                stroke-linejoin: round;
-            }
-
-            .status {
-                position: absolute;
-                width: 1px;
-                height: 1px;
-                padding: 0;
-                margin: -1px;
-                overflow: hidden;
-                clip: rect(0, 0, 0, 0);
-                white-space: nowrap;
-                border: 0;
+                font-family: var(--wa-font-family-code, monospace);
             }
 
             @container (max-width: 38rem) {
                 .properties {
                     grid-template-columns: minmax(0, 1fr);
-                    gap: .65rem;
-                }
-
-                .full {
-                    gap: .65rem;
-                    padding: .75rem;
+                    gap: var(--wa-space-m);
                 }
             }
 
             @container (max-width: 23rem) {
-                .full {
+                .full-content {
                     grid-template-columns: minmax(0, 1fr);
+                    gap: var(--wa-space-m);
                 }
 
                 .badges {
@@ -232,110 +135,95 @@ class BssidEntry extends HTMLElement {
                     flex-wrap: wrap;
                 }
             }
-        `;
+        \`;
 
-        const template = `
-            <section class="full" aria-label="BSSID details">
-                <div class="properties">
-                    <div class="property mac">
-                        <span class="label">MAC address</span>
-                        <span class="value">
-                            <span class="text" data-field="mac"></span>
-                            <button type="button" data-copy="mac" aria-label="Copy MAC address">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                                    <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                                </svg>
-                            </button>
-                        </span>
+        const template = \`
+            <wa-card class="full" aria-label="BSSID details">
+                <div class="full-content">
+                    <div class="properties">
+                        <section class="property">
+                            <span class="label">MAC address</span>
+                            <span class="value">
+                                <code data-field="mac"></code>
+                                <wa-copy-button data-copy="mac"
+                                    copy-label="Copy MAC address"
+                                    success-label="MAC address copied"
+                                    error-label="Could not copy MAC address"
+                                    feedback-duration="2000"
+                                    tooltip="full">
+                                </wa-copy-button>
+                            </span>
+                        </section>
+
+                        <section class="property">
+                            <span class="label">SSID</span>
+                            <span class="value">
+                                <span class="summary-ssid" data-field="ssid"></span>
+                                <wa-copy-button data-copy="ssid"
+                                    copy-label="Copy SSID"
+                                    success-label="SSID copied"
+                                    error-label="Could not copy SSID"
+                                    feedback-duration="2000"
+                                    tooltip="full">
+                                </wa-copy-button>
+                            </span>
+                        </section>
                     </div>
 
-                    <div class="property ssid">
-                        <span class="label">SSID</span>
-                        <span class="value">
-                            <span class="text" data-field="ssid"></span>
-                            <button type="button" data-copy="ssid" aria-label="Copy SSID">
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                    <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                                    <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                                </svg>
-                            </button>
-                        </span>
+                    <div class="badges">
+                        <wa-badge variant="brand" pill>
+                            <span data-field="band"></span>
+                            <wa-copy-button slot="end" data-copy="band"
+                                copy-label="Copy band"
+                                success-label="Band copied"
+                                error-label="Could not copy band"
+                                feedback-duration="2000"
+                                tooltip="full">
+                            </wa-copy-button>
+                        </wa-badge>
+
+                        <wa-badge variant="neutral" pill>
+                            <span data-field="frequency"></span>
+                            <wa-copy-button slot="end" data-copy="frequency"
+                                copy-label="Copy frequency"
+                                success-label="Frequency copied"
+                                error-label="Could not copy frequency"
+                                feedback-duration="2000"
+                                tooltip="full">
+                            </wa-copy-button>
+                        </wa-badge>
                     </div>
                 </div>
-
-                <div class="badges">
-                    <span class="badge">
-                        <span data-field="band"></span>
-                        <button type="button" data-copy="band" aria-label="Copy band">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                                <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                            </svg>
-                        </button>
-                    </span>
-
-                    <span class="badge">
-                        <span data-field="frequency"></span>
-                        <button type="button" data-copy="frequency" aria-label="Copy frequency">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                                <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                            </svg>
-                        </button>
-                    </span>
-                </div>
-            </section>
+            </wa-card>
 
             <div class="summary" aria-label="BSSID summary" hidden>
                 <span class="summary-mac">
-                    <span data-field="mac"></span>
-                    <button type="button" data-copy="mac" aria-label="Copy MAC address">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                            <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                        </svg>
-                    </button>
+                    <code data-field="mac"></code>
+                    <wa-copy-button data-copy="mac"
+                        copy-label="Copy MAC address"
+                        success-label="MAC address copied"
+                        error-label="Could not copy MAC address"
+                        feedback-duration="2000"
+                        tooltip="full">
+                    </wa-copy-button>
                 </span>
                 <span class="summary-ssid" data-field="ssid"></span>
-                <span class="badge"><span data-field="band"></span></span>
-                <span class="badge"><span data-field="frequency"></span></span>
+                <wa-badge variant="brand" pill data-field="band-badge"></wa-badge>
+                <wa-badge variant="neutral" pill data-field="frequency-badge"></wa-badge>
             </div>
 
-            <span class="tag" data-field="mac" hidden></span>
-
-            <span class="status" role="status" aria-live="polite"></span>
-        `;
+            <code class="tag" data-field="mac" hidden></code>
+        \`;
 
         const style = document.createElement("style");
         style.textContent = styles;
 
         this.shadowRoot.innerHTML = template;
         this.shadowRoot.prepend(style);
-
-        this._status = this.shadowRoot.querySelector(".status");
-
-        this.shadowRoot.addEventListener("click", event => {
-            const button = event.target instanceof Element
-                ? event.target.closest("button[data-copy]")
-                : null;
-
-            if (button) {
-                this._copy(button);
-            }
-        });
     }
 
     connectedCallback() {
         this.render();
-    }
-
-    disconnectedCallback() {
-        for (const timer of this._timers.values()) {
-            clearTimeout(timer);
-        }
-
-        this._timers.clear();
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
@@ -368,75 +256,44 @@ class BssidEntry extends HTMLElement {
         }
 
         const data = this._bssid ?? {};
+        const hasMac = typeof data.mac === "string" && data.mac.length > 0;
+        const hasSsid = typeof data.ssid === "string" && data.ssid.length > 0;
+        const hasBand = typeof data.band === "string" && data.band.length > 0;
+        const hasFrequency = Number.isFinite(data.frequency);
+
         const values = {
-            mac: data.mac ?? "—",
-            ssid: typeof data.ssid === "string" && data.ssid.trim()
-                ? data.ssid
-                : "Hidden SSID",
-            band: data.band ?? "Unknown band",
-            frequency: Number.isFinite(data.frequency)
-                ? data.frequency + " MHz"
-                : "Unknown frequency"
+            mac: hasMac ? data.mac : "—",
+            ssid: hasSsid ? data.ssid : "Hidden SSID",
+            band: hasBand ? data.band : "Unknown band",
+            frequency: hasFrequency ? data.frequency + " MHz" : "Unknown frequency"
         };
 
         for (const element of this.shadowRoot.querySelectorAll("[data-field]")) {
-            element.textContent = values[element.dataset.field];
+            const field = element.dataset.field;
+            if (field in values) {
+                element.textContent = values[field];
+            }
+        }
+
+        this.shadowRoot.querySelector('[data-field="band-badge"]').textContent = values.band;
+        this.shadowRoot.querySelector('[data-field="frequency-badge"]').textContent = values.frequency;
+
+        const copyValues = {
+            mac: hasMac ? data.mac : "",
+            ssid: hasSsid ? data.ssid : "",
+            band: hasBand ? data.band : "",
+            frequency: hasFrequency ? values.frequency : ""
+        };
+
+        for (const button of this.shadowRoot.querySelectorAll("wa-copy-button[data-copy]")) {
+            const value = copyValues[button.dataset.copy];
+            button.value = value;
+            button.disabled = value === "";
         }
 
         this.shadowRoot.querySelector(".full").hidden = this.view !== "full";
         this.shadowRoot.querySelector(".summary").hidden = this.view !== "summary";
         this.shadowRoot.querySelector(".tag").hidden = this.view !== "tag";
-    }
-
-    async _copy(button) {
-        const field = button.dataset.copy;
-        const data = this._bssid ?? {};
-        const value = field === "frequency" && Number.isFinite(data.frequency)
-            ? data.frequency + " MHz"
-            : data[field];
-
-        if (value === undefined || value === null || value === "") {
-            return;
-        }
-
-        try {
-            await navigator.clipboard.writeText(String(value));
-
-            if (!this.isConnected) {
-                return;
-            }
-
-            const previous = this._timers.get(button);
-            if (previous) {
-                clearTimeout(previous);
-            }
-
-            const accessibleField = field === "mac" ? "MAC address" : field;
-            button.classList.add("copied");
-            button.setAttribute("aria-label", "Copied " + accessibleField);
-            button.innerHTML = `
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6"></path>
-                </svg>
-            `;
-
-            this._status.textContent = field + " copied";
-
-            this._timers.set(button, setTimeout(() => {
-                button.classList.remove("copied");
-                button.setAttribute("aria-label", "Copy " + accessibleField);
-                button.innerHTML = `
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="8" y="8" width="12" height="12" rx="2"></rect>
-                        <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"></path>
-                    </svg>
-                `;
-                this._timers.delete(button);
-            }, 2000));
-        } catch (error) {
-            this._status.textContent = "Could not copy " + field;
-            console.warn("Could not copy BSSID value to the clipboard.", error);
-        }
     }
 }
 
