@@ -36,7 +36,7 @@ The `view` attribute is the single source of presentation state:
 
 Copy-button visibility is fixed by the selected view: all four properties in `full`, only MAC in `summary`, and none in `tag`. There is no separate public option to customize individual copy buttons; add one only if a concrete consumer requirement emerges.
 
-The full and tag views use the outlined card appearance. Summary uses the plain appearance and sets the card's documented `--spacing` custom property to zero.
+All views use the outlined card appearance. Summary sets the card's documented `--spacing` custom property to zero to keep its contents compact.
 
 ## Full view
 
@@ -62,11 +62,11 @@ The summary view is a compact representation containing:
 - Band badge.
 - Frequency badge.
 
-All four values share a single horizontal row: SSID, MAC address, band, and frequency. The summary card has no internal padding or border, and its fields have no labels. The SSID takes the flexible space while the MAC and badges remain compact. Only the MAC address has a copy button.
+All four values share a single horizontal row: SSID, MAC address, band, and frequency. The summary card retains its outline while removing internal padding, and its fields have no labels. The SSID takes the flexible space while the MAC and badges remain compact. Only the MAC address has a copy button.
 
 ## Tag view
 
-The tag view displays only the MAC address inside the card. It has no additional properties or copy controls.
+The tag view displays only the MAC address inside the card. It has no additional properties or copy controls. The component host shrinks to the card's content width instead of occupying the full available row.
 
 ## Shared presentation behaviour
 
