@@ -57,12 +57,13 @@ function getFrequencyColor(frequency, band) {
 /**
  * Presentational BSSID Web Component.
  * @property {{mac: string, ssid: string, band: string, frequency: number} | null} bssid
+ * @property {boolean} stale - Whether the entry is marked as stale.
  * @attribute view - "full" (default when absent), "summary", or "tag".
  * @attribute stale - Mutes the entry and animates a 10-second red progress bar.
  * Frequency is in MHz. An empty SSID is displayed as "Hidden SSID".
  */
 class BssidEntry extends HTMLElement {
-    static observedAttributes = ["view", "stale"];
+    static observedAttributes = ["view"];
 
     constructor() {
         super();
