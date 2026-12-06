@@ -25,7 +25,7 @@ A unit test in `src/db/mod.rs` verifies that initializing a file-backed database
 
 ### Frontend hosting
 
-`tests/api/frontend.rs` verifies that the application serves the frontend index document at `/` and a static stylesheet under `/styles/`.
+`tests/api/frontend.rs` verifies that the application serves the frontend index document at `/`. The former static stylesheet test targeted the removed custom frontend stylesheet and has been deleted; Web Awesome assets are now served from the self-hosted vendor distribution.
 
 ### Access points
 
