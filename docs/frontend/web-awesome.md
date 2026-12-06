@@ -100,12 +100,14 @@ Our preferred approach is component-first:
    Web Components and their Shadow DOMs.
 3. Minimize custom CSS. Use Web Awesome component APIs and semantic tokens
    for appearance and behavior whenever they cover the requirement.
-4. Keep custom CSS for structural requirements that Web Awesome components
-   do not cover adequately.
-5. Consider Web Awesome layout utility classes at the document/page level.
-   Ask before introducing layout utility classes instead of components.
-   Do not add layout utility stylesheet imports to component Shadow DOMs
-   merely to reproduce layouts that can be composed from components.
+4. Prefer Web Awesome layout utilities for structural composition. They are
+   especially useful inside Shadow DOM components when they replace custom
+   flex/grid rules and reduce component CSS.
+5. Load the focused
+   `/vendor/webawesome/dist-cdn/styles/utilities.css` stylesheet inside a
+   component Shadow DOM when its utility classes are used. Keep the import
+   scoped to components that need it; do not load the complete
+   `webawesome.css` theme and component stylesheet there.
 
 Use semantic color tokens such as --wa-color-surface-default,
 --wa-color-surface-border, --wa-color-text-normal,
@@ -136,16 +138,21 @@ component directly from the self-hosted distribution. Each Web Awesome
 component encapsulates its own component styles, and its module imports any
 dependencies it requires.
 
-The AP Mapper Shadow DOM still needs its own small structural styles for
-layout that is specific to its composition. Do not import the general layout
-utility stylesheet into a component Shadow DOM just to reproduce layout
-utilities; prefer Web Awesome components and ask before using layout utility
-classes in place of components.
+Web Awesome utility classes are ordinary CSS classes, so their stylesheet
+must be available inside the Shadow DOM where they are used. Import
+`/vendor/webawesome/dist-cdn/styles/utilities.css` as a stylesheet link in
+that component's shadow root. This focused stylesheet provides layout and
+companion utilities without loading another copy of the theme or component
+styles. Only components that use the utilities need the import.
+
+Use Web Awesome components for semantic controls and content containers;
+use layout utilities to arrange them and native elements. Keep custom CSS
+only for component-specific constraints that the utilities do not cover.
 
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
-It imports those component modules directly. Its component-local CSS is
-limited to the responsive arrangement of its content and uses inherited
-Web Awesome tokens.
+It imports those component modules directly and loads the focused layout
+utility stylesheet in its Shadow DOM. Its remaining custom CSS is limited
+to text wrapping and host/card sizing.
 
 ## Playground
 
