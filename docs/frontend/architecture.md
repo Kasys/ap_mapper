@@ -166,11 +166,26 @@ custom layout CSS. Load the focused utility stylesheet inside a Shadow DOM
 when a component uses those utilities.
 
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
-One card and one static set of fields serve all three views. The `view`
-attribute controls visibility and structural layout through component-local
-CSS; JavaScript updates field values and copy-button state only. Web Awesome
-layout utilities provide common spacing and alignment, while small structural
-CSS rules define the view-specific grid and container-width breakpoint.
+One card and one static set of fields serve all three views. Its markup is
+semantic HTML: a description list (`dl`) groups each property using
+`dt`/`dd` pairs. Web Awesome layout utilities provide common spacing and
+alignment directly on those semantic elements; component-local CSS is limited
+to view-specific visibility, the full-view grid, and its container-width
+breakpoint.
+
+The `view` attribute is the single source of presentation state. CSS controls
+which fields and copy buttons are visible and how the shared markup is laid
+out. JavaScript handles BSSID data only: it updates field text, copy-button
+values, and disabled states. It does not construct, move, or toggle the
+visibility of elements. Stable `data-role`, `data-field`, and
+`data-copy-control` hooks connect the static markup to component-local CSS
+and JavaScript without becoming public configuration.
+
+Keep view-specific behaviour declarative when CSS can express it. Do not add
+configuration attributes or JavaScript state for hypothetical customization;
+extend the public interface only when the component has a concrete consumer
+requirement. In particular, copy-button visibility is a fixed part of each
+BSSID view, not an independently configurable option.
 
 ## Component configuration and composition
 
@@ -481,3 +496,7 @@ The current architectural decisions are:
 16. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
 17. Keep the interface responsive for desktop and tablet-sized viewports; phone-sized layouts are not required.
 18. Support touch input throughout the frontend. Hover may supplement interaction but must never be the only way to access information or actions; map navigation must account for touch gestures.
+19. Prefer one static, semantic Shadow DOM structure for components with multiple
+    presentation views. Use declarative host attributes and component-local CSS
+    to control presentation; keep JavaScript focused on data and behaviour.
+    Do not add public customization options without a concrete requirement.
