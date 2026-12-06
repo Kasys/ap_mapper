@@ -44,8 +44,14 @@ function getFrequencyColor(frequency, band) {
     const lowerTint = position <= 0.5 ? 20 : 30;
     const upperTint = position <= 0.5 ? 30 : 40;
     const blend = position <= 0.5 ? position * 200 : (position - 0.5) * 200;
+    const darkLowerTint = 100 - lowerTint;
+    const darkUpperTint = 100 - upperTint;
 
-    return `color-mix(in srgb, var(--wa-color-${band.hue}-${lowerTint}) ${100 - blend}%, var(--wa-color-${band.hue}-${upperTint}) ${blend}%)`;
+    return `color-mix(
+        in srgb,
+        light-dark(var(--wa-color-${band.hue}-${lowerTint}), var(--wa-color-${band.hue}-${darkLowerTint})) ${100 - blend}%,
+        light-dark(var(--wa-color-${band.hue}-${upperTint}), var(--wa-color-${band.hue}-${darkUpperTint})) ${blend}%
+    )`;
 }
 
 /**
@@ -262,9 +268,12 @@ class BssidEntry extends HTMLElement {
         if (frequencyBand) {
             this._bandBadge.style.setProperty(
                 "--wa-color-fill-loud",
-                `var(--wa-color-${frequencyBand.hue}-30)`
+                `light-dark(var(--wa-color-${frequencyBand.hue}-30), var(--wa-color-${frequencyBand.hue}-70))`
             );
-            this._bandBadge.style.setProperty("--wa-color-on-loud", "white");
+            this._bandBadge.style.setProperty(
+                "--wa-color-on-loud",
+                `light-dark(var(--wa-color-${frequencyBand.hue}-95), var(--wa-color-${frequencyBand.hue}-10))`
+            );
         } else {
             this._bandBadge.style.removeProperty("--wa-color-fill-loud");
             this._bandBadge.style.removeProperty("--wa-color-on-loud");
@@ -273,7 +282,10 @@ class BssidEntry extends HTMLElement {
         const frequencyColor = getFrequencyColor(data.frequency, frequencyBand);
         if (frequencyColor) {
             this._frequencyBadge.style.setProperty("--wa-color-fill-loud", frequencyColor);
-            this._frequencyBadge.style.setProperty("--wa-color-on-loud", "white");
+            this._frequencyBadge.style.setProperty(
+                "--wa-color-on-loud",
+                `light-dark(var(--wa-color-${frequencyBand.hue}-95), var(--wa-color-${frequencyBand.hue}-10))`
+            );
         } else {
             this._frequencyBadge.style.removeProperty("--wa-color-fill-loud");
             this._frequencyBadge.style.removeProperty("--wa-color-on-loud");
