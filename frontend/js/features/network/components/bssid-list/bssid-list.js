@@ -56,7 +56,7 @@ class BssidList extends HTMLElement {
 
                 .observation[hidden],
                 [hidden] {
-                    display: none;
+                    display: none !important;
                 }
             </style>
 
@@ -105,7 +105,9 @@ class BssidList extends HTMLElement {
         this._bandFilterElement = this.shadowRoot.querySelector('[data-role="band-filter"]');
 
         this._ssidFilterElement.addEventListener("input", () => this._renderFilters());
+        this._ssidFilterElement.addEventListener("change", () => this._renderFilters());
         this._ssidFilterElement.addEventListener("wa-clear", () => this._renderFilters());
+        this._bandFilterElement.addEventListener("input", () => this._renderFilters());
         this._bandFilterElement.addEventListener("change", () => this._renderFilters());
     }
 
@@ -201,10 +203,10 @@ class BssidList extends HTMLElement {
             };
 
             if (existing) {
+                existing.bssid = data;
                 existing.entry.bssid = data;
                 existing.entry.stale = false;
                 existing.lastSeen = now;
-                existing.stale = false;
             } else {
                 const wrapper = document.createElement("div");
                 wrapper.className = "wa-stack wa-gap-2xs observation";
@@ -219,8 +221,8 @@ class BssidList extends HTMLElement {
                 this._observations.set(key, {
                     entry,
                     wrapper,
-                    lastSeen: now,
-                    stale: false
+                    bssid: data,
+                    lastSeen: now
                 });
             }
 
@@ -228,8 +230,7 @@ class BssidList extends HTMLElement {
         }
 
         for (const [key, item] of this._observations) {
-            if (!seen.has(key) && !item.stale) {
-                item.stale = true;
+            if (!seen.has(key) && !item.entry.stale) {
                 item.entry.stale = true;
             }
         }
@@ -290,7 +291,7 @@ class BssidList extends HTMLElement {
     _matchesFilters(item) {
         const ssidQuery = this._ssidFilterElement.value.trim().toLocaleLowerCase();
         const bandFilter = this._bandFilterElement.value;
-        const bssid = item.entry.bssid ?? {};
+        const bssid = item.bssid ?? {};
         const ssid = typeof bssid.ssid === "string" && bssid.ssid.trim()
             ? bssid.ssid.trim()
             : "Hidden SSID";
