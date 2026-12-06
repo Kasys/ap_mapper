@@ -21,11 +21,20 @@ The `view` attribute accepts `full`, `summary`, or `tag`. It defaults to `full`;
 
 Every view uses the same Web Awesome card and the same set of field elements. The component does not create separate view containers or move elements when the view changes.
 
-The `view` attribute is the single source of presentation state:
+The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are applied directly to these semantic elements and groups. The component uses stable internal hooks:
+- `data-role` identifies structural property groups.
+- `data-field` identifies dynamic value elements.
+- `data-copy-control` identifies copy buttons for view-specific CSS.
 
-- CSS selects the layout and visibility of fields based on the host's `view` attribute.
-- JavaScript updates field values and copy-button values and disabled states.
+These hooks are implementation details, not public configuration.
+
+The `view` attribute is the single source of presentation state:
+- CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute.
+- JavaScript updates field values and copy-button values and disabled states only.
+- JavaScript does not construct or move elements, or manage view visibility.
 - Changing the view does not require a JavaScript render or DOM updates.
+
+Copy-button visibility is fixed by the selected view: all four properties in `full`, only MAC in `summary`, and none in `tag`. There is no separate public option to customize individual copy buttons; add one only if a concrete consumer requirement emerges.
 
 The card uses its default appearance. Summary and tag views use the card's documented `--spacing` custom property to reduce internal spacing.
 
