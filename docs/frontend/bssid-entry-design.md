@@ -21,7 +21,7 @@ The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is 
 
 Every view uses the same Web Awesome card and the same set of field elements. The component does not create separate view containers or move elements when the view changes.
 
-The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are applied directly to these semantic elements and groups. The component uses stable internal hooks:
+The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are used on the nested property groups. The description list itself uses component-local grid rules for each view. The component uses stable internal hooks:
 - `data-role` identifies structural property groups.
 - `data-field` identifies dynamic value elements.
 - `data-copy-control` identifies copy buttons for view-specific CSS.
@@ -51,7 +51,7 @@ The full view displays all four properties.
   - SSID has a copy button beside its value.
   - Each badge has a copy button at the end of the badge.
 
-The component uses Web Awesome layout utilities for common spacing and alignment. A small amount of component-local CSS defines the view-specific grid and the container-width breakpoint.
+Nested property groups use Web Awesome layout utilities for common spacing and alignment. The description list uses component-local grid rules and Web Awesome spacing tokens; its browser-default margin is reset. A small amount of component-local CSS also defines view-specific visibility and the container-width breakpoint.
 
 ## Summary view
 
