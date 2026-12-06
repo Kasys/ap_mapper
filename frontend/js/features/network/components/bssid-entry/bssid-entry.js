@@ -250,7 +250,7 @@ class BssidEntry extends HTMLElement {
                                     success-label="Frequency copied"
                                     error-label="Could not copy frequency"
                                     feedback-duration="2000"
-                                    ></wa-copy-button>
+                                ></wa-copy-button>
                             </wa-badge>
                         </dd>
                     </div>
