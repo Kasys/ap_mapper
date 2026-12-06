@@ -301,7 +301,6 @@ class BssidList extends HTMLElement {
         return ssid.toLocaleLowerCase().includes(ssidQuery) &&
             (bandFilter === "all" || band === bandFilter);
     }
-    }
 
     _pruneExpired() {
         const now = performance.now();
