@@ -59,7 +59,7 @@ function getFrequencyColor(frequency, band) {
  * @property {{mac: string, ssid: string, band: string, frequency: number} | null} bssid
  * @property {boolean} stale - Whether the entry is marked as stale.
  * @attribute view - "full" (default when absent), "summary", or "tag".
- * @attribute stale - Mutes the entry and animates a 10-second red progress bar.
+ * @attribute stale - Mutes the entry and overlays a red tint that fills the card over 10 seconds.
  * Frequency is in MHz. An empty SSID is displayed as "Hidden SSID".
  */
 class BssidEntry extends HTMLElement {
@@ -84,20 +84,18 @@ class BssidEntry extends HTMLElement {
                 wa-card::after {
                     content: "";
                     position: absolute;
-                    inset-inline-start: 0;
-                    inset-block-end: 0;
-                    width: 0;
-                    height: var(--wa-space-3xs);
-                    border-end-start-radius: inherit;
-                    border-end-end-radius: inherit;
-                    background: var(--wa-color-danger-fill-loud);
+                    inset: 0;
+                    border-radius: inherit;
+                    background: color-mix(in srgb, var(--wa-color-danger-fill-loud) 18%, transparent);
                     pointer-events: none;
+                    transform: scaleX(0);
+                    transform-origin: left;
                     transition: none;
                 }
 
                 :host([stale]) wa-card::after {
-                    width: 100%;
-                    transition: width 10s linear;
+                    transform: scaleX(1);
+                    transition: transform 10s linear;
                 }
 
                 :host([stale]) .content {
