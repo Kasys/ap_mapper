@@ -41,7 +41,7 @@ the frontend over HTTP rather than opening `index.html` with `file://`.
 
 ## Modularity
 
-Organize the frontend into modules and meaningful UI components. A modular structure should make the frontend easier to reason about, allow parts to be developed and tested in isolation, and reduce unintended interactions.
+Organize the frontend into modules and meaningful UI components. A modular structure should make the application easier to reason about, allow parts to be developed and tested in isolation, and reduce unintended interactions.
 
 JavaScript ES modules and Web Components solve related but different problems:
 
@@ -323,8 +323,34 @@ Consider the following when designing component interfaces:
 
 - Do not reflect complex objects into attributes. Use JavaScript properties for objects and arrays.
 - Avoid redundant state. If an attribute is the source of truth for a simple configuration value, derive the property getter from that attribute instead of maintaining a second copy.
-- Validate at the component boundary and define how invalid values are handled.
-- Keep the public interface focused on real consumers and requirements.
+- Validate attribute values and define sensible defaults.
+- Avoid unnecessary rendering when an attribute has not actually changed.
+- Methods should represent meaningful operations rather than merely duplicating property setters. For example, `refresh()` or `select()` may be meaningful methods; a `setLayout()` method is usually unnecessary if a `layout` property already exists.
+- Define valid configuration combinations and the behaviour for invalid values.
+
+### BSSID component
+
+The BSSID entry is implemented in
+`frontend/js/features/network/components/bssid-entry/bssid-entry.js`.
+Its agreed visual design and detailed data contract are documented in
+[BSSID entry design](bssid-entry-design.md).
+
+The public interface is intentionally small:
+
+- The `view` attribute selects `full`, `summary`, or `tag`. When absent,
+  the full view is the implicit default and no attribute is added. Invalid
+  non-empty values fall back to `full`; removing the attribute restores the
+  implicit default.
+- The `bssid` JavaScript property receives a normalized object containing
+  `mac`, `ssid`, `band`, and `frequency`.
+- Frequency is expressed in MHz.
+- Empty or missing SSIDs are displayed as `Hidden SSID`.
+
+The component is presentational and does not retrieve data. Consumers normalize
+persistent BSSID records or temporary scan observations before assigning the
+property. Until the live scan contract includes a band, the scan consumer derives
+it during normalization. The component does not distinguish live and saved
+records because that distinction does not currently change its presentation.
 
 ### Composition with slots
 
@@ -482,6 +508,8 @@ Keep `main.js` small: it should load the components needed by the playground and
 The frontend must remain usable on desktop and tablet-sized screens. Phone-sized layouts are not a requirement for the initial application.
 
 Design components and page layouts to adapt to the available viewport rather than assuming a fixed desktop width. At tablet widths, content should reflow or resize so that the primary interface remains usable without unintended horizontal overflow. Components should avoid hard-coded dimensions that prevent their parent layout from adapting; use flexible sizing and CSS layout primitives where appropriate.
+
+The exact breakpoints and tablet layout arrangements should be established by the views as they are implemented. Do not introduce a global breakpoint system or prescribe phone-specific layouts before there is a concrete need.
 
 ### Touch and pointer input
 
