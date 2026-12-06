@@ -37,7 +37,10 @@ width. Web Awesome's layout utilities arrange the properties and badges:
 the property grid adapts to its available width, while the badge group moves
 below the properties when the available space is insufficient. The component
 loads Web Awesome's focused utility stylesheet inside its Shadow DOM.
-Custom CSS is limited to host/card sizing and text wrapping.
+
+The component has no custom visual styling. Its only custom CSS rule preserves
+the native `hidden` behavior: layout utilities such as `wa-cluster` set
+`display`, which can otherwise override the browser's default hiding rule.
 
 ## Summary view
 
