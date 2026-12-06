@@ -15,7 +15,7 @@ The component supports three presentation views: `full`, `summary`, and `tag`. A
 
 The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. For now, live scan observations provide `bssid` and frequency in kHz but no band; the consumer maps `bssid` to `mac`, converts frequency to MHz, and derives the band. When the live scan contract later includes band, the consumer can pass it through.
 
-The `view` attribute accepts `full`, `summary`, or `tag`. It defaults to `full`; invalid values also fall back to `full`.
+The `view` attribute accepts `full`, `summary`, or `tag`. It defaults to `full`; once connected, the component reflects that default as `view="full"`. Invalid values and attempts to remove the attribute also fall back to `full`.
 
 ## Shared structure
 
