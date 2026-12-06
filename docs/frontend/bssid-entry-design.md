@@ -30,13 +30,13 @@ These hooks are implementation details, not public configuration.
 
 The `view` attribute is the single source of presentation state:
 - CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute. The absence of the attribute is styled as the full view.
-- JavaScript updates field values and copy-button values and disabled states only.
-- JavaScript does not construct or move elements, or manage view visibility.
-- Changing the view does not require a JavaScript render or DOM updates.
+- JavaScript updates field values and copy-button values and disabled states. It also selects the matching Web Awesome card appearance for the active view.
+- JavaScript does not construct or move elements, or manage field visibility.
+- Changing the view updates the card appearance and does not reconstruct the component's DOM.
 
 Copy-button visibility is fixed by the selected view: all four properties in `full`, only MAC in `summary`, and none in `tag`. There is no separate public option to customize individual copy buttons; add one only if a concrete consumer requirement emerges.
 
-The card uses its default appearance. Summary and tag views use the card's documented `--spacing` custom property to reduce internal spacing.
+The full and tag views use the outlined card appearance. Summary uses the plain appearance and sets the card's documented `--spacing` custom property to zero.
 
 ## Full view
 
@@ -62,7 +62,7 @@ The summary view is a compact representation containing:
 - Band badge.
 - Frequency badge.
 
-The items wrap onto additional lines when their contents do not fit; the card does not introduce a horizontal scrollbar. The band and frequency badges are arranged side by side and wrap when necessary. Only the MAC address has a copy button.
+All four values share a single horizontal row: SSID, MAC address, band, and frequency. The summary card has no internal padding or border, and its fields have no labels. The SSID takes the flexible space while the MAC and badges remain compact. Only the MAC address has a copy button.
 
 ## Tag view
 
