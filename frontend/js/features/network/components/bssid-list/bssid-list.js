@@ -44,9 +44,6 @@ class BssidList extends HTMLElement {
                     min-height: 0;
                 }
 
-                .observation[stale] {
-                    opacity: 0.65;
-                }
 
                 .observation[hidden],
                 [hidden] {
@@ -175,9 +172,9 @@ class BssidList extends HTMLElement {
 
             if (existing) {
                 existing.entry.bssid = data;
+                existing.entry.stale = false;
                 existing.lastSeen = now;
                 existing.stale = false;
-                existing.wrapper.removeAttribute("stale");
                 existing.staleBadge.hidden = true;
             } else {
                 const wrapper = document.createElement("div");
@@ -211,7 +208,7 @@ class BssidList extends HTMLElement {
         for (const [key, item] of this._observations) {
             if (!seen.has(key) && !item.stale) {
                 item.stale = true;
-                item.wrapper.setAttribute("stale", "");
+                item.entry.stale = true;
                 item.staleBadge.hidden = false;
             }
         }
