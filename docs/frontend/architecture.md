@@ -111,126 +111,57 @@ Use a `render()` method when it provides a clear, central place to synchronize t
 
 The `render()` method should remain ordinary DOM update logic. Do not introduce a virtual DOM, rendering framework, or templating library for this pattern.
 
-## Styling and design tokens
+## Styling and design system
 
-The preferred direction is to combine globally defined design tokens with local component styles.
+Web Awesome is the frontend's design foundation. Use the unmodified Default
+theme and Default palette as the baseline:
 
-### Global CSS custom properties
+- wa-theme-default defines the overall visual language.
+- wa-palette-default provides the color palette.
+- wa-light and wa-dark select the active color scheme.
+- Web Awesome semantic tokens provide colors, typography, spacing, borders,
+  radii, and other shared visual values.
+- Web Awesome components and layout utilities provide common UI and
+  composition patterns.
 
-Define shared visual values as CSS custom properties in global stylesheets. Custom properties inherit through Shadow DOM boundaries, allowing components to use the same design tokens without global selectors reaching into their internals.
+Every document that uses the design system loads the self-hosted
+Web Awesome stylesheet and applies the theme and palette classes to its
+root element. The application selects wa-light or wa-dark from the user's
+theme choice, falling back to the operating-system preference.
 
-Tokens may cover:
+Do not maintain a parallel AP Mapper token system for values already
+provided by Web Awesome. Do not introduce a custom brand override, theme
+stylesheet, or global reset unless a concrete requirement is agreed later.
+Prefer semantic tokens such as --wa-color-surface-default,
+--wa-color-surface-border, --wa-color-text-normal,
+--wa-color-text-quiet, and the --wa-color-{variant}-* families. Use
+Web Awesome components and layout utilities before writing custom visual
+CSS. Consult the local Web Awesome skills and component references; see
+[Web Awesome integration](web-awesome.md).
 
-- Colors: background, surfaces, text, muted text, primary, danger, success, borders, hover, and focus states.
-- Spacing: a small, consistent spacing scale.
-- Typography: font family, sizes, weights, and line heights.
-- Borders: widths, colors, and radii.
-- Other shared values such as shadows and transitions.
+There is currently no frontend-wide CSS directory. The former reset,
+layout, and custom token stylesheets have been removed. Keep any necessary
+custom CSS local to the document or component that owns it. Such CSS should
+handle genuine structural requirements and use Web Awesome tokens for
+visual values rather than creating another design language.
 
-Illustrative example:
+### Shadow DOM styling
 
-```css
-/* styles/tokens.css */
+Web Awesome's document stylesheet does not automatically style elements
+inside a component's Shadow DOM. CSS custom properties inherit through the
+shadow boundary, but ordinary selectors and component styles do not.
 
-:root {
-    --color-background: #181a1b;
-    --color-surface: #242729;
-    --color-surface-hover: #303536;
+The existing BSSID entry keeps its internal markup and component-specific
+layout CSS. Its shared colors use inherited Web Awesome semantic tokens.
+It does not yet embed Web Awesome components inside its shadow root.
 
-    --color-text: #f0f0f0;
-    --color-text-muted: #a0a5a8;
-
-    --color-primary: #4a90e2;
-    --color-danger: #d9534f;
-    --color-success: #4caf50;
-
-    --spacing-xs: 4px;
-    --spacing-sm: 8px;
-    --spacing-md: 16px;
-    --spacing-lg: 24px;
-
-    --border-radius-sm: 4px;
-    --border-radius-md: 8px;
-    --border-color: #3b4144;
-
-    --font-family: system-ui, sans-serif;
-    --font-size-sm: 0.875rem;
-    --font-size-md: 1rem;
-    --font-size-lg: 1.25rem;
-}
-```
-
-A component can consume these tokens from its Shadow DOM:
-
-```css
-:host {
-    display: block;
-    color: var(--color-text);
-    font-family: var(--font-family);
-}
-
-.entry {
-    padding: var(--spacing-md);
-    background: var(--color-surface);
-    border-radius: var(--border-radius-md);
-}
-```
-
-The design principle is **global consistency, local implementation**. Components own their internal layout and component-specific styling, but shared visual decisions should come from common design tokens rather than independently invented values.
-### Shared stylesheets
-
-Use ordinary CSS files for document-level styling and global design tokens. This includes the global reset, page layout, typography defaults, and CSS custom properties declared on `:root`.
-
-For styles inside Shadow DOM, keep component-specific rules with the component that owns them at first. As multiple components develop common visual conventions, factor those rules into shared CSS stylesheets rather than letting each component maintain a slightly different copy. Examples may include common button treatment, badges, focus states, or repeated layout primitives.
-
-Global CSS custom properties continue to inherit into shadow trees, so components can consume the application's design tokens even though ordinary global selectors cannot reach their internals.
-
-Do not extract styles speculatively. Let repeated patterns emerge during component development, then give shared rules a clear home under the frontend's shared styles. The exact file organization and mechanism for making those styles available inside multiple shadow roots can evolve with the implementation. Constructable stylesheets and `adoptedStyleSheets` are a suitable browser-native option when a stylesheet needs to be adopted by several components.
-
-Illustrative example:
-
-```javascript
-// shared-styles.js
-
-const sharedStyles = new CSSStyleSheet();
-
-sharedStyles.replaceSync(`
-    .card {
-        background: var(--color-surface);
-        border: 1px solid var(--border-color);
-        border-radius: var(--border-radius-md);
-    }
-`);
-
-export default sharedStyles;
-```
-
-```javascript
-import sharedStyles from "./shared-styles.js";
-
-class ScanList extends HTMLElement {
-    constructor() {
-        super();
-
-        this.attachShadow({ mode: "open" });
-        this.shadowRoot.adoptedStyleSheets = [sharedStyles];
-    }
-}
-```
-
-This example illustrates one browser-native way to share styles across Shadow DOM components. Constructable stylesheets are suitable when they simplify actual style sharing, but the project does not require this mechanism before a concrete need emerges.
-
-For component-specific styles, prefer a local style definition kept with the Web Component implementation. A component can define its CSS as a template string, create a `<style>` element, and append it to its shadow root. This keeps a component's markup, behaviour, and unique styles together.
-
-As common styles are identified, move them into shared CSS stylesheets and use an appropriate browser-native way to apply them to the relevant shadow roots. Constructable stylesheets with `adoptedStyleSheets` are one suitable option.
-
-Avoid fetching CSS at runtime from each component because it adds asynchronous loading and runtime requests.
-
-### Themes
-
-AP Mapper provides light and dark themes. Define each semantic design token once at the document root using the CSS `light-dark()` function. Set `color-scheme: light dark` on the root so the browser selects the appropriate value according to the system preference. An explicit root attribute (`data-theme="light"` or `data-theme="dark"`) sets the corresponding `color-scheme` and overrides that preference. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
-
-Components should not implement theme selection independently. Whether an explicit user choice is persisted can be decided when application settings are implemented.
+The mechanism for making Web Awesome component definitions and styles
+available inside AP Mapper Shadow DOM components remains an open
+implementation topic. Investigate it separately before changing the BSSID
+entry. Consult the webawesome and webawesome-design skills and the relevant
+component references, then verify the supported self-hosted loading and
+stylesheet approaches in a focused test. Do not assume the document-level
+stylesheet or loader automatically crosses a Shadow DOM boundary.
 
 ## Component configuration and composition
 
@@ -456,9 +387,9 @@ The playground is intentionally simple:
 
 - `frontend/playground/index.json` is the explicit list of demos and their tab titles. The static file server does not need to provide directory listings, and the playground does not discover files automatically.
 - Each entry has a `file` property naming a local HTML file directly inside `frontend/playground/` and a `title` property for its tab.
-- Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos. Demo documents use the shared `styles/layout.css` inside an iframe that initially fills the available playground panel. The shell and demos use the available width by default. A `.content-width` utility provides an optional 70rem reading-width constraint; it is not applied globally to `main` or headers. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
-- A demo should include the shared document stylesheets it needs, import the relevant component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
-- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to each demo iframe; individual demos should use the shared design tokens rather than implementing a separate theme selector.
+- Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos. Demo documents load Web Awesome's self-hosted stylesheet and loader and apply the Default theme and palette. The shell and demos use the available width by default. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
+- A demo should load the local Web Awesome stylesheet and loader, import its own AP Mapper component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
+- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to each demo iframe; individual demos map the propagated preference to Web Awesome's wa-light or wa-dark classes and follow the operating-system preference when the shell is set to System.
 - Keep demo file references and asset imports relative so the frontend can be mounted under a different URL prefix later without baking the current root location into each demo.
 
 To add a demo, create a standalone `.html` file in `frontend/playground/` and add its filename and visible tab title to `frontend/playground/index.json`. Do not add a separate tab implementation to `main.js`; the manifest is the source of truth for the tabs.
@@ -472,12 +403,8 @@ frontend/
   index.html                 # playground shell and tab navigation
   playground/
     index.json               # demo files and tab titles
-    bssid-entries.html       # one standalone HTML document per tab
-    color-tokens.html
-  styles/
-    reset.css                # document-level reset
-    tokens.css               # global light and dark design tokens
-    layout.css               # document-level layout and typography
+    bssid-entries.html       # AP Mapper BSSID component demo
+    web-awesome-bssid.html   # Web Awesome component composition demo
   js/
     main.js                  # playground tab and theme handling
     shared/
@@ -534,8 +461,8 @@ The current architectural decisions are:
 2. Organize the frontend into ES modules and meaningful UI components.
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
 4. Always use open Shadow DOM for component encapsulation. Production code outside a component must not access its shadow root or internal DOM.
-5. Define every fixed colour in `frontend/styles/tokens.css` as a semantic CSS custom property. Components consume those roles and do not define literal colours or derive their own colour mixes. Follow the system light/dark preference by default, and allow explicit light/dark overrides at the document root.
-6. Use ordinary CSS for document-level styles and design tokens. Keep unique non-colour Web Component styles local at first, then factor out repeated visual conventions into shared CSS stylesheets as components are developed.
+5. Use Web Awesome's Default theme, Default palette, semantic tokens, and built-in light/dark scheme classes. Do not maintain a parallel AP Mapper theme or token system unless a concrete requirement is agreed.
+6. Prefer Web Awesome components and layout utilities. Keep any necessary custom CSS local to the owning document or component, use Web Awesome tokens for its visual values, and avoid creating a global stylesheet layer by default.
 7. Define straightforward Shadow DOM markup and component-specific CSS as readable JavaScript template strings when appropriate. Use DOM APIs such as `textContent` for dynamic values rather than interpolating data into HTML strings.
 8. Use a `render()` method to synchronize a component's presentation with its state when that gives the component a clear and simple update path; do not require it where it adds no value.
 9. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
