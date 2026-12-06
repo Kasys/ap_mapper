@@ -190,7 +190,7 @@ fn stop_if_unused(inner: &ScannerInner) -> bool {
 fn frequency_band(frequency_khz: u32) -> &'static str {
     match frequency_khz {
         2_400_000..=2_483_500 => "2.4 GHz",
-        5_150_000..=5_350_000 | 5_470_000..=5_725_000 => "5 GHz",
+        5_150_000..=5_725_000 => "5 GHz",
         5_945_000..=6_425_000 => "6 GHz",
         _ => "Unknown",
     }
