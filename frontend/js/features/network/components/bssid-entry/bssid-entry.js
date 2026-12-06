@@ -42,7 +42,11 @@ class BssidEntry extends HTMLElement {
                 :host([view="summary"]) [data-role="mac"],
                 :host([view="summary"]) [data-role="ssid"],
                 :host([view="summary"]) [data-role="badges"] {
-                    display: contents;
+                    flex-direction: row;
+                }
+
+                :host([view="summary"]) [data-role="badges"] {
+                    flex-wrap: wrap;
                 }
 
                 :host([view="summary"]) [data-role="ssid"] [data-copy-control],
@@ -101,7 +105,7 @@ class BssidEntry extends HTMLElement {
         };
 
         const createProperty = (field, label, useCode = false) => {
-            const property = document.createElement("section");
+            const property = document.createElement("div");
             property.className = "wa-stack wa-gap-2xs";
             property.dataset.role = field;
 
