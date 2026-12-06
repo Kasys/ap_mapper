@@ -156,6 +156,8 @@ class BssidList extends HTMLElement {
             return;
         }
 
+        this._pruneExpired();
+
         const now = performance.now();
         const seen = new Set();
 
