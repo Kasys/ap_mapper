@@ -85,11 +85,11 @@ The `<bssid-list>` component reconciles each snapshot by:
 - Update existing entries with the latest observation data.
 - Add newly discovered BSSIDs.
 - Mark BSSIDs absent from a snapshot as temporarily missing.
-- Remove entries when their retention deadline expires.
+- Remove an absent entry when at least 10 seconds have passed since its last observation and a subsequent complete snapshot still does not contain it.
 
 The list also provides client-side filters for SSID and band. The SSID filter performs a case-insensitive substring match; an empty SSID is searchable as **Hidden SSID**. The band filter selects one exact band or all bands, including **Unknown**. Filtering only changes which retained observations are displayed; it does not change the scan subscription, snapshot reconciliation, or retention. The count badge reflects the number of entries matching the current filters. The toolbar also shows elapsed time since the last received scan snapshot. Its circular indicator fills clockwise over 10 seconds and changes from green through yellow to red; the elapsed-time text continues increasing after the ring is full. A newly received snapshot resets the timer and ring.
 
-Keep a BSSID visible for **10 seconds after its last successful observation**. When it is absent from a complete snapshot, mark it as temporarily missing and retain it until that deadline. If it reappears before expiry, update the existing entry and clear its missing state. Remove it when the deadline expires, even if no further scan snapshot arrives.
+Keep a BSSID visible until both conditions are met: **at least 10 seconds have passed since its last successful observation**, and a subsequent complete scan snapshot still does not contain it. When a snapshot first omits an entry, mark it as temporarily missing. If it reappears, update the existing entry and clear its missing state. Once the 10-second retention period has elapsed, remove it only when a later snapshot confirms that it is still absent. If no further snapshot arrives, keep the stale entry visible.
 
 This is a frontend presentation/reconciliation policy, not a backend retention requirement or a guarantee about scan frequency. The backend does not retain observation history solely to support this frontend behaviour.
 
