@@ -30,10 +30,14 @@ try {
     }
 
     $RequiredPaths = @(
-        "dist-cdn",
-        "dist/styles",
-        "dist/skills",
-        "dist/llms.txt"
+        "dist-cdn/webawesome.loader.js",
+        "dist/styles/themes/default.css",
+        "dist/styles/utilities.css",
+        "dist/styles/native.css",
+        "dist/skills/webawesome/SKILL.md",
+        "dist/skills/webawesome-design/SKILL.md",
+        "dist/llms.txt",
+        "LICENSE.md"
     )
 
     foreach ($RelativePath in $RequiredPaths) {
@@ -57,9 +61,6 @@ try {
     Copy-Item (Join-Path $PackageDirectory "package.json") $VendorDirectory -Force
 
     $LicensePath = Join-Path $PackageDirectory "LICENSE.md"
-    if (-not (Test-Path $LicensePath)) {
-        throw "The Web Awesome package is missing its MIT license notice."
-    }
     Copy-Item $LicensePath (Join-Path $VendorDirectory "LICENSE.md") -Force
 
     Set-Content -Path (Join-Path $VendorDirectory "VERSION") -Value $Version -NoNewline
