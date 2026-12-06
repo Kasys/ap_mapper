@@ -73,6 +73,7 @@ class BssidEntry extends HTMLElement {
             <style>
                 :host { display: block; container-type: inline-size; }
 
+                dl { margin: 0; }
                 dd { margin: 0; }
 
                 :host(:not([view])) .content,
@@ -81,6 +82,7 @@ class BssidEntry extends HTMLElement {
                     grid-template-columns: minmax(0, 1fr) auto;
                     grid-template-areas: "mac badges" "ssid badges";
                     align-items: center;
+                    gap: var(--wa-space-l);
                 }
 
                 :host(:not([view])) [data-role="mac"],
@@ -159,7 +161,7 @@ class BssidEntry extends HTMLElement {
             </style>
 
             <wa-card aria-label="BSSID details">
-                <dl class="content wa-cluster wa-gap-l">
+                <dl class="content">
                     <div class="wa-stack wa-gap-2xs" data-role="mac">
                         <dt class="label wa-caption-xs">MAC address</dt>
                         <dd class="value wa-cluster wa-gap-xs">
