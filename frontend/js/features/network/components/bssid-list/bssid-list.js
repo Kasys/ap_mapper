@@ -55,29 +55,15 @@ class BssidList extends HTMLElement {
                     flex: 0 1 12rem;
                 }
 
-                .toolbar {
-                    display: flex;
-                    align-items: center;
-                    gap: var(--wa-space-s);
-                    flex-wrap: wrap;
-                }
-
-                .toolbar-heading {
-                    display: flex;
-                    align-items: center;
-                    gap: var(--wa-space-xs);
-                    white-space: nowrap;
-                }
-
                 .filters {
                     flex: 1 1 24rem;
                     min-width: 0;
                 }
 
                 .scan-age {
-                    flex: 0 0 2.5rem;
-                    width: 2.5rem;
-                    height: 2.5rem;
+                    flex: 0 0 var(--wa-space-2xl);
+                    inline-size: var(--wa-space-2xl);
+                    block-size: var(--wa-space-2xl);
                     margin-inline-start: auto;
                 }
 
@@ -107,7 +93,7 @@ class BssidList extends HTMLElement {
 
                 .scan-age text {
                     fill: var(--wa-color-text-normal);
-                    font: 600 9px var(--wa-font-family-body);
+                    font: 600 var(--wa-font-size-3xs) var(--wa-font-family-body);
                     text-anchor: middle;
                     dominant-baseline: central;
                 }
@@ -119,29 +105,29 @@ class BssidList extends HTMLElement {
             </style>
 
             <section class="wa-stack wa-gap-s layout" aria-label="Discovered BSSIDs">
-                <div class="toolbar">
-                    <header class="toolbar-heading">
+                <div class="wa-cluster wa-gap-s">
+                    <header class="wa-cluster wa-gap-xs wa-text-nowrap">
                         <strong>Discovered BSSIDs</strong>
                         <wa-badge data-role="count" variant="neutral" pill>0</wa-badge>
                         <wa-badge data-role="adapter" variant="neutral" pill hidden></wa-badge>
                     </header>
 
                     <div class="wa-cluster wa-gap-s wa-align-items-end filters" aria-label="Filter BSSIDs">
-                    <wa-input data-role="ssid-filter" type="search" size="s" label="SSID" placeholder="Filter by SSID" with-clear></wa-input>
-                    <wa-select data-role="band-filter" size="s" label="Band" value="all">
-                        <wa-option value="all">All bands</wa-option>
-                        <wa-option value="2.4 GHz">2.4 GHz</wa-option>
-                        <wa-option value="5 GHz">5 GHz</wa-option>
-                        <wa-option value="6 GHz">6 GHz</wa-option>
-                        <wa-option value="Unknown">Unknown</wa-option>
-                    </wa-select>
+                        <wa-input data-role="ssid-filter" type="search" size="s" label="SSID" placeholder="Filter by SSID" with-clear></wa-input>
+                        <wa-select data-role="band-filter" size="s" label="Band" value="all">
+                            <wa-option value="all">All bands</wa-option>
+                            <wa-option value="2.4 GHz">2.4 GHz</wa-option>
+                            <wa-option value="5 GHz">5 GHz</wa-option>
+                            <wa-option value="6 GHz">6 GHz</wa-option>
+                            <wa-option value="Unknown">Unknown</wa-option>
+                        </wa-select>
                     </div>
 
                     <div class="scan-age" role="timer" aria-label="Time since last scan" data-role="scan-age">
                         <svg viewBox="0 0 36 36" aria-hidden="true">
                             <circle class="scan-age-track" cx="18" cy="18" r="15.9"></circle>
                             <circle class="scan-age-progress" data-role="scan-age-progress" cx="18" cy="18" r="15.9"></circle>
-                            <text data-role="scan-age-text" x="18" y="18" transform="rotate(90 18 18)">0.0s</text>
+                            <text data-role="scan-age-text" x="18" y="18" transform="rotate(90 18 18)">0s</text>
                         </svg>
                     </div>
                 </div>
@@ -230,7 +216,6 @@ class BssidList extends HTMLElement {
     _disconnect() {
         this._source?.close();
         this._source = null;
-
     }
 
     _handleScanResult(event) {
@@ -314,7 +299,7 @@ class BssidList extends HTMLElement {
         }
 
         this._hasReceivedSnapshot = true;
-        this._lastScanReceivedAt = performance.now();
+        this._lastScanReceivedAt = now;
         this._renderScanAge();
 
         if (typeof snapshot.adapter?.name === "string" && snapshot.adapter.name.trim()) {
@@ -426,8 +411,6 @@ class BssidList extends HTMLElement {
         return ssid.toLocaleLowerCase().includes(ssidQuery) &&
             (bandFilter === "all" || band === bandFilter);
     }
-
-
 }
 
 customElements.define("bssid-list", BssidList);
