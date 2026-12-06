@@ -256,9 +256,9 @@ class BssidEntry extends HTMLElement {
         }
 
         const data = this._bssid ?? {};
-        const hasMac = typeof data.mac === "string" && data.mac.length > 0;
-        const hasSsid = typeof data.ssid === "string" && data.ssid.length > 0;
-        const hasBand = typeof data.band === "string" && data.band.length > 0;
+        const hasMac = typeof data.mac === "string" && data.mac.trim().length > 0;
+        const hasSsid = typeof data.ssid === "string" && data.ssid.trim().length > 0;
+        const hasBand = typeof data.band === "string" && data.band.trim().length > 0;
         const hasFrequency = Number.isFinite(data.frequency);
 
         const values = {
