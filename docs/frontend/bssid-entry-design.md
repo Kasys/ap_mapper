@@ -70,9 +70,9 @@ The tag view displays only the MAC address inside the card. It has no additional
 
 ## Stale presentation
 
-The boolean `stale` attribute is reflected by the JavaScript `stale` property. Setting it mutes the entry content and starts a red progress bar along the bottom edge of the card. The bar fills from left to right over ten seconds, matching the scan list's stale-retention period. Removing the attribute immediately hides and resets the bar so a later stale period starts from empty. The progress animation uses a CSS width transition; reduced-motion preferences disable the transition.
+The boolean `stale` attribute is reflected by the JavaScript `stale` property. Setting it mutes the entry content and starts a translucent red overlay that fills the entire card from left to right over ten seconds, matching the scan list's stale-retention period. Removing the attribute immediately clears and resets the overlay so a later stale period starts from empty. The fill uses a CSS transform transition; reduced-motion preferences disable the transition.
 
-The scan list owns the stale timing. When an observation is no longer present in a scan snapshot, it sets `entry.stale = true`; when the BSSID is seen again, it immediately clears the property. The entry owns only the visual presentation.
+The scan list owns the stale timing. When an observation is no longer present in a scan snapshot, it sets `entry.stale = true`; when the BSSID is seen again, it immediately clears the property. The entry owns only the visual presentation. No additional stale-status badge is displayed.
 
 ## Shared presentation behaviour
 
