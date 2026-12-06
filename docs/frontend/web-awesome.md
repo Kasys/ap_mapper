@@ -42,27 +42,33 @@ assets, then prepares the local distribution under
 `frontend/vendor/webawesome/`. The existing distribution is left untouched
 if download, extraction, or validation fails.
 
-The installer copies:
+AP Mapper does not use a bundler, so it keeps only Web Awesome's
+`dist-cdn/` distribution. The installer copies:
 
-- `dist-cdn/` for the browser-ready loader and bundled component runtime.
-- `dist/styles/` for themes, palettes, utilities, and native styles.
-- `dist/skills/` for AI Agent Skills.
-- `dist/llms.txt` for the complete component API reference.
+- `dist-cdn/` for the browser-ready loader, bundled components, runtime
+  assets, styles, Agent Skills, and LLM reference.
 - `package.json`, `LICENSE.md`, and `VERSION` for package metadata,
   licensing, and version tracking.
 
-The playground loads the consolidated stylesheet at
-`dist/styles/webawesome.css`. This is Web Awesome's self-hosted,
-all-in-one stylesheet for the theme, utilities, and native styles. The
-installer validates that this file is present. The playground does not
-contact a Web Awesome CDN.
+The installer also removes an existing `dist/` directory from an earlier
+installation. This avoids keeping the bundler-oriented distribution alongside
+the browser-ready files.
+
+The pages load the consolidated stylesheet from
+`dist-cdn/styles/webawesome.css`. The loader is loaded from
+`dist-cdn/webawesome.loader.js`, with its `data-webawesome` attribute
+explicitly set to the `dist-cdn` directory. This makes the component module
+and runtime asset base path explicit instead of relying on automatic
+detection. Both paths are served locally by the Axum frontend static file
+service; the playground does not contact a Web Awesome CDN.
+
 Keep the generated distribution together so the loader can resolve its local
 component and icon assets.
 
 To update Web Awesome, change the pinned version in the installer, run it
 again, review the [upstream changelog](https://webawesome.com/docs/resources/changelog),
-and verify the playground. Keep the upstream MIT license notice with the
-distributed package.
+and verify the standalone page and playground. Keep the upstream MIT license
+notice with the distributed package.
 
 ## Playground demo
 
@@ -75,6 +81,11 @@ The playground shell propagates its explicit light/dark selection through the
 existing `data-theme` attribute. The demo maps that attribute to Web Awesome's
 `wa-light` and `wa-dark` classes and follows the operating-system preference
 when the shell is set to System.
+
+A separate `frontend/web-awesome-standalone.html` page exercises the same
+self-hosted stylesheet and loader without the playground iframe or shell. Use
+it to distinguish Web Awesome asset-loading problems from playground
+integration problems.
 
 ## Theming
 
@@ -108,11 +119,12 @@ or overriding tokens.
 Web Awesome ships two machine-readable documentation formats with the npm
 package:
 
-- **Agent Skills** in `frontend/vendor/webawesome/dist/skills/`. Use both
-  `webawesome/` and `webawesome-design/` when available. The first documents
-  component APIs; the second covers layout, composition, and theming.
-- **LLMs reference** in `frontend/vendor/webawesome/dist/llms.txt`. Use this
-  as a broad API reference when the current tool cannot load Agent Skills.
+- **Agent Skills** in `frontend/vendor/webawesome/dist-cdn/skills/`. Use
+  both `webawesome/` and `webawesome-design/` when available. The first
+  documents component APIs; the second covers layout, composition, and
+  theming.
+- **LLMs reference** in `frontend/vendor/webawesome/dist-cdn/llms.txt`. Use
+  this as a broad API reference when the current tool cannot load Agent Skills.
 
 When implementing or reviewing Web Awesome UI:
 
