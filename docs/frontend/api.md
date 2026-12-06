@@ -87,6 +87,8 @@ The `<bssid-list>` component reconciles each snapshot by:
 - Mark BSSIDs absent from a snapshot as temporarily missing.
 - Remove entries when their retention deadline expires.
 
+The list also provides client-side filters for SSID and band. The SSID filter performs a case-insensitive substring match; an empty SSID is searchable as **Hidden SSID**. The band filter selects one exact band or all bands, including **Unknown**. Filtering only changes which retained observations are displayed; it does not change the scan subscription, snapshot reconciliation, or retention. The count badge reflects the number of entries matching the current filters.
+
 Keep a BSSID visible for **10 seconds after its last successful observation**. When it is absent from a complete snapshot, mark it as temporarily missing and retain it until that deadline. If it reappears before expiry, update the existing entry and clear its missing state. Remove it when the deadline expires, even if no further scan snapshot arrives.
 
 This is a frontend presentation/reconciliation policy, not a backend retention requirement or a guarantee about scan frequency. The backend does not retain observation history solely to support this frontend behaviour.
