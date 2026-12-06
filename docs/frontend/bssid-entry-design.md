@@ -43,8 +43,8 @@ The card uses its default appearance. Summary and tag views use the card's docum
 The full view displays all four properties.
 
 - MAC address and SSID are presented as two labeled properties.
-- When the component has enough horizontal space, MAC address and SSID sit side by side, with the badges to their right.
-- When horizontal space is insufficient, the properties stack vertically and the badges move below them.
+- When the component has enough horizontal space, MAC address and SSID sit side by side, with the badges stacked vertically to their right.
+- When horizontal space is insufficient, the properties stack vertically and the badges move below them in a horizontal, wrapping row.
 - Band and frequency are displayed as Web Awesome badges.
 - Each property can be copied independently using a Web Awesome copy button:
   - MAC address has a copy button beside its value.
