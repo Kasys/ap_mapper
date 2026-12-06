@@ -110,8 +110,7 @@ class BssidEntry extends HTMLElement {
                 dl { margin: 0; }
                 dd { margin: 0; }
 
-                :host(:not([view])) .content,
-                :host([view="full"]) .content {
+                :host(:not([view="summary"]):not([view="tag"])) .content {
                     display: grid;
                     grid-template-columns: minmax(0, 1fr) auto;
                     grid-template-areas: "mac badges" "ssid badges";
@@ -119,18 +118,15 @@ class BssidEntry extends HTMLElement {
                     gap: var(--wa-space-l);
                 }
 
-                :host(:not([view])) [data-role="mac"],
-                :host([view="full"]) [data-role="mac"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="mac"] {
                     grid-area: mac;
                 }
 
-                :host(:not([view])) [data-role="ssid"],
-                :host([view="full"]) [data-role="ssid"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="ssid"] {
                     grid-area: ssid;
                 }
 
-                :host(:not([view])) [data-role="badges"],
-                :host([view="full"]) [data-role="badges"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
                     grid-area: badges;
                     flex-direction: column;
                 }
@@ -159,15 +155,15 @@ class BssidEntry extends HTMLElement {
 
                 :host([view="summary"]) .label { display: none; }
 
-                :host([view="summary"]) [data-role="ssid"] [data-copy-control],
-                :host([view="summary"]) [data-role="badges"] [data-copy-control] {
+                :host([view="summary"]) [data-role="ssid"] wa-copy-button,
+                :host([view="summary"]) [data-role="badges"] wa-copy-button {
                     display: none;
                 }
 
                 :host([view="tag"]) [data-role="ssid"],
                 :host([view="tag"]) [data-role="badges"],
                 :host([view="tag"]) [data-role="mac"] .label,
-                :host([view="tag"]) [data-role="mac"] [data-copy-control] {
+                :host([view="tag"]) [data-role="mac"] wa-copy-button {
                     display: none;
                 }
 
@@ -185,25 +181,23 @@ class BssidEntry extends HTMLElement {
                 }
 
                 @container (max-width: 36rem) {
-                    :host(:not([view])) .content,
-                    :host([view="full"]) .content {
+                    :host(:not([view="summary"]):not([view="tag"])) .content {
                         grid-template-columns: minmax(0, 1fr);
                         grid-template-areas: "mac" "ssid" "badges";
                     }
 
-                    :host(:not([view])) [data-role="badges"],
-                    :host([view="full"]) [data-role="badges"] {
+                    :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
                         flex-direction: row;
                         flex-wrap: wrap;
                     }
                 }
             </style>
 
-            <wa-card aria-label="BSSID details">
+            <wa-card appearance="outlined" aria-label="BSSID details">
                 <dl class="content">
                     <div class="wa-stack wa-gap-2xs" data-role="mac">
                         <dt class="label wa-caption-xs">MAC address</dt>
-                        <dd class="value wa-cluster wa-gap-xs">
+                        <dd class="wa-cluster wa-gap-xs">
                             <code data-field="mac"></code>
                             <wa-copy-button
                                 data-copy="mac"
@@ -211,15 +205,13 @@ class BssidEntry extends HTMLElement {
                                 success-label="MAC address copied"
                                 error-label="Could not copy mac address"
                                 feedback-duration="2000"
-                                tooltip="full"
-                                data-copy-control="mac"
                             ></wa-copy-button>
                         </dd>
                     </div>
 
                     <div class="wa-stack wa-gap-2xs" data-role="ssid">
                         <dt class="label wa-caption-xs">SSID</dt>
-                        <dd class="value wa-cluster wa-gap-xs">
+                        <dd class="wa-cluster wa-gap-xs">
                             <span data-field="ssid"></span>
                             <wa-copy-button
                                 data-copy="ssid"
@@ -227,8 +219,6 @@ class BssidEntry extends HTMLElement {
                                 success-label="SSID copied"
                                 error-label="Could not copy ssid"
                                 feedback-duration="2000"
-                                tooltip="full"
-                                data-copy-control="ssid"
                             ></wa-copy-button>
                         </dd>
                     </div>
@@ -245,9 +235,7 @@ class BssidEntry extends HTMLElement {
                                     success-label="Band copied"
                                     error-label="Could not copy band"
                                     feedback-duration="2000"
-                                    tooltip="full"
-                                    data-copy-control="band"
-                                ></wa-copy-button>
+                                    ></wa-copy-button>
                             </wa-badge>
                         </dd>
 
@@ -262,9 +250,7 @@ class BssidEntry extends HTMLElement {
                                     success-label="Frequency copied"
                                     error-label="Could not copy frequency"
                                     feedback-duration="2000"
-                                    tooltip="full"
-                                    data-copy-control="frequency"
-                                ></wa-copy-button>
+                                    ></wa-copy-button>
                             </wa-badge>
                         </dd>
                     </div>
@@ -272,7 +258,6 @@ class BssidEntry extends HTMLElement {
             </wa-card>
         `;
 
-        this._cardElement = this.shadowRoot.querySelector("wa-card");
         this._fieldElements = {
             mac: this.shadowRoot.querySelector('[data-field="mac"]'),
             ssid: this.shadowRoot.querySelector('[data-field="ssid"]'),
@@ -322,11 +307,6 @@ class BssidEntry extends HTMLElement {
     }
 
     render() {
-        this._cardElement.setAttribute(
-            "appearance",
-            "outlined"
-        );
-
         const data = this._bssid ?? {};
         const hasMac = typeof data.mac === "string" && data.mac.trim().length > 0;
         const hasSsid = typeof data.ssid === "string" && data.ssid.trim().length > 0;
