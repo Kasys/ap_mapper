@@ -52,7 +52,7 @@ The installer copies:
   licensing, and version tracking.
 
 The playground loads the consolidated stylesheet at
-`dist-cdn/styles/webawesome.css`. This is Web Awesome's self-hosted,
+`dist/styles/webawesome.css`. This is Web Awesome's self-hosted,
 all-in-one stylesheet for the theme, utilities, and native styles. The
 installer validates that this file is present. The playground does not
 contact a Web Awesome CDN.
