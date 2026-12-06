@@ -120,7 +120,24 @@ Only one interface is scanned at a time. Multi-adapter scanning and selection UI
 
 For development on machines without a Wi-Fi adapter, set `AP_MAPPER_MOCK_SCAN` to any value before starting AP Mapper. The scanner checks only whether the variable is present; its value is ignored, so an empty value also enables mock mode.
 
-Mock mode bypasses hardware interface discovery and emits synthetic snapshots through the same scanner and SSE event path as real scans. It reports the adapter name `AP Mapper Mock Wi-Fi Adapter`, several stable example BSSIDs, changing RSSI values, and an intermittently absent network so the frontend can exercise snapshot reconciliation and delayed removal.
+Mock mode bypasses hardware interface discovery and emits synthetic snapshots through the same scanner and SSE event path as real scans. It reports the adapter name `AP Mapper Mock Wi-Fi Adapter`, ten stable example BSSIDs, and changing RSSI values. Each BSSID has a hardcoded visibility schedule based on its mock index: it remains visible for a configured number of scans, then absent for another configured number of scans. Both intervals are between 1 and 50 scans, and each entry has its own phase offset. The varied cycle lengths and offsets prevent the entries from repeatedly appearing and disappearing in sync, allowing the frontend to exercise snapshot reconciliation and delayed removal.
+
+
+
+The current mock visibility schedules are:
+
+| Mock index | Visible scans | Hidden scans | Phase offset |
+|---:|---:|---:|---:|
+| 0 | 21 | 7 | 0 |
+| 1 | 17 | 9 | 5 |
+| 2 | 13 | 11 | 11 |
+| 3 | 23 | 5 | 17 |
+| 4 | 19 | 8 | 3 |
+| 5 | 11 | 13 | 9 |
+| 6 | 29 | 6 | 14 |
+| 7 | 16 | 7 | 2 |
+| 8 | 25 | 9 | 19 |
+| 9 | 14 | 5 | 7 |
 
 When the variable is absent, the existing `kawaiifi` hardware scanning path is used. Mock observations are never written to SQLite and do not create or modify configured AP or BSSID records. Mock mode is intended only for development and testing.
 
@@ -151,6 +168,7 @@ The result payload includes the adapter name and the complete BSSID list. The in
     {
       "bssid": "AA:BB:CC:DD:EE:FF",
       "ssid": "Example Network",
+      "band": "5 GHz",
       "rssi": -58,
       "frequency": 5180000
     }
@@ -163,8 +181,10 @@ The example values are illustrative. The intended fields are:
 - `adapter.name`: interface description on Windows, or interface name on Linux and macOS.
 - `bssid`: BSSID MAC address.
 - `ssid`: network SSID. Hidden or unavailable SSIDs are represented as an empty string.
+- `band`: WLAN band derived from the center frequency: `2.4 GHz`, `5 GHz`, `6 GHz`, or `Unknown` when the frequency is outside the ranges recognized by AP Mapper.
 - `rssi`: received signal strength in dBm.
 - `frequency`: center frequency in kHz. `kawaiifi` exposes the frequency in MHz; AP Mapper converts that value to kHz for the existing payload shape.
+- Band classification uses the ranges 2400–2483.5 MHz, 5150–5350 MHz and 5470–5725 MHz, and 5945–6425 MHz respectively.
 
 The frontend receives the complete list and decides how to filter and display it. It performs any diffing:
 

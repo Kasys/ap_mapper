@@ -57,7 +57,9 @@ function getFrequencyColor(frequency, band) {
 /**
  * Presentational BSSID Web Component.
  * @property {{mac: string, ssid: string, band: string, frequency: number} | null} bssid
+ * @property {boolean} stale - Whether the entry is marked as stale.
  * @attribute view - "full" (default when absent), "summary", or "tag".
+ * @attribute stale - Mutes the entry and overlays a red tint that fills the card over 10 seconds.
  * Frequency is in MHz. An empty SSID is displayed as "Hidden SSID".
  */
 class BssidEntry extends HTMLElement {
@@ -72,61 +74,119 @@ class BssidEntry extends HTMLElement {
             <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/utilities.css">
             <style>
                 :host { display: block; container-type: inline-size; }
+                :host([view="tag"]) { display: inline-block; }
+                :host([view="tag"]) wa-card { width: max-content; max-width: 100%; }
 
+                wa-card {
+                    position: relative;
+                }
+
+                wa-card::after {
+                    content: "";
+                    position: absolute;
+                    inset: var(--wa-panel-border-width);
+                    border-radius: calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width));
+                    background: color-mix(in srgb, var(--wa-color-danger-fill-loud) 18%, transparent);
+                    pointer-events: none;
+                    clip-path: inset(0 100% 0 0 round calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width)));
+                    transition: none;
+                }
+
+                :host([stale]) wa-card::after {
+                    clip-path: inset(0 0 0 0 round calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width)));
+                    transition: clip-path 10s linear;
+                }
+
+                :host([stale]) .content {
+                    opacity: 0.65;
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    :host([stale]) wa-card::after {
+                        transition-duration: 0s;
+                    }
+                }
+
+                dl { margin: 0; }
                 dd { margin: 0; }
 
-                :host(:not([view])) .content,
-                :host([view="full"]) .content {
+                :host(:not([view="summary"]):not([view="tag"])) .content {
                     display: grid;
                     grid-template-columns: minmax(0, 1fr) auto;
                     grid-template-areas: "mac badges" "ssid badges";
                     align-items: center;
+                    gap: var(--wa-space-l);
                 }
 
-                :host(:not([view])) [data-role="mac"],
-                :host([view="full"]) [data-role="mac"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="mac"] {
                     grid-area: mac;
                 }
 
-                :host(:not([view])) [data-role="ssid"],
-                :host([view="full"]) [data-role="ssid"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="ssid"] {
                     grid-area: ssid;
                 }
 
-                :host(:not([view])) [data-role="badges"],
-                :host([view="full"]) [data-role="badges"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
                     grid-area: badges;
                     flex-direction: column;
                 }
 
+                :host([view="summary"]) .content {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) auto auto;
+                    grid-template-areas: "ssid mac badges";
+                    align-items: center;
+                    gap: var(--wa-space-s);
+                }
+
+                :host([view="summary"]) [data-role="ssid"] {
+                    grid-area: ssid;
+                    min-width: 0;
+                }
+
+                :host([view="summary"]) [data-role="mac"] {
+                    grid-area: mac;
+                }
+
+                :host([view="summary"]) [data-role="badges"] {
+                    grid-area: badges;
+                    flex-wrap: nowrap;
+                }
+
                 :host([view="summary"]) .label { display: none; }
 
-                :host([view="summary"]) [data-role="ssid"] [data-copy-control],
-                :host([view="summary"]) [data-role="badges"] [data-copy-control] {
+                :host([view="summary"]) [data-role="ssid"] wa-copy-button,
+                :host([view="summary"]) [data-role="badges"] wa-copy-button {
                     display: none;
                 }
 
                 :host([view="tag"]) [data-role="ssid"],
                 :host([view="tag"]) [data-role="badges"],
                 :host([view="tag"]) [data-role="mac"] .label,
-                :host([view="tag"]) [data-role="mac"] [data-copy-control] {
+                :host([view="tag"]) [data-role="mac"] wa-copy-button {
                     display: none;
                 }
 
-                :host([view="summary"]) wa-card,
+                :host([view="summary"]) wa-card {
+                    --spacing: 0;
+                }
+
+                :host([view="summary"]) wa-card::part(body) {
+                    padding-block: 0;
+                    padding-inline: var(--wa-space-s);
+                }
+
                 :host([view="tag"]) wa-card {
                     --spacing: var(--wa-space-s);
                 }
 
                 @container (max-width: 36rem) {
-                    :host(:not([view])) .content,
-                    :host([view="full"]) .content {
+                    :host(:not([view="summary"]):not([view="tag"])) .content {
                         grid-template-columns: minmax(0, 1fr);
                         grid-template-areas: "mac" "ssid" "badges";
                     }
 
-                    :host(:not([view])) [data-role="badges"],
-                    :host([view="full"]) [data-role="badges"] {
+                    :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
                         flex-direction: row;
                         flex-wrap: wrap;
                     }
@@ -134,35 +194,31 @@ class BssidEntry extends HTMLElement {
             </style>
 
             <wa-card aria-label="BSSID details">
-                <dl class="content wa-cluster wa-gap-l">
+                <dl class="content">
                     <div class="wa-stack wa-gap-2xs" data-role="mac">
                         <dt class="label wa-caption-xs">MAC address</dt>
-                        <dd class="value wa-cluster wa-gap-xs">
+                        <dd class="wa-cluster wa-gap-xs">
                             <code data-field="mac"></code>
                             <wa-copy-button
                                 data-copy="mac"
                                 copy-label="Copy MAC address"
                                 success-label="MAC address copied"
-                                error-label="Could not copy mac address"
+                                error-label="Could not copy MAC address"
                                 feedback-duration="2000"
-                                tooltip="full"
-                                data-copy-control="mac"
                             ></wa-copy-button>
                         </dd>
                     </div>
 
                     <div class="wa-stack wa-gap-2xs" data-role="ssid">
                         <dt class="label wa-caption-xs">SSID</dt>
-                        <dd class="value wa-cluster wa-gap-xs">
+                        <dd class="wa-cluster wa-gap-xs">
                             <span data-field="ssid"></span>
                             <wa-copy-button
                                 data-copy="ssid"
                                 copy-label="Copy SSID"
                                 success-label="SSID copied"
-                                error-label="Could not copy ssid"
+                                error-label="Could not copy SSID"
                                 feedback-duration="2000"
-                                tooltip="full"
-                                data-copy-control="ssid"
                             ></wa-copy-button>
                         </dd>
                     </div>
@@ -179,8 +235,6 @@ class BssidEntry extends HTMLElement {
                                     success-label="Band copied"
                                     error-label="Could not copy band"
                                     feedback-duration="2000"
-                                    tooltip="full"
-                                    data-copy-control="band"
                                 ></wa-copy-button>
                             </wa-badge>
                         </dd>
@@ -196,8 +250,6 @@ class BssidEntry extends HTMLElement {
                                     success-label="Frequency copied"
                                     error-label="Could not copy frequency"
                                     feedback-duration="2000"
-                                    tooltip="full"
-                                    data-copy-control="frequency"
                                 ></wa-copy-button>
                             </wa-badge>
                         </dd>
@@ -244,6 +296,14 @@ class BssidEntry extends HTMLElement {
 
     set view(value) {
         this.setAttribute("view", value);
+    }
+
+    get stale() {
+        return this.hasAttribute("stale");
+    }
+
+    set stale(value) {
+        this.toggleAttribute("stale", Boolean(value));
     }
 
     render() {

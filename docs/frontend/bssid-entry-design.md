@@ -13,30 +13,29 @@ The component supports three presentation views: `full`, `summary`, and `tag`. A
 }
 ```
 
-The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. For now, live scan observations provide `bssid` and frequency in kHz but no band; the consumer maps `bssid` to `mac`, converts frequency to MHz, and derives the band. When the live scan contract later includes band, the consumer can pass it through.
+The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. Live scan observations include a `band` field alongside `bssid` and frequency in kHz. The scan consumer maps `bssid` to `mac`, passes through the backend-provided band, and converts frequency to MHz.
 
-The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is absent, the component uses the `full` view without adding an attribute to the element. Setting `view="full"` explicitly has the same presentation. Invalid non-empty values are normalized to `full`; removing the attribute restores the implicit default.
+The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is absent, the component uses the `full` view without adding an attribute to the element. Setting `view="full"` explicitly has the same presentation. Invalid non-empty values are normalized to `full`; removing the attribute restores the implicit default. The boolean `stale` attribute and property control the stale presentation independently of the selected view.
 
 ## Shared structure
 
 Every view uses the same Web Awesome card and the same set of field elements. The component does not create separate view containers or move elements when the view changes.
 
-The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are applied directly to these semantic elements and groups. The component uses stable internal hooks:
+The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are used on the nested property groups. The description list itself uses component-local grid rules for each view. The component uses stable internal hooks:
 - `data-role` identifies structural property groups.
 - `data-field` identifies dynamic value elements.
-- `data-copy-control` identifies copy buttons for view-specific CSS.
 
 These hooks are implementation details, not public configuration.
 
 The `view` attribute is the single source of presentation state:
 - CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute. The absence of the attribute is styled as the full view.
-- JavaScript updates field values and copy-button values and disabled states only.
-- JavaScript does not construct or move elements, or manage view visibility.
-- Changing the view does not require a JavaScript render or DOM updates.
+- JavaScript updates field values and copy-button values and disabled states. The copy buttons are selected directly by their Web Awesome element type.
+- JavaScript does not construct or move elements, manage field visibility, or configure the card appearance; the card's default outlined appearance is used in every view.
+- Changing the view updates the presentation through CSS without reconstructing the component's DOM.
 
 Copy-button visibility is fixed by the selected view: all four properties in `full`, only MAC in `summary`, and none in `tag`. There is no separate public option to customize individual copy buttons; add one only if a concrete consumer requirement emerges.
 
-The card uses its default appearance. Summary and tag views use the card's documented `--spacing` custom property to reduce internal spacing.
+All views use the outlined card appearance. Summary sets the card's documented `--spacing` custom property to zero to keep its contents compact.
 
 ## Full view
 
@@ -51,7 +50,7 @@ The full view displays all four properties.
   - SSID has a copy button beside its value.
   - Each badge has a copy button at the end of the badge.
 
-The component uses Web Awesome layout utilities for common spacing and alignment. A small amount of component-local CSS defines the view-specific grid and the container-width breakpoint.
+Nested property groups use Web Awesome layout utilities for common spacing and alignment. The description list uses component-local grid rules and Web Awesome spacing tokens; its browser-default margin is reset. A small amount of component-local CSS also defines view-specific visibility and the container-width breakpoint.
 
 ## Summary view
 
@@ -62,11 +61,17 @@ The summary view is a compact representation containing:
 - Band badge.
 - Frequency badge.
 
-The items wrap onto additional lines when their contents do not fit; the card does not introduce a horizontal scrollbar. The band and frequency badges are arranged side by side and wrap when necessary. Only the MAC address has a copy button.
+All four values share a single horizontal row: SSID, MAC address, band, and frequency. The summary card retains its outline and keeps a small horizontal inset while removing vertical body padding; its fields have no labels. The SSID takes the flexible space while the MAC and badges remain compact. Only the MAC address has a copy button.
 
 ## Tag view
 
-The tag view displays only the MAC address inside the card. It has no additional properties or copy controls.
+The tag view displays only the MAC address inside the card. It has no additional properties or copy controls. The component host and card both shrink to the MAC address content width instead of occupying the full available row.
+
+## Stale presentation
+
+The boolean `stale` attribute is reflected by the JavaScript `stale` property. Setting it mutes the entry content and starts a translucent red overlay that fills the card's inner surface from left to right over ten seconds, matching the scan list's stale-retention period. The overlay is inset by Web Awesome's panel border width and uses the card's inner corner radius. Its full-size surface is revealed with an animated rounded `clip-path`, keeping the moving edge rounded instead of scaling the corner radius with the fill. Removing the attribute immediately clears and resets the overlay so a later stale period starts from empty. Reduced-motion preferences disable the transition.
+
+The scan list owns the stale timing. When an observation is no longer present in a scan snapshot, it sets `entry.stale = true`; when the BSSID is seen again, it immediately clears the property. The entry owns only the visual presentation. No additional stale-status badge is displayed.
 
 ## Shared presentation behaviour
 

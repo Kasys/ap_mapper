@@ -224,9 +224,8 @@ absent, CSS treats the host as the `full` view; an explicit `view="full"`
 selects the same presentation. CSS controls which fields and copy buttons are
 visible and how the shared markup is laid out. JavaScript handles BSSID data
 only: it updates field text, copy-button values, and disabled states. It does
-not construct, move, or toggle the visibility of elements. Stable `data-role`, `data-field`, and
-`data-copy-control` hooks connect the static markup to component-local CSS
-and JavaScript without becoming public configuration.
+not construct, move, or toggle the visibility of elements. Stable `data-role` and `data-field` hooks connect the static markup to
+component-local CSS and JavaScript without becoming public configuration.
 
 Keep view-specific behaviour declarative when CSS can express it. Do not add
 configuration attributes or JavaScript state for hypothetical customization;
@@ -348,9 +347,10 @@ The public interface is intentionally small:
 
 The component is presentational and does not retrieve data. Consumers normalize
 persistent BSSID records or temporary scan observations before assigning the
-property. Until the live scan contract includes a band, the scan consumer derives
-it during normalization. The component does not distinguish live and saved
-records because that distinction does not currently change its presentation.
+property. The live scan consumer passes through the band supplied by the
+backend and converts the frequency from kHz to MHz. The component does not
+distinguish live and saved records because that distinction does not currently
+change its presentation.
 
 ### Composition with slots
 
@@ -460,9 +460,9 @@ The playground is intentionally simple:
 
 - `frontend/playground/index.json` is the explicit list of demos and their tab titles. The static file server does not need to provide directory listings, and the playground does not discover files automatically.
 - Each entry has a `file` property naming a local HTML file directly inside `frontend/playground/` and a `title` property for its tab.
-- Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos. Demo documents load Web Awesome's self-hosted stylesheet and loader and apply the Default theme and palette. The shell and demos use the available width by default. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
+- Each demo is a complete, standalone HTML document. The playground creates an iframe only for the selected demo and keeps exactly one active demo iframe. On initial load and every tab switch, it replaces the active panel's contents with the selected demo's iframe. Removing the previous iframe unloads its document and releases resources owned by that demo, including open SSE connections. Demos are not preloaded. Demo documents load Web Awesome's self-hosted stylesheet and loader and apply the Default theme and palette. The shell and demos use the available width by default. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
 - A demo should load the local Web Awesome stylesheet and loader, import its own AP Mapper component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
-- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to each demo iframe; individual demos map the propagated preference to Web Awesome's wa-light or wa-dark classes and follow the operating-system preference when the shell is set to System.
+- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to the active demo iframe; individual demos map the propagated preference to Web Awesome's wa-light or wa-dark classes and follow the operating-system preference when the shell is set to System.
 - Keep demo filenames in the manifest relative to `frontend/playground/`, but construct their iframe URLs with root-absolute paths. Use root-absolute paths for asset URLs, ES module imports, and fetch requests throughout the shell and demos, matching the current Axum hosting contract.
 
 To add a demo, create a standalone `.html` file in `frontend/playground/` and add its filename and visible tab title to `frontend/playground/index.json`. Do not add a separate tab implementation to `main.js`; the manifest is the source of truth for the tabs.
