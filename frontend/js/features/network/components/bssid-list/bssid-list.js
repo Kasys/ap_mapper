@@ -25,6 +25,8 @@ class BssidList extends HTMLElement {
         this._expiryTimer = null;
         this._observations = new Map();
         this._hasReceivedSnapshot = false;
+        this._lastScanReceivedAt = null;
+        this._scanTimer = null;
 
         this.shadowRoot.innerHTML = `
             <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/utilities.css">
@@ -54,6 +56,63 @@ class BssidList extends HTMLElement {
                     flex: 0 1 12rem;
                 }
 
+                .toolbar {
+                    display: flex;
+                    align-items: center;
+                    gap: var(--wa-space-s);
+                    flex-wrap: wrap;
+                }
+
+                .toolbar-heading {
+                    display: flex;
+                    align-items: center;
+                    gap: var(--wa-space-xs);
+                    white-space: nowrap;
+                }
+
+                .filters {
+                    flex: 1 1 24rem;
+                    min-width: 0;
+                }
+
+                .scan-age {
+                    flex: 0 0 2.5rem;
+                    width: 2.5rem;
+                    height: 2.5rem;
+                    margin-inline-start: auto;
+                }
+
+                .scan-age svg {
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                    transform: rotate(-90deg);
+                }
+
+                .scan-age-track,
+                .scan-age-progress {
+                    fill: none;
+                    stroke-width: 3;
+                }
+
+                .scan-age-track {
+                    stroke: var(--wa-color-neutral-200);
+                }
+
+                .scan-age-progress {
+                    stroke: var(--scan-age-color, var(--wa-color-success-600));
+                    stroke-linecap: round;
+                    stroke-dasharray: 100;
+                    stroke-dashoffset: 100;
+                }
+
+                .scan-age text {
+                    fill: var(--wa-color-text-normal);
+                    font: 600 9px var(--wa-font-family-body);
+                    text-anchor: middle;
+                    dominant-baseline: central;
+                }
+
                 .observation[hidden],
                 [hidden] {
                     display: none !important;
@@ -61,17 +120,14 @@ class BssidList extends HTMLElement {
             </style>
 
             <section class="wa-stack wa-gap-s layout" aria-label="Discovered BSSIDs">
-                <header class="wa-cluster wa-gap-s wa-align-items-center">
-                    <strong>Discovered BSSIDs</strong>
-                    <wa-badge data-role="count" variant="neutral" pill>0</wa-badge>
-                    <wa-badge data-role="adapter" variant="neutral" pill hidden></wa-badge>
-                </header>
+                <div class="toolbar">
+                    <header class="toolbar-heading">
+                        <strong>Discovered BSSIDs</strong>
+                        <wa-badge data-role="count" variant="neutral" pill>0</wa-badge>
+                        <wa-badge data-role="adapter" variant="neutral" pill hidden></wa-badge>
+                    </header>
 
-                <wa-callout data-role="status" variant="neutral" size="s">
-                    Connecting to scanner…
-                </wa-callout>
-
-                <div class="wa-cluster wa-gap-s wa-align-items-end filters" aria-label="Filter BSSIDs">
+                    <div class="wa-cluster wa-gap-s wa-align-items-end filters" aria-label="Filter BSSIDs">
                     <wa-input data-role="ssid-filter" type="search" size="s" label="SSID" placeholder="Filter by SSID" with-clear></wa-input>
                     <wa-select data-role="band-filter" size="s" label="Band" value="all">
                         <wa-option value="all">All bands</wa-option>
@@ -80,7 +136,20 @@ class BssidList extends HTMLElement {
                         <wa-option value="6 GHz">6 GHz</wa-option>
                         <wa-option value="Unknown">Unknown</wa-option>
                     </wa-select>
+                    </div>
+
+                    <div class="scan-age" role="timer" aria-label="Time since last scan" data-role="scan-age">
+                        <svg viewBox="0 0 36 36" aria-hidden="true">
+                            <circle class="scan-age-track" cx="18" cy="18" r="15.9"></circle>
+                            <circle class="scan-age-progress" data-role="scan-age-progress" cx="18" cy="18" r="15.9"></circle>
+                            <text data-role="scan-age-text" x="18" y="18">0.0s</text>
+                        </svg>
+                    </div>
                 </div>
+
+                <wa-callout data-role="status" variant="neutral" size="s">
+                    Connecting to scanner…
+                </wa-callout>
 
                 <wa-scroller class="results" orientation="vertical">
                     <div class="wa-stack wa-gap-2xs" data-role="items">
@@ -101,6 +170,9 @@ class BssidList extends HTMLElement {
         this._statusElement = this.shadowRoot.querySelector('[data-role="status"]');
         this._emptyElement = this.shadowRoot.querySelector('[data-role="empty"]');
         this._filteredEmptyElement = this.shadowRoot.querySelector('[data-role="filtered-empty"]');
+        this._scanAgeElement = this.shadowRoot.querySelector('[data-role="scan-age"]');
+        this._scanAgeProgressElement = this.shadowRoot.querySelector('[data-role="scan-age-progress"]');
+        this._scanAgeTextElement = this.shadowRoot.querySelector('[data-role="scan-age-text"]');
         this._ssidFilterElement = this.shadowRoot.querySelector('[data-role="ssid-filter"]');
         this._bandFilterElement = this.shadowRoot.querySelector('[data-role="band-filter"]');
 
@@ -114,11 +186,14 @@ class BssidList extends HTMLElement {
     connectedCallback() {
         this._pruneExpired();
         this._connect();
+        this._startScanAgeTimer();
         this._scheduleExpiry();
     }
 
     disconnectedCallback() {
         this._disconnect();
+        clearInterval(this._scanTimer);
+        this._scanTimer = null;
     }
 
     _connect() {
@@ -234,6 +309,8 @@ class BssidList extends HTMLElement {
         }
 
         this._hasReceivedSnapshot = true;
+        this._lastScanReceivedAt = performance.now();
+        this._renderScanAge();
 
         if (typeof snapshot.adapter?.name === "string" && snapshot.adapter.name.trim()) {
             this._adapterElement.textContent = snapshot.adapter.name;
@@ -245,6 +322,24 @@ class BssidList extends HTMLElement {
         this._setStatus("", "neutral", true);
         this._renderCount();
         this._scheduleExpiry();
+    }
+
+    _startScanAgeTimer() {
+        if (this._scanTimer !== null) return;
+        this._lastScanReceivedAt ??= performance.now();
+        this._renderScanAge();
+        this._scanTimer = setInterval(() => this._renderScanAge(), 100);
+    }
+
+    _renderScanAge() {
+        const elapsedMs = Math.max(0, performance.now() - (this._lastScanReceivedAt ?? performance.now()));
+        const progress = Math.min(elapsedMs / 10_000, 1);
+        const seconds = elapsedMs / 1000;
+        const hue = 120 * (1 - progress);
+        this._scanAgeProgressElement.style.strokeDashoffset = String(100 - progress * 100);
+        this._scanAgeElement.style.setProperty("--scan-age-color", "hsl(" + hue + " 75% 42%)");
+        this._scanAgeTextElement.textContent = seconds.toFixed(1) + "s";
+        this._scanAgeElement.setAttribute("aria-label", seconds.toFixed(1) + " seconds since last scan");
     }
 
     _handleScanError(event) {
