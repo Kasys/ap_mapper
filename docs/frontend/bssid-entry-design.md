@@ -24,13 +24,15 @@ The full view displays all four properties.
 - MAC address and SSID are presented as two labeled properties.
 - When the component has enough horizontal space, MAC address and SSID sit side by side.
 - When horizontal space is insufficient, the two properties stack vertically.
-- Band and frequency are displayed as badges in a vertical stack on the right.
-- Each property can be copied independently:
+- Band and frequency are displayed as Web Awesome badges in a vertical stack on the right.
+- Each property can be copied independently using a Web Awesome copy button:
   - MAC address has a copy button beside its value.
   - SSID has a copy button beside its value.
-  - Each badge has a copy button positioned at the end of the badge.
+  - Each badge has a copy button at the end of the badge.
 
-The layout responds to the component's available width, not the viewport width. CSS container queries control the layout. The initial estimated thresholds are 38rem for stacking the properties and 23rem for moving the badges below them; tune these in the playground as the component is evaluated.
+The outer container is a Web Awesome card. Its appearance and the badge and copy-button feedback are provided by Web Awesome rather than recreated with custom CSS.
+
+The layout responds to the component's available width, not the viewport width. Minimal component-local CSS uses container queries to arrange the content: properties stack below 38rem, and the badges move below the properties below 23rem.
 
 ## Summary view
 
@@ -52,9 +54,9 @@ The tag view displays only the MAC address. It has no additional properties or c
 - An empty or missing SSID is displayed as **Hidden SSID**.
 - Missing band or frequency values are shown as **Unknown band** or **Unknown frequency**.
 - Keep the MAC address visually distinct and easy to scan.
-- Copy controls are real buttons with accessible names that identify the value being copied.
-- After a successful copy, the relevant copy icon becomes a checkmark and flashes green for two seconds, then returns to its copy icon.
-- Copy icons inside badges are positioned after the badge text and remain independently interactive; clicking the badge text itself does not trigger copying.
+- Copy controls use Web Awesome's built-in clipboard handling and success/error feedback. The feedback duration is two seconds.
+- Copy controls are disabled when the corresponding source value is unavailable.
+- Copy controls have accessible labels that identify the value being copied.
 - The component only presents the supplied BSSID data. It does not retrieve BSSID data itself.
 
 ## Illustrative examples
