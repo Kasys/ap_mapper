@@ -73,6 +73,7 @@ class BssidEntry extends HTMLElement {
             <style>
                 :host { display: block; container-type: inline-size; }
                 :host([view="tag"]) { display: inline-block; }
+                :host([view="tag"]) wa-card { width: max-content; max-width: 100%; }
 
                 dl { margin: 0; }
                 dd { margin: 0; }
@@ -140,6 +141,11 @@ class BssidEntry extends HTMLElement {
 
                 :host([view="summary"]) wa-card {
                     --spacing: 0;
+                }
+
+                :host([view="summary"]) wa-card::part(body) {
+                    padding-block: 0;
+                    padding-inline: var(--wa-space-s);
                 }
 
                 :host([view="tag"]) wa-card {
