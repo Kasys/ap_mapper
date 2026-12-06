@@ -22,7 +22,6 @@ class BssidList extends HTMLElement {
         this.attachShadow({ mode: "open" });
 
         this._source = null;
-        this._expiryTimer = null;
         this._observations = new Map();
         this._hasReceivedSnapshot = false;
         this._lastScanReceivedAt = null;
@@ -142,7 +141,7 @@ class BssidList extends HTMLElement {
                         <svg viewBox="0 0 36 36" aria-hidden="true">
                             <circle class="scan-age-track" cx="18" cy="18" r="15.9"></circle>
                             <circle class="scan-age-progress" data-role="scan-age-progress" cx="18" cy="18" r="15.9"></circle>
-                            <text data-role="scan-age-text" x="18" y="18">0.0s</text>
+                            <text data-role="scan-age-text" x="18" y="18" transform="rotate(90 18 18)">0.0s</text>
                         </svg>
                     </div>
                 </div>
@@ -184,10 +183,8 @@ class BssidList extends HTMLElement {
     }
 
     connectedCallback() {
-        this._pruneExpired();
         this._connect();
         this._startScanAgeTimer();
-        this._scheduleExpiry();
     }
 
     disconnectedCallback() {
@@ -252,8 +249,6 @@ class BssidList extends HTMLElement {
             return;
         }
 
-        this._pruneExpired();
-
         const now = performance.now();
         const seen = new Set();
 
@@ -305,7 +300,17 @@ class BssidList extends HTMLElement {
         }
 
         for (const [key, item] of this._observations) {
-            item.entry.stale = !seen.has(key);
+            if (seen.has(key)) {
+                item.entry.stale = false;
+                continue;
+            }
+
+            item.entry.stale = true;
+
+            if (now - item.lastSeen >= RETENTION_MS) {
+                item.wrapper.remove();
+                this._observations.delete(key);
+            }
         }
 
         this._hasReceivedSnapshot = true;
@@ -321,7 +326,6 @@ class BssidList extends HTMLElement {
 
         this._setStatus("", "neutral", true);
         this._renderCount();
-        this._scheduleExpiry();
     }
 
     _startScanAgeTimer() {
@@ -397,35 +401,7 @@ class BssidList extends HTMLElement {
             (bandFilter === "all" || band === bandFilter);
     }
 
-    _pruneExpired() {
-        const now = performance.now();
 
-        for (const [key, item] of this._observations) {
-            if (now - item.lastSeen >= RETENTION_MS) {
-                item.wrapper.remove();
-                this._observations.delete(key);
-            }
-        }
-
-        this._renderCount();
-    }
-
-    _scheduleExpiry() {
-        clearTimeout(this._expiryTimer);
-        this._expiryTimer = null;
-
-        if (this._observations.size === 0) return;
-
-        const nextExpiry = Math.min(
-            ...[...this._observations.values()].map(item => item.lastSeen + RETENTION_MS)
-        );
-        const delay = Math.max(0, nextExpiry - performance.now());
-
-        this._expiryTimer = setTimeout(() => {
-            this._pruneExpired();
-            this._scheduleExpiry();
-        }, delay);
-    }
 }
 
 customElements.define("bssid-list", BssidList);
