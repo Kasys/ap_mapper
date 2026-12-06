@@ -287,8 +287,9 @@ class BssidList extends HTMLElement {
     }
 
     _matchesFilters(item) {
-        const ssidQuery = this._ssidFilterElement.value.trim().toLocaleLowerCase();
-        const bandFilter = this._bandFilterElement.value;
+        // Web Awesome returns null for an untouched input with no default value.
+        const ssidQuery = (this._ssidFilterElement.value ?? "").trim().toLocaleLowerCase();
+        const bandFilter = this._bandFilterElement.value ?? this._bandFilterElement.getAttribute("value") ?? "all";
         const bssid = item.bssid ?? {};
         const ssid = typeof bssid.ssid === "string" && bssid.ssid.trim()
             ? bssid.ssid.trim()
