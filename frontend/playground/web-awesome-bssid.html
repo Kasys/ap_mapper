@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark">
     <title>Web Awesome — BSSID mockup</title>
     <link rel="stylesheet" href="../vendor/webawesome/dist/styles/themes/default.css">
+    <link rel="stylesheet" href="../vendor/webawesome/dist/styles/color/palettes/default.css">
     <link rel="stylesheet" href="../vendor/webawesome/dist/styles/utilities.css">
     <link rel="stylesheet" href="../vendor/webawesome/dist/styles/native.css">
     <script type="module" src="../vendor/webawesome/dist-cdn/webawesome.loader.js"></script>
@@ -52,22 +53,11 @@
             gap: 1.25rem;
         }
 
-        .card-header,
-        .property-heading,
         .badge-row {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
             gap: 0.5rem;
-        }
-
-        .card-header {
-            justify-content: space-between;
-        }
-
-        .card-header h2 {
-            margin: 0;
-            font-size: var(--wa-font-size-m);
         }
 
         .properties {
@@ -150,12 +140,10 @@
             <p class="intro">A plain HTML mockup composed from Web Awesome components.</p>
         </header>
 
-        <wa-card class="bssid-card">
+        <wa-card class="bssid-card" appearance="filled-outlined">
+            <h2 slot="header">Wireless interface</h2>
+            <wa-badge slot="header-actions" variant="success" pill>Available</wa-badge>
             <div class="card-content">
-                <div class="card-header">
-                    <h2>Wireless interface</h2>
-                    <wa-badge variant="success" pill>Available</wa-badge>
-                </div>
 
                 <div class="properties">
                     <section class="property" aria-label="MAC address">
