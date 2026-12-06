@@ -100,6 +100,7 @@ class BssidEntry extends HTMLElement {
                 }
 
                 :host([view="summary"]) .content {
+                    display: grid;
                     grid-template-columns: minmax(0, 1fr) auto auto;
                     grid-template-areas: "ssid mac badges";
                     align-items: center;
