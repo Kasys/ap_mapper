@@ -147,21 +147,27 @@ visual values rather than creating another design language.
 
 ### Shadow DOM styling
 
-Web Awesome's document stylesheet does not automatically style elements
-inside a component's Shadow DOM. CSS custom properties inherit through the
-shadow boundary, but ordinary selectors and component styles do not.
+Theme classes and token definitions remain on the document root. CSS custom
+properties inherit through the host into AP Mapper Shadow DOMs and onward
+into nested Web Awesome component Shadow DOMs. Components therefore consume
+the active theme without duplicating wa-light or wa-dark classes or loading
+another copy of the theme stylesheet in each component.
 
-The existing BSSID entry keeps its internal markup and component-specific
-layout CSS. Its shared colors use inherited Web Awesome semantic tokens.
-It does not yet embed Web Awesome components inside its shadow root.
+Ordinary document selectors do not cross a Shadow DOM boundary. Import the
+Web Awesome component modules used by an AP Mapper Shadow DOM component
+directly from the self-hosted distribution. Each Web Awesome component
+encapsulates its own component styles, and its module imports any dependencies
+it requires.
 
-The mechanism for making Web Awesome component definitions and styles
-available inside AP Mapper Shadow DOM components remains an open
-implementation topic. Investigate it separately before changing the BSSID
-entry. Consult the webawesome and webawesome-design skills and the relevant
-component references, then verify the supported self-hosted loading and
-stylesheet approaches in a focused test. Do not assume the document-level
-stylesheet or loader automatically crosses a Shadow DOM boundary.
+Keep AP Mapper's component-local CSS small and structural. Prefer Web Awesome
+components for appearance and behavior, and use inherited semantic tokens.
+Ask before introducing Web Awesome layout utility classes instead of
+components; do not add layout utility stylesheet imports to component Shadow
+DOMs without an agreed need.
+
+The BSSID entry uses Web Awesome card, badge, and copy-button components.
+It imports those component modules directly. Its component-local CSS handles
+only the responsive arrangement of its content.
 
 ## Component configuration and composition
 
