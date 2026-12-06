@@ -88,14 +88,13 @@ class BssidEntry extends HTMLElement {
                     border-radius: calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width));
                     background: color-mix(in srgb, var(--wa-color-danger-fill-loud) 18%, transparent);
                     pointer-events: none;
-                    transform: scaleX(0);
-                    transform-origin: left;
+                    clip-path: inset(0 100% 0 0 round calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width)));
                     transition: none;
                 }
 
                 :host([stale]) wa-card::after {
-                    transform: scaleX(1);
-                    transition: transform 10s linear;
+                    clip-path: inset(0 0 0 0 round calc(var(--wa-panel-border-radius) - var(--wa-panel-border-width)));
+                    transition: clip-path 10s linear;
                 }
 
                 :host([stale]) .content {
