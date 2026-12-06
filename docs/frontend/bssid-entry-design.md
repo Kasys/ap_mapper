@@ -32,7 +32,12 @@ The full view displays all four properties.
 
 The outer container is a Web Awesome card. Its appearance and the badge and copy-button feedback are provided by Web Awesome rather than recreated with custom CSS.
 
-The layout responds to the component's available width, not the viewport width. Minimal component-local CSS uses container queries to arrange the content: properties stack below 38rem, and the badges move below the properties below 23rem.
+The layout responds to the component's available width, not the viewport
+width. Web Awesome's layout utilities arrange the properties and badges:
+the property grid adapts to its available width, while the badge group moves
+below the properties when the available space is insufficient. The component
+loads Web Awesome's focused utility stylesheet inside its Shadow DOM.
+Custom CSS is limited to host/card sizing and text wrapping.
 
 ## Summary view
 
