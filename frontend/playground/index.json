@@ -6,5 +6,9 @@
     {
         "file": "web-awesome-bssid.html",
         "title": "Web Awesome BSSID"
+    },
+    {
+        "file": "bssid-list.html",
+        "title": "Live BSSID list"
     }
 ]

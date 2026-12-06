@@ -14,7 +14,7 @@ Do not maintain a second, manually copied endpoint or schema inventory here. Whe
 
 The frontend is a client of the backend API. Keep API responsibilities close to the feature that owns them unless there is a concrete reason to share or separate them:
 
-- A cohesive component may perform the API or SSE operations it needs, own the resulting state and lifecycle, and render the data. The scan-list component is an example: it can initially own the scan subscription, observation processing, and list rendering together.
+- A cohesive component may perform the API or SSE operations it needs, own the resulting state and lifecycle, and render the data. The `<bssid-list>` component owns the scan subscription, observation processing, retention, and list rendering together.
 - Shared low-level transport functionality, such as a common HTTP client or SSE helper, may live in API modules when multiple features need it. This does not require moving feature-specific state or lifecycle out of the owning component.
 - When multiple components need the same data or operation, a higher-level feature component can coordinate it and pass data through component properties.
 - User actions that change persistent AP or BSSID configuration must result in explicit API operations.
@@ -65,8 +65,8 @@ Do not confuse the named application event `scan_error` with the browser's nativ
 
 The current intended lifecycle is:
 
-- Open the subscription when entering the scan view.
-- Close it when leaving the scan view or when the view no longer needs live updates.
+- The `<bssid-list>` component opens its subscription when connected to the document.
+- It closes the subscription when disconnected from the document.
 - Register handlers for `scan_result` and `scan_error`.
 - Handle the native `EventSource` connection error separately from an application-level `scan_error`.
 - Release the subscription when its owning view or feature is disposed.
@@ -79,17 +79,17 @@ The backend sends keep-alive comments for connection maintenance. They are trans
 
 Each successful `scan_result` contains a complete snapshot, not a list of incremental changes. The frontend owns reconciliation and presentation of these snapshots.
 
-A possible reconciliation approach is to:
+The `<bssid-list>` component reconciles each snapshot by:
 
 - Match entries by BSSID MAC address.
 - Update existing entries with the latest observation data.
 - Add newly discovered BSSIDs.
 - Mark BSSIDs absent from a snapshot as temporarily missing.
-- Apply delayed removal, for example after a timeout or a number of missed scans.
+- Remove entries when their retention deadline expires.
 
-For the initial implementation, use a provisional **10-second timeout** measured from the last successful observation of a BSSID. If it is absent from subsequent complete snapshots, keep it visible as temporarily missing during that period, then remove it from the current live results.
+Keep a BSSID visible for **10 seconds after its last successful observation**. When it is absent from a complete snapshot, mark it as temporarily missing and retain it until that deadline. If it reappears before expiry, update the existing entry and clear its missing state. Remove it when the deadline expires, even if no further scan snapshot arrives.
 
-This is a frontend presentation/reconciliation policy, not a backend retention requirement or a guarantee about scan frequency. Revisit it when the real scan cadence and user experience can be evaluated. The backend does not retain observation history solely to support this frontend behaviour.
+This is a frontend presentation/reconciliation policy, not a backend retention requirement or a guarantee about scan frequency. The backend does not retain observation history solely to support this frontend behaviour.
 
 Scan observations remain temporary. They are not persisted by the scanner and must not be confused with configured BSSID records.
 
