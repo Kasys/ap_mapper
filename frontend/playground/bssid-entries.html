@@ -1,15 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="wa-theme-default wa-palette-default">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>BSSID entries</title>
-    <link rel="stylesheet" href="../styles/reset.css">
-    <link rel="stylesheet" href="../styles/tokens.css">
-    <link rel="stylesheet" href="../styles/layout.css">
+    <link rel="stylesheet" href="../vendor/webawesome/dist-cdn/styles/webawesome.css">
+    <script type="module" src="../vendor/webawesome/dist-cdn/webawesome.loader.js"></script>
     <script type="module">
         import "../js/features/network/components/bssid-entry/bssid-entry.js";
+
+        const root = document.documentElement;
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+        function updateColorScheme() {
+            const preference = root.dataset.theme;
+            const dark = preference === "dark" || (!preference && media.matches);
+            root.classList.toggle("wa-dark", dark);
+            root.classList.toggle("wa-light", !dark);
+        }
+
+        new MutationObserver(updateColorScheme).observe(root, {
+            attributes: true,
+            attributeFilter: ["data-theme"]
+        });
+        media.addEventListener("change", updateColorScheme);
+        updateColorScheme();
 
         const example = {
             mac: "02:00:00:00:00:01",
@@ -30,22 +46,21 @@
     </script>
     <style>
         main {
+            display: grid;
+            align-content: start;
+            gap: var(--wa-space-m);
             min-height: 0;
             overflow: auto;
+            padding: var(--wa-space-m);
         }
 
-        .component-examples {
-            display: grid;
-            gap: 1rem;
-        }
-
-        .component-examples h2 {
+        h2,
+        h3 {
             margin: 0;
         }
 
-        .component-examples h3 {
-            margin-bottom: -0.5rem;
-            font-size: 1rem;
+        h3 {
+            font-size: var(--wa-font-size-m);
         }
 
         .narrow-example {
@@ -54,7 +69,7 @@
     </style>
 </head>
 <body>
-    <main class="component-examples">
+    <main>
         <h2>BSSID entries</h2>
         <h3>Full view</h3>
         <bssid-entry id="bssid-full"></bssid-entry>
