@@ -14,7 +14,7 @@ class BssidEntry extends HTMLElement {
         this.attachShadow({ mode: "open" });
         this._bssid = null;
 
-        this.shadowRoot.innerHTML = "`
+        this.shadowRoot.innerHTML = `
             <style>
                 :host { display: block; container-type: inline-size; }
 
@@ -90,9 +90,9 @@ class BssidEntry extends HTMLElement {
 
             wrapper.dataset.copyControl = field;
             button.dataset.copy = field;
-            button.setAttribute("copy-label", `Copy ${{label}`);
-            button.setAttribute("success-label", `${{label} copied`);
-            button.setAttribute("error-label", `Could not copy ${{label.toLowerCase()}`);
+            button.setAttribute("copy-label", `Copy ${label}`);
+            button.setAttribute("success-label", `${label} copied`);
+            button.setAttribute("error-label", `Could not copy ${label.toLowerCase()}`);
             button.setAttribute("feedback-duration", "2000");
             button.setAttribute("tooltip", "full");
 
@@ -155,9 +155,9 @@ class BssidEntry extends HTMLElement {
 
         const button = document.createElement("wa-copy-button");
         button.dataset.copy = field;
-        button.setAttribute("copy-label", `Copy ${{label.toLowerCase()}`);
-        button.setAttribute("success-label", `${{label} copied`);
-        button.setAttribute("error-label", `Could not copy ${{label.toLowerCase()}`);
+        button.setAttribute("copy-label", `Copy ${label.toLowerCase()}`);
+        button.setAttribute("success-label", `${label} copied`);
+        button.setAttribute("error-label", `Could not copy ${label.toLowerCase()}`);
         button.setAttribute("feedback-duration", "2000");
         button.setAttribute("tooltip", "full");
 
