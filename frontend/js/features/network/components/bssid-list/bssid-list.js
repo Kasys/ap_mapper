@@ -46,8 +46,9 @@ class BssidList extends HTMLElement {
                     min-height: 0;
                 }
 
-                .results {
-                    height: 100%;
+                wa-scroller.results {
+                    flex: 1 1 auto;
+                    height: auto;
                     min-height: 0;
                 }
 
