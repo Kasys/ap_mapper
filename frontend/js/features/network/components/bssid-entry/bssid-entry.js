@@ -107,43 +107,39 @@ class BssidEntry extends HTMLElement {
                     </div>
 
                     <div class="wa-cluster wa-gap-xs" data-role="badges">
-                        <div class="wa-stack wa-gap-2xs">
-                            <dt class="wa-visually-hidden">Band</dt>
-                            <dd>
-                                <wa-badge class="wa-font-size-s" variant="brand" pill>
-                                    <span data-field="band"></span>
-                                    <wa-copy-button
-                                        slot="end"
-                                        data-copy="band"
-                                        copy-label="Copy band"
-                                        success-label="Band copied"
-                                        error-label="Could not copy band"
-                                        feedback-duration="2000"
-                                        tooltip="full"
-                                        data-copy-control="band"
-                                    ></wa-copy-button>
-                                </wa-badge>
-                            </dd>
-                        </div>
+                        <dt class="wa-visually-hidden">Band</dt>
+                        <dd>
+                            <wa-badge class="wa-font-size-s" variant="brand" pill>
+                                <span data-field="band"></span>
+                                <wa-copy-button
+                                    slot="end"
+                                    data-copy="band"
+                                    copy-label="Copy band"
+                                    success-label="Band copied"
+                                    error-label="Could not copy band"
+                                    feedback-duration="2000"
+                                    tooltip="full"
+                                    data-copy-control="band"
+                                ></wa-copy-button>
+                            </wa-badge>
+                        </dd>
 
-                        <div class="wa-stack wa-gap-2xs">
-                            <dt class="wa-visually-hidden">Frequency</dt>
-                            <dd>
-                                <wa-badge class="wa-font-size-s" variant="neutral" pill>
-                                    <span data-field="frequency"></span>
-                                    <wa-copy-button
-                                        slot="end"
-                                        data-copy="frequency"
-                                        copy-label="Copy frequency"
-                                        success-label="Frequency copied"
-                                        error-label="Could not copy frequency"
-                                        feedback-duration="2000"
-                                        tooltip="full"
-                                        data-copy-control="frequency"
-                                    ></wa-copy-button>
-                                </wa-badge>
-                            </dd>
-                        </div>
+                        <dt class="wa-visually-hidden">Frequency</dt>
+                        <dd>
+                            <wa-badge class="wa-font-size-s" variant="neutral" pill>
+                                <span data-field="frequency"></span>
+                                <wa-copy-button
+                                    slot="end"
+                                    data-copy="frequency"
+                                    copy-label="Copy frequency"
+                                    success-label="Frequency copied"
+                                    error-label="Could not copy frequency"
+                                    feedback-duration="2000"
+                                    tooltip="full"
+                                    data-copy-control="frequency"
+                                ></wa-copy-button>
+                            </wa-badge>
+                        </dd>
                     </div>
                 </dl>
             </wa-card>
