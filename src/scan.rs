@@ -454,7 +454,7 @@ mod tests {
         assert_ne!(first.bssids[0].rssi, second.bssids[0].rssi);
 
         for network in &MOCK_NETWORKS {
-                let was_visible = (0..200).any(|sequence| mock_network_is_visible(network, sequence));
+            let was_visible = (0..200).any(|sequence| mock_network_is_visible(network, sequence));
             let was_hidden = (0..200).any(|sequence| !mock_network_is_visible(network, sequence));
 
             assert!(
