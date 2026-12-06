@@ -348,9 +348,10 @@ The public interface is intentionally small:
 
 The component is presentational and does not retrieve data. Consumers normalize
 persistent BSSID records or temporary scan observations before assigning the
-property. Until the live scan contract includes a band, the scan consumer derives
-it during normalization. The component does not distinguish live and saved
-records because that distinction does not currently change its presentation.
+property. The live scan contract now includes a band; the current scan consumer
+still derives it during normalization and can pass through the backend value in a
+follow-up change. The component does not distinguish live and saved records
+because that distinction does not currently change its presentation.
 
 ### Composition with slots
 
