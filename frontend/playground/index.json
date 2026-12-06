@@ -6,5 +6,9 @@
     {
         "file": "color-tokens.html",
         "title": "Color tokens"
+    },
+    {
+        "file": "web-awesome-bssid.html",
+        "title": "Web Awesome BSSID"
     }
 ]
