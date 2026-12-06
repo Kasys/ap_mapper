@@ -363,12 +363,12 @@ class BssidList extends HTMLElement {
     _renderScanAge() {
         const elapsedMs = Math.max(0, performance.now() - (this._lastScanReceivedAt ?? performance.now()));
         const progress = Math.min(elapsedMs / 10_000, 1);
-        const seconds = elapsedMs / 1000;
+        const seconds = Math.floor(elapsedMs / 1000);
         const hue = 120 * (1 - progress);
         this._scanAgeProgressElement.style.strokeDashoffset = String(100 - progress * 100);
         this._scanAgeElement.style.setProperty("--scan-age-color", "hsl(" + hue + " 75% 42%)");
-        this._scanAgeTextElement.textContent = seconds.toFixed(1) + "s";
-        this._scanAgeElement.setAttribute("aria-label", seconds.toFixed(1) + " seconds since last scan");
+        this._scanAgeTextElement.textContent = seconds + "s";
+        this._scanAgeElement.setAttribute("aria-label", seconds + " seconds since last scan");
     }
 
     _handleScanError(event) {
