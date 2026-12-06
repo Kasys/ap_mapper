@@ -6,6 +6,11 @@ const activeTabStorageKey = "ap-mapper-playground-active-tab";
 
 const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
 
+let activeTab = null;
+let activePanel = null;
+let activeFrame = null;
+let activeFrameContainer = null;
+
 function updateColorScheme() {
     const preference = root.dataset.theme;
     const dark = preference === "dark" || (!preference && colorSchemePreference.matches);
@@ -22,10 +27,7 @@ themeSelect.addEventListener("change", () => {
     }
 
     updateColorScheme();
-
-    for (const frame of panels.querySelectorAll("iframe")) {
-        applyTheme(frame);
-    }
+    applyTheme(activeFrame);
 });
 
 colorSchemePreference.addEventListener("change", () => {
@@ -37,7 +39,7 @@ colorSchemePreference.addEventListener("change", () => {
 updateColorScheme();
 
 function applyTheme(frame) {
-    if (!frame.contentDocument) {
+    if (!frame?.isConnected || !frame.contentDocument) {
         return;
     }
 
@@ -55,11 +57,34 @@ function selectTab(selectedTab) {
         const selected = tab === selectedTab;
         tab.setAttribute("aria-selected", String(selected));
         tab.tabIndex = selected ? 0 : -1;
-
-        const panel = document.getElementById(tab.getAttribute("aria-controls"));
-        panel.hidden = !selected;
-
     }
+
+    if (activeTab !== selectedTab || !activeFrame?.isConnected) {
+        const frameContainer = document.createElement("div");
+        frameContainer.className = "playground-frame";
+
+        const frame = document.createElement("iframe");
+        frame.src = `/playground/${encodeURIComponent(selectedTab.dataset.file)}`;
+        frame.title = selectedTab.dataset.title;
+        frame.addEventListener("load", () => {
+            applyTheme(frame);
+        });
+
+        frameContainer.append(
+            frame,
+            createResizeHandle(frameContainer, "width"),
+            createResizeHandle(frameContainer, "height")
+        );
+
+        // Replacing the active panel removes the previous demo document and
+        // releases any resources owned by it, including open SSE connections.
+        activePanel.replaceChildren(frameContainer);
+        activeFrame = frame;
+        activeFrameContainer = frameContainer;
+        activeTab = selectedTab;
+    }
+
+    activePanel.setAttribute("aria-labelledby", selectedTab.id);
 
     try {
         localStorage.setItem(activeTabStorageKey, selectedTab.dataset.file);
@@ -119,7 +144,7 @@ function resetFrameScaling(frame) {
 }
 
 function applyViewportPreset(preset) {
-    const frame = panels.querySelector(".playground-panel:not([hidden]) .playground-frame");
+    const frame = activeFrameContainer;
 
     if (!frame) {
         return;
@@ -222,7 +247,7 @@ function createResizeHandle(container, dimension) {
 }
 
 window.addEventListener("resize", () => {
-    const frame = panels.querySelector(".playground-panel:not([hidden]) .playground-frame");
+    const frame = activeFrameContainer;
 
     if (!frame || !frame.dataset.logicalWidth || !frame.dataset.logicalHeight) {
         return;
@@ -243,19 +268,17 @@ document.querySelectorAll("[data-viewport]").forEach(button => {
 });
 
 function createDemo({ file, title }, index) {
-    const tabId = `playground-tab-${index}`;
-    const panelId = `playground-panel-${index}`;
-
     const tab = document.createElement("button");
     tab.type = "button";
-    tab.id = tabId;
+    tab.id = `playground-tab-${index}`;
     tab.className = "playground-tab";
     tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", panelId);
+    tab.setAttribute("aria-controls", "playground-panel");
     tab.setAttribute("aria-selected", "false");
     tab.tabIndex = -1;
     tab.textContent = title;
     tab.dataset.file = file;
+    tab.dataset.title = title;
     tab.addEventListener("click", () => selectTab(tab));
     tab.addEventListener("keydown", event => {
         const allTabs = [...tabs.querySelectorAll('[role="tab"]')];
@@ -279,33 +302,7 @@ function createDemo({ file, title }, index) {
         selectTab(allTabs[nextIndex]);
     });
 
-    const panel = document.createElement("section");
-    panel.id = panelId;
-    panel.className = "playground-panel";
-    panel.setAttribute("role", "tabpanel");
-    panel.setAttribute("aria-labelledby", tabId);
-    panel.hidden = true;
-
-    const frameContainer = document.createElement("div");
-    frameContainer.className = "playground-frame";
-
-    const frame = document.createElement("iframe");
-    frame.src = `/playground/${encodeURIComponent(file)}`;
-    frame.title = title;
-    frame.loading = "lazy";
-    frame.addEventListener("load", () => {
-        applyTheme(frame);
-    });
-
-    frameContainer.append(
-        frame,
-        createResizeHandle(frameContainer, "width"),
-        createResizeHandle(frameContainer, "height")
-    );
-    panel.append(frameContainer);
     tabs.append(tab);
-    panels.append(panel);
-
     return tab;
 }
 
@@ -323,7 +320,14 @@ async function loadDemos() {
             throw new Error("The playground index does not contain any demos.");
         }
 
+        tabs.replaceChildren();
         panels.replaceChildren();
+
+        activePanel = document.createElement("section");
+        activePanel.id = "playground-panel";
+        activePanel.className = "playground-panel";
+        activePanel.setAttribute("role", "tabpanel");
+        panels.append(activePanel);
 
         const demoTabs = demos.map((demo, index) => {
             if (typeof demo.file !== "string" || !demo.file.endsWith(".html")
