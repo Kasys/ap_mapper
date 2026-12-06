@@ -1,6 +1,8 @@
 import "/vendor/webawesome/dist-cdn/components/badge/badge.js";
 import "/vendor/webawesome/dist-cdn/components/callout/callout.js";
 import "/vendor/webawesome/dist-cdn/components/scroller/scroller.js";
+import "/vendor/webawesome/dist-cdn/components/input/input.js";
+import "/vendor/webawesome/dist-cdn/components/select/select.js";
 import "../bssid-entry/bssid-entry.js";
 
 const RETENTION_MS = 10_000;
@@ -44,6 +46,14 @@ class BssidList extends HTMLElement {
                     min-height: 0;
                 }
 
+                .filters wa-input {
+                    flex: 1 1 16rem;
+                }
+
+                .filters wa-select {
+                    flex: 0 1 12rem;
+                }
+
                 .observation[hidden],
                 [hidden] {
                     display: none;
@@ -61,10 +71,24 @@ class BssidList extends HTMLElement {
                     Connecting to scanner…
                 </wa-callout>
 
+                <div class="wa-cluster wa-gap-s wa-align-items-end filters" aria-label="Filter BSSIDs">
+                    <wa-input data-role="ssid-filter" type="search" size="s" label="SSID" placeholder="Filter by SSID" with-clear></wa-input>
+                    <wa-select data-role="band-filter" size="s" label="Band" value="all">
+                        <wa-option value="all">All bands</wa-option>
+                        <wa-option value="2.4 GHz">2.4 GHz</wa-option>
+                        <wa-option value="5 GHz">5 GHz</wa-option>
+                        <wa-option value="6 GHz">6 GHz</wa-option>
+                        <wa-option value="Unknown">Unknown</wa-option>
+                    </wa-select>
+                </div>
+
                 <wa-scroller class="results" orientation="vertical">
                     <div class="wa-stack wa-gap-2xs" data-role="items">
                         <wa-callout data-role="empty" variant="neutral" size="s">
                             Waiting for the first scan result…
+                        </wa-callout>
+                        <wa-callout data-role="filtered-empty" variant="neutral" size="s" hidden>
+                            No BSSIDs match the selected filters.
                         </wa-callout>
                     </div>
                 </wa-scroller>
@@ -76,6 +100,13 @@ class BssidList extends HTMLElement {
         this._adapterElement = this.shadowRoot.querySelector('[data-role="adapter"]');
         this._statusElement = this.shadowRoot.querySelector('[data-role="status"]');
         this._emptyElement = this.shadowRoot.querySelector('[data-role="empty"]');
+        this._filteredEmptyElement = this.shadowRoot.querySelector('[data-role="filtered-empty"]');
+        this._ssidFilterElement = this.shadowRoot.querySelector('[data-role="ssid-filter"]');
+        this._bandFilterElement = this.shadowRoot.querySelector('[data-role="band-filter"]');
+
+        this._ssidFilterElement.addEventListener("input", () => this._renderFilters());
+        this._ssidFilterElement.addEventListener("wa-clear", () => this._renderFilters());
+        this._bandFilterElement.addEventListener("change", () => this._renderFilters());
     }
 
     connectedCallback() {
@@ -237,11 +268,39 @@ class BssidList extends HTMLElement {
     }
 
     _renderCount() {
-        this._countElement.textContent = String(this._observations.size);
+        const visibleCount = [...this._observations.values()]
+            .filter(item => this._matchesFilters(item)).length;
+
+        this._countElement.textContent = String(visibleCount);
         this._emptyElement.hidden = this._observations.size > 0;
         this._emptyElement.textContent = this._hasReceivedSnapshot
             ? "No BSSIDs are currently visible."
             : "Waiting for the first scan result…";
+        this._filteredEmptyElement.hidden = this._observations.size === 0 || visibleCount > 0;
+
+        for (const item of this._observations.values()) {
+            item.wrapper.hidden = !this._matchesFilters(item);
+        }
+    }
+
+    _renderFilters() {
+        this._renderCount();
+    }
+
+    _matchesFilters(item) {
+        const ssidQuery = this._ssidFilterElement.value.trim().toLocaleLowerCase();
+        const bandFilter = this._bandFilterElement.value;
+        const bssid = item.entry.bssid ?? {};
+        const ssid = typeof bssid.ssid === "string" && bssid.ssid.trim()
+            ? bssid.ssid.trim()
+            : "Hidden SSID";
+        const band = typeof bssid.band === "string" && bssid.band.trim()
+            ? bssid.band.trim()
+            : "Unknown";
+
+        return ssid.toLocaleLowerCase().includes(ssidQuery) &&
+            (bandFilter === "all" || band === bandFilter);
+    }
     }
 
     _pruneExpired() {
