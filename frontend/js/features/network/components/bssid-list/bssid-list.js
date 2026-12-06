@@ -5,14 +5,6 @@ import "../bssid-entry/bssid-entry.js";
 
 const RETENTION_MS = 10_000;
 
-function getBand(frequencyMhz) {
-    if (frequencyMhz >= 2400 && frequencyMhz <= 2483.5) return "2.4 GHz";
-    if ((frequencyMhz >= 5150 && frequencyMhz <= 5350)
-        || (frequencyMhz >= 5470 && frequencyMhz <= 5725)) return "5 GHz";
-    if (frequencyMhz >= 5945 && frequencyMhz <= 6425) return "6 GHz";
-    return null;
-}
-
 /**
  * Displays live Wi-Fi scan observations.
  *
@@ -175,7 +167,9 @@ class BssidList extends HTMLElement {
             const data = {
                 mac,
                 ssid: typeof observation.ssid === "string" ? observation.ssid : "",
-                band: Number.isFinite(frequencyMhz) ? getBand(frequencyMhz) : null,
+                band: typeof observation.band === "string" && observation.band.trim()
+                    ? observation.band.trim()
+                    : null,
                 frequency: frequencyMhz
             };
 
