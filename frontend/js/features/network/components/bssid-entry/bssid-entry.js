@@ -46,7 +46,7 @@ class BssidEntry extends HTMLElement {
                 <div class="wa-flank wa-flank:end wa-gap-l">
                     <div class="wa-grid wa-gap-l" style="--min-column-size: 28ch;">
                         <section class="wa-stack wa-gap-2xs">
-                            <span class="wa-caption-m wa-color-text-quiet">MAC address</span>
+                            <span class="wa-caption-xs">MAC address</span>
                             <span class="value wa-cluster wa-gap-xs">
                                 <code data-field="mac"></code>
                                 <wa-copy-button data-copy="mac"
@@ -60,7 +60,7 @@ class BssidEntry extends HTMLElement {
                         </section>
 
                         <section class="wa-stack wa-gap-2xs">
-                            <span class="wa-caption-m wa-color-text-quiet">SSID</span>
+                            <span class="wa-caption-xs">SSID</span>
                             <span class="value wa-cluster wa-gap-xs">
                                 <span class="summary-ssid" data-field="ssid"></span>
                                 <wa-copy-button data-copy="ssid"
