@@ -1,0 +1,79 @@
+# BSSID entry design
+
+This document defines the agreed visual design and public data contract for the reusable BSSID entry component.
+
+The component supports three presentation views: `full`, `summary`, and `tag`. All views receive normalized BSSID data through the JavaScript `bssid` property:
+
+```javascript
+{
+    mac: "02:00:00:00:00:01",
+    ssid: "AP Mapper Lab",
+    band: "2.4 GHz",
+    frequency: 2412
+}
+```
+
+The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. For now, live scan observations provide `bssid` and frequency in kHz but no band; the consumer maps `bssid` to `mac`, converts frequency to MHz, and derives the band. When the live scan contract later includes band, the consumer can pass it through.
+
+The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is absent, the component uses the `full` view without adding an attribute to the element. Setting `view="full"` explicitly has the same presentation. Invalid non-empty values are normalized to `full`; removing the attribute restores the implicit default.
+
+## Shared structure
+
+Every view uses the same Web Awesome card and the same set of field elements. The component does not create separate view containers or move elements when the view changes.
+
+The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are applied directly to these semantic elements and groups. The component uses stable internal hooks:
+- `data-role` identifies structural property groups.
+- `data-field` identifies dynamic value elements.
+- `data-copy-control` identifies copy buttons for view-specific CSS.
+
+These hooks are implementation details, not public configuration.
+
+The `view` attribute is the single source of presentation state:
+- CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute. The absence of the attribute is styled as the full view.
+- JavaScript updates field values and copy-button values and disabled states only.
+- JavaScript does not construct or move elements, or manage view visibility.
+- Changing the view does not require a JavaScript render or DOM updates.
+
+Copy-button visibility is fixed by the selected view: all four properties in `full`, only MAC in `summary`, and none in `tag`. There is no separate public option to customize individual copy buttons; add one only if a concrete consumer requirement emerges.
+
+The card uses its default appearance. Summary and tag views use the card's documented `--spacing` custom property to reduce internal spacing.
+
+## Full view
+
+The full view displays all four properties.
+
+- MAC address and SSID are presented as two labeled properties.
+- When the component has enough horizontal space, MAC address and SSID sit side by side, with the badges stacked vertically to their right.
+- When horizontal space is insufficient, the properties stack vertically and the badges move below them in a horizontal, wrapping row.
+- Band and frequency are displayed as Web Awesome badges.
+- Each property can be copied independently using a Web Awesome copy button:
+  - MAC address has a copy button beside its value.
+  - SSID has a copy button beside its value.
+  - Each badge has a copy button at the end of the badge.
+
+The component uses Web Awesome layout utilities for common spacing and alignment. A small amount of component-local CSS defines the view-specific grid and the container-width breakpoint.
+
+## Summary view
+
+The summary view is a compact representation containing:
+
+- MAC address.
+- SSID.
+- Band badge.
+- Frequency badge.
+
+The items wrap onto additional lines when their contents do not fit; the card does not introduce a horizontal scrollbar. The band and frequency badges are arranged side by side and wrap when necessary. Only the MAC address has a copy button.
+
+## Tag view
+
+The tag view displays only the MAC address inside the card. It has no additional properties or copy controls.
+
+## Shared presentation behaviour
+
+- An empty or missing SSID is displayed as **Hidden SSID**.
+- Missing band or frequency values are shown as **Unknown band** or **Unknown frequency**.
+- Keep the MAC address visually distinct and easy to scan.
+- Copy controls use Web Awesome's built-in clipboard handling and success/error feedback. The feedback duration is two seconds.
+- Copy controls are disabled when the corresponding source value is unavailable.
+- Copy controls have accessible labels that identify the value being copied.
+- The component only presents the supplied BSSID data. It does not retrieve BSSID data itself.

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" class="wa-theme-default wa-palette-default">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>BSSID entries</title>
+    <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/webawesome.css">
+    <script type="module" src="/vendor/webawesome/dist-cdn/webawesome.loader.js"></script>
+    <script type="module">
+        import "/js/features/network/components/bssid-entry/bssid-entry.js";
+
+        const root = document.documentElement;
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+        function updateColorScheme() {
+            const preference = root.dataset.theme;
+            const dark = preference === "dark" || (!preference && media.matches);
+            root.classList.toggle("wa-dark", dark);
+            root.classList.toggle("wa-light", !dark);
+        }
+
+        new MutationObserver(updateColorScheme).observe(root, {
+            attributes: true,
+            attributeFilter: ["data-theme"]
+        });
+        media.addEventListener("change", updateColorScheme);
+        updateColorScheme();
+
+        const example = {
+            mac: "02:00:00:00:00:01",
+            ssid: "AP Mapper Lab",
+            band: "2.4 GHz",
+            frequency: 2412
+        };
+
+        for (const id of ["bssid-full", "bssid-narrow", "bssid-summary", "bssid-tag"]) {
+            document.querySelector("#" + id).bssid = example;
+        }
+
+        document.querySelector("#bssid-hidden").bssid = {
+            ...example,
+            mac: "02:00:00:00:00:02",
+            ssid: ""
+        };
+    </script>
+    <style>
+        main {
+            display: grid;
+            align-content: start;
+            gap: var(--wa-space-m);
+            min-height: 0;
+            overflow: auto;
+            padding: var(--wa-space-m);
+        }
+
+        h2,
+        h3 {
+            margin: 0;
+        }
+
+        h3 {
+            font-size: var(--wa-font-size-m);
+        }
+
+        .narrow-example {
+            max-width: 34rem;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h2>BSSID entries</h2>
+        <h3>Full view</h3>
+        <bssid-entry id="bssid-full"></bssid-entry>
+
+        <h3>Full view at a narrower width</h3>
+        <div class="narrow-example">
+            <bssid-entry id="bssid-narrow"></bssid-entry>
+        </div>
+
+        <h3>Summary view</h3>
+        <bssid-entry id="bssid-summary" view="summary"></bssid-entry>
+
+        <h3>Tag view</h3>
+        <bssid-entry id="bssid-tag" view="tag"></bssid-entry>
+
+        <h3>Hidden SSID</h3>
+        <bssid-entry id="bssid-hidden" view="summary"></bssid-entry>
+    </main>
+</body>
+</html>

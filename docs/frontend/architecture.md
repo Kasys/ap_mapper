@@ -101,127 +101,138 @@ Always use open Shadow DOM (`mode: "open"`). The component itself may access its
 
 Open mode is not a security boundary. Its purpose here is to keep component internals inspectable when developing and testing, not to expose those internals as an application integration point.
 
-## Styling and design tokens
+### Shadow DOM markup and rendering
 
-The preferred direction is to combine globally defined design tokens with local component styles.
+For straightforward components, define the static Shadow DOM markup and component-specific CSS as readable JavaScript template strings. Assign the markup to `shadowRoot.innerHTML` and place the CSS in a `<style>` element inside the shadow root. Keeping the structure and styles together in the component module makes the component easy to inspect and discuss without introducing a separate templating system.
 
-### Global CSS custom properties
+Keep dynamic values out of HTML string interpolation. Populate text and other changing content through DOM APIs such as `textContent`, and update attributes or properties deliberately. This avoids treating data as markup and keeps the static template easy to read.
 
-Define shared visual values as CSS custom properties in global stylesheets. Custom properties inherit through Shadow DOM boundaries, allowing components to use the same design tokens without global selectors reaching into their internals.
+Use a `render()` method when it provides a clear, central place to synchronize the component's internal DOM with its current state. Property setters, observed attribute changes, and lifecycle callbacks can call it when appropriate. This pattern is useful when several parts of the presentation depend on the same state, but it is a convention to use when it simplifies the component—not a requirement for every component or every small DOM update.
 
-Tokens may cover:
+The `render()` method should remain ordinary DOM update logic. Do not introduce a virtual DOM, rendering framework, or templating library for this pattern.
 
-- Colors: background, surfaces, text, muted text, primary, danger, success, borders, hover, and focus states.
-- Spacing: a small, consistent spacing scale.
-- Typography: font family, sizes, weights, and line heights.
-- Borders: widths, colors, and radii.
-- Other shared values such as shadows and transitions.
+## Styling and design system
 
-Illustrative example:
+Web Awesome is the frontend's design foundation. Use the unmodified Default
+theme and Default palette as the baseline:
+
+- wa-theme-default defines the overall visual language.
+- wa-palette-default provides the color palette.
+- wa-light and wa-dark select the active color scheme.
+- Web Awesome semantic tokens provide colors, typography, spacing, borders,
+  radii, and other shared visual values.
+- Web Awesome components and layout utilities provide common UI and
+  composition patterns.
+
+Every document that uses the design system loads the self-hosted
+Web Awesome stylesheet and applies the theme and palette classes to its
+root element. The application selects wa-light or wa-dark from the user's
+theme choice, falling back to the operating-system preference.
+
+Do not maintain a parallel AP Mapper token system for values already
+provided by Web Awesome. Do not introduce a custom brand override, theme
+stylesheet, or global reset unless a concrete requirement is agreed later.
+Prefer semantic tokens such as --wa-color-surface-default,
+--wa-color-surface-border, --wa-color-text-normal,
+--wa-color-text-quiet, and the --wa-color-{variant}-* families. Use
+Web Awesome components and layout utilities before writing custom visual
+CSS. Consult the local Web Awesome skills and component references; see
+[Web Awesome integration](web-awesome.md).
+
+There is currently no frontend-wide CSS directory. The former reset,
+layout, and custom token stylesheets have been removed. Keep any necessary
+custom CSS local to the document or component that owns it. Such CSS should
+handle genuine structural requirements and use Web Awesome tokens for
+visual values rather than creating another design language.
+
+### Shadow DOM styling
+
+Theme classes and token definitions remain on the document root. CSS custom
+properties inherit through the host into AP Mapper Shadow DOMs and onward
+into nested Web Awesome component Shadow DOMs. Components therefore consume
+the active theme without duplicating wa-light or wa-dark classes or loading
+another copy of the theme stylesheet in each component.
+
+Ordinary document selectors do not cross a Shadow DOM boundary. Import the
+Web Awesome component modules used by an AP Mapper Shadow DOM component
+directly from the self-hosted distribution. Each Web Awesome component
+encapsulates its own component styles, and its module imports any dependencies
+it requires.
+
+Keep AP Mapper's component-local CSS small and structural. Prefer Web Awesome
+components for appearance and behavior, and use inherited semantic tokens.
+Use Web Awesome layout utilities when they simplify composition and replace
+custom layout CSS. Load the focused utility stylesheet inside a Shadow DOM
+when a component uses those utilities.
+
+#### Configuration attributes and selectors
+
+Use host attributes as the declarative source of presentation state. Select
+explicitly configured states with attribute-value selectors on the host:
 
 ```css
-/* styles/tokens.css */
+:host([view="summary"]) {
+    /* Summary presentation */
+}
 
-:root {
-    --color-background: #181a1b;
-    --color-surface: #242729;
-    --color-surface-hover: #303536;
-
-    --color-text: #f0f0f0;
-    --color-text-muted: #a0a5a8;
-
-    --color-primary: #4a90e2;
-    --color-danger: #d9534f;
-    --color-success: #4caf50;
-
-    --spacing-xs: 4px;
-    --spacing-sm: 8px;
-    --spacing-md: 16px;
-    --spacing-lg: 24px;
-
-    --border-radius-sm: 4px;
-    --border-radius-md: 8px;
-    --border-color: #3b4144;
-
-    --font-family: system-ui, sans-serif;
-    --font-size-sm: 0.875rem;
-    --font-size-md: 1rem;
-    --font-size-lg: 1.25rem;
+:host([view="tag"]) {
+    /* Tag presentation */
 }
 ```
 
-A component can consume these tokens from its Shadow DOM:
+When an optional configuration attribute is absent, style that absence
+explicitly. Do not add the default attribute just to make it selectable:
 
 ```css
-:host {
-    display: block;
-    color: var(--color-text);
-    font-family: var(--font-family);
-}
-
-.entry {
-    padding: var(--spacing-md);
-    background: var(--color-surface);
-    border-radius: var(--border-radius-md);
+/* The full view is the default when view is absent. */
+:host(:not([view])),
+:host([view="full"]) {
+    /* Full presentation */
 }
 ```
 
-The design principle is **global consistency, local implementation**. Components own their internal layout and component-specific styling, but shared visual decisions should come from common design tokens rather than independently invented values.
+If an explicit value and the absent-attribute default represent the same
+state, group their selectors so both receive the same base rules. This keeps
+the default implicit in the DOM while allowing consumers to opt into it
+explicitly when useful.
 
-### Shared stylesheets
+Apply the same state selectors to responsive overrides. In particular, keep
+their specificity consistent with the corresponding base rules so that a
+container query can override the intended declarations rather than losing to
+a more specific selector outside the query. Avoid broad `:not(...)`
+selectors to represent every state except a few named ones; name the
+supported states directly, and use `:not([attribute])` specifically when
+the absence of an optional attribute defines the default.
 
-Use ordinary CSS files for document-level styling and global design tokens. This includes the global reset, page layout, typography defaults, and CSS custom properties declared on `:root`.
+JavaScript should not insert an attribute to represent an implicit default.
+The component's property getter may expose the effective default value, but
+the DOM attribute remains absent until a consumer explicitly sets it.
+Attribute validation should handle invalid supplied values according to the
+component's documented contract; removing an optional attribute should
+restore its absent-attribute default.
 
-For styles inside Shadow DOM, keep component-specific rules with the component that owns them. When the same rules genuinely need to be shared by multiple shadow roots, prefer constructable stylesheets and `adoptedStyleSheets`: a stylesheet can be created once and adopted by multiple components without duplicating its rules.
+The BSSID entry uses Web Awesome card, badge, and copy-button components.
+One card and one static set of fields serve all three views. Its markup is
+semantic HTML: a description list (`dl`) groups each property using
+`dt`/`dd` pairs. Web Awesome layout utilities provide common spacing and
+alignment directly on those semantic elements; component-local CSS is limited
+to view-specific visibility, the full-view grid, and its container-width
+breakpoint.
 
-Global CSS custom properties continue to inherit into shadow trees, so components can consume the application's design tokens even though ordinary global selectors cannot reach their internals.
+The `view` attribute is the single source of presentation state. When it is
+absent, CSS treats the host as the `full` view; an explicit `view="full"`
+selects the same presentation. CSS controls which fields and copy buttons are
+visible and how the shared markup is laid out. JavaScript handles BSSID data
+only: it updates field text, copy-button values, and disabled states. It does
+not construct, move, or toggle the visibility of elements. Stable `data-role`, `data-field`, and
+`data-copy-control` hooks connect the static markup to component-local CSS
+and JavaScript without becoming public configuration.
 
-Do not introduce a shared stylesheet abstraction for every component by default. A component with a small, unique set of styles can keep those styles local. Use constructable stylesheets where sharing provides a concrete benefit.
-
-Illustrative example:
-
-```javascript
-// shared-styles.js
-
-const sharedStyles = new CSSStyleSheet();
-
-sharedStyles.replaceSync(`
-    .card {
-        background: var(--color-surface);
-        border: 1px solid var(--border-color);
-        border-radius: var(--border-radius-md);
-    }
-`);
-
-export default sharedStyles;
-```
-
-```javascript
-import sharedStyles from "./shared-styles.js";
-
-class ScanList extends HTMLElement {
-    constructor() {
-        super();
-
-        this.attachShadow({ mode: "open" });
-        this.shadowRoot.adoptedStyleSheets = [sharedStyles];
-    }
-}
-```
-
-This is the preferred approach for styles that are shared across multiple Shadow DOM components. The project assumes current browsers, so compatibility with outdated browser versions is not a reason to avoid constructable stylesheets. Still, use them where they simplify actual style sharing rather than as an abstraction for its own sake.
-
-For component-specific styles, prefer a local style definition kept with the Web Component implementation. For example, the component module can define a style element that is placed in its shadow root, or define a component-local stylesheet. This keeps a component's markup, behaviour, and unique styles together.
-
-For common component styles that are intentionally shared across multiple Web Components—for example, consistent button styling—use a shared constructable stylesheet and adopt it in the relevant shadow roots. This gives common building blocks a single styling definition without forcing every component to use a shared stylesheet abstraction.
-
-Avoid fetching CSS at runtime from each component because it adds asynchronous loading and runtime requests.
-
-### Themes
-
-AP Mapper provides light and dark themes. Define each semantic design token once at the document root using the CSS `light-dark()` function. Set `color-scheme: light dark` on the root so the browser selects the appropriate value according to the system preference. An explicit root attribute (`data-theme="light"` or `data-theme="dark"`) sets the corresponding `color-scheme` and overrides that preference. Components consume these tokens inside their Shadow DOM; the custom properties inherit across the shadow boundary, including into nested shadow trees.
-
-Components should not implement theme selection independently. Whether an explicit user choice is persisted can be decided when application settings are implemented.
+Keep view-specific behaviour declarative when CSS can express it. Do not add
+configuration attributes or JavaScript state for hypothetical customization;
+extend the public interface only when the component has a concrete consumer
+requirement. In particular, copy-button visibility is a fixed part of each
+BSSID view, not an independently configurable option.
 
 ## Component configuration and composition
 
@@ -244,10 +255,7 @@ The intended division is:
 For example, a BSSID entry might support declarative configuration:
 
 ```html
-<bssid-entry
-    layout="full"
-    data-mode="live"
-></bssid-entry>
+<bssid-entry view="full"></bssid-entry>
 ```
 
 It could also receive complex data through JavaScript:
@@ -255,16 +263,16 @@ It could also receive complex data through JavaScript:
 ```javascript
 const entry = document.querySelector("bssid-entry");
 
-entry.layout = "full";
-entry.dataMode = "live";
+entry.view = "full";
 entry.bssid = {
     mac: "AA:BB:CC:DD:EE:FF",
-    signal: -54,
+    ssid: "Example network",
+    band: "5 GHz",
     frequency: 5180
 };
 ```
 
-Simple values such as layout and data mode are suitable for attributes. Complex objects and arrays should be passed as JavaScript properties because HTML attributes are strings.
+Simple values such as the BSSID entry's `view` are suitable for attributes. Complex objects and arrays should be passed as JavaScript properties because HTML attributes are strings.
 
 ### Attribute reflection
 
@@ -279,27 +287,20 @@ Illustrative example:
 
 ```javascript
 class BssidEntry extends HTMLElement {
-    static observedAttributes = ["layout", "data-mode"];
+    static observedAttributes = ["view"];
 
     constructor() {
         super();
         this.attachShadow({ mode: "open" });
     }
 
-    get layout() {
-        return this.getAttribute("layout") ?? "full";
+    get view() {
+        const value = this.getAttribute("view");
+        return ["full", "summary", "tag"].includes(value) ? value : "full";
     }
 
-    set layout(value) {
-        this.setAttribute("layout", value);
-    }
-
-    get dataMode() {
-        return this.getAttribute("data-mode") ?? "saved";
-    }
-
-    set dataMode(value) {
-        this.setAttribute("data-mode", value);
+    set view(value) {
+        this.setAttribute("view", value);
     }
 
     attributeChangedCallback(name, oldValue, newValue) {
@@ -327,31 +328,29 @@ Consider the following when designing component interfaces:
 - Methods should represent meaningful operations rather than merely duplicating property setters. For example, `refresh()` or `select()` may be meaningful methods; a `setLayout()` method is usually unnecessary if a `layout` property already exists.
 - Define valid configuration combinations and the behaviour for invalid values.
 
-### BSSID component example
+### BSSID component
 
-A reusable BSSID component could support multiple presentation variants:
+The BSSID entry is implemented in
+`frontend/js/features/network/components/bssid-entry/bssid-entry.js`.
+Its agreed visual design and detailed data contract are documented in
+[BSSID entry design](bssid-entry-design.md).
 
-- `full`: Show the complete BSSID representation.
-- `mac`: Show only the MAC address.
-- Additional layouts can be introduced when real views require them.
+The public interface is intentionally small:
 
-It could also distinguish the kind of data it represents:
+- The `view` attribute selects `full`, `summary`, or `tag`. When absent,
+  the full view is the implicit default and no attribute is added. Invalid
+  non-empty values fall back to `full`; removing the attribute restores the
+  implicit default.
+- The `bssid` JavaScript property receives a normalized object containing
+  `mac`, `ssid`, `band`, and `frequency`.
+- Frequency is expressed in MHz.
+- Empty or missing SSIDs are displayed as `Hidden SSID`.
 
-- `live`: A temporary observation from a scan, potentially including signal strength and other live scan data.
-- `saved`: A configured BSSID belonging to the persistent network map.
-
-Possible combinations:
-
-| Layout | Data mode | Meaning |
-|---|---|---|
-| `full` | `live` | Full live scan result |
-| `full` | `saved` | Full configured BSSID |
-| `mac` | `live` | MAC address only, from a scan |
-| `mac` | `saved` | MAC address only, from configuration |
-
-These values are examples, not a finalized component API. The actual variants should follow the needs of AP Mapper's views. If some combinations do not make sense, the component should reject them or define clear fallback behaviour.
-
-The component should own the representation of a BSSID, not the process of retrieving it from the API. It should receive relevant BSSID data and configuration from its consumer. This allows reuse in scan results, AP details, and history views without coupling the component to a particular data source.
+The component is presentational and does not retrieve data. Consumers normalize
+persistent BSSID records or temporary scan observations before assigning the
+property. Until the live scan contract includes a band, the scan consumer derives
+it during normalization. The component does not distinguish live and saved
+records because that distinction does not currently change its presentation.
 
 ### Composition with slots
 
@@ -361,8 +360,7 @@ A generic scrollable list is a useful example. It owns scrolling and list layout
 
 ```html
 <scrollable-list>
-    <bssid-entry></bssid-entry>
-    <access-point-entry></access-point-entry>
+    <bssid-entry></bssid-entry>    <access-point-entry></access-point-entry>
     <some-other-component></some-other-component>
 </scrollable-list>
 ```
@@ -454,24 +452,34 @@ Do not promote a component merely because it might be reusable someday. Promote 
 
 Build the interface incrementally. Start with a meaningful component or feature, then extract a nested component when it has a clear independent responsibility or reuse value. Do not design a complete component hierarchy or split every visual fragment into a Web Component in advance.
 
-The initial frontend needs a small document shell and module entry point so components can be developed and inspected in a browser before the complete application exists. Use `frontend/index.html` as a temporary component playground: it loads the global styles and `js/main.js`, provides a place to mount or write small component examples, and can evolve into the real application entry point later. Do not build a separate testing framework or speculative application layers around it.
+### Component playground
 
-Serve the frontend over HTTP during development rather than opening the file directly with `file://`; JavaScript ES modules are intended to be loaded from a server context. No build tool or bundler is required for this initial setup.
+Use `frontend/index.html` as a lightweight component playground for development. It currently occupies the frontend root and is served at `/`; this is a convenient temporary location, not a permanent application URL or hosting requirement. The playground may eventually move to a dedicated sub-URL.
+
+The playground is intentionally simple:
+
+- `frontend/playground/index.json` is the explicit list of demos and their tab titles. The static file server does not need to provide directory listings, and the playground does not discover files automatically.
+- Each entry has a `file` property naming a local HTML file directly inside `frontend/playground/` and a `title` property for its tab.
+- Each demo is a complete, standalone HTML document. The playground loads it in its own iframe, keeping its markup, styles, module imports, and example initialization independent from other demos. Demo documents load Web Awesome's self-hosted stylesheet and loader and apply the Default theme and palette. The shell and demos use the available width by default. Separate right-edge and bottom-edge pointer handles allow independent width and height adjustment; the wrapper clips its own overflow while demo documents retain their own scrolling. Header presets are grouped by Screen and Tablet. Screen presets use the available width, half width, or one-third width and fill the available height. Tablet presets retain a logical iframe viewport of up to 1024 × 768 CSS pixels (full, half, or one-third width), but scale the iframe visually by the inverse of the browser's current device pixel ratio. This keeps the tablet preview's displayed size close to its physical-pixel dimensions without changing its responsive-layout viewport or hardcoding display scaling. The scale is recalculated when the browser window is resized or moved between displays.
+- A demo should load the local Web Awesome stylesheet and loader, import its own AP Mapper component modules, and initialize its own example data. It should not depend on variables or DOM elements in the playground shell or in another demo.
+- The shell owns tab navigation and the theme selector. It remembers the active demo across reloads while that demo remains in the manifest, and keeps page scrolling disabled so the demo area is the only scrollable region. It propagates the selected theme to each demo iframe; individual demos map the propagated preference to Web Awesome's wa-light or wa-dark classes and follow the operating-system preference when the shell is set to System.
+- Keep demo filenames in the manifest relative to `frontend/playground/`, but construct their iframe URLs with root-absolute paths. Use root-absolute paths for asset URLs, ES module imports, and fetch requests throughout the shell and demos, matching the current Axum hosting contract.
+
+To add a demo, create a standalone `.html` file in `frontend/playground/` and add its filename and visible tab title to `frontend/playground/index.json`. Do not add a separate tab implementation to `main.js`; the manifest is the source of truth for the tabs.
+
+Serve the frontend over HTTP during development rather than opening `index.html` directly with `file://`; JavaScript ES modules and the manifest fetch require a server context. No build tool, bundler, or directory-listing support is required for this setup. If the playground moves to a sub-URL, update the static routing and verify the shell, manifest, iframe documents, and their root-absolute asset paths under the revised hosting contract.
 
 The following is the initial structure for that work. Feature-specific component folders are examples of likely locations, not a requirement to create them before they are needed.
 
 ```text
 frontend/
-  index.html                 # temporary component playground
-  styles/
-    reset.css                # document-level reset
-    tokens.css               # global light and dark design tokens
-    layout.css               # document-level layout and typography
+  index.html                 # playground shell and tab navigation
+  playground/
+    index.json               # demo files and tab titles
+    bssid-entries.html       # AP Mapper BSSID component demo
+    web-awesome-bssid.html   # Web Awesome component composition demo
   js/
-    main.js                  # playground entry point; imports component modules
-    shared/
-      styles/
-        button-styles.js     # shared constructable stylesheet, when needed
+    main.js                  # playground tab and theme handling
     features/
       network/
         components/
@@ -493,6 +501,28 @@ frontend/
 
 Keep `main.js` small: it should load the components needed by the playground and set up the examples being tested. Extract application startup or shared infrastructure into separate modules only when the implementation gives them a real responsibility. The exact feature and component layout should continue to emerge as real components are built. The distinction between generic reusable components and feature-specific components should remain useful rather than becoming an artificial folder hierarchy.
 
+## Responsive layout and input modalities
+
+### Responsive layout
+
+The frontend must remain usable on desktop and tablet-sized screens. Phone-sized layouts are not a requirement for the initial application.
+
+Design components and page layouts to adapt to the available viewport rather than assuming a fixed desktop width. At tablet widths, content should reflow or resize so that the primary interface remains usable without unintended horizontal overflow. Components should avoid hard-coded dimensions that prevent their parent layout from adapting; use flexible sizing and CSS layout primitives where appropriate.
+
+The exact breakpoints and tablet layout arrangements should be established by the views as they are implemented. Do not introduce a global breakpoint system or prescribe phone-specific layouts before there is a concrete need.
+
+### Touch and pointer input
+
+Every interactive part of the frontend must support touch input as well as conventional mouse and keyboard input. Touch support is a project-wide requirement, not something to add only to the map.
+
+Do not make functionality depend on hover. Hover may provide supplementary feedback on devices that support it, but the same information and actions must remain available through touch and other input methods. Interactive targets must have practical hit areas and sufficient spacing to avoid requiring precise taps, particularly in dense lists and toolbars.
+
+Use browser-native pointer and touch capabilities where appropriate. Avoid implementing separate mouse-only and touch-only interaction paths when a unified pointer interaction can serve both.
+
+The map requires particular attention because it supports direct manipulation. Its interaction design must account for touch gestures as well as mouse and keyboard input. Panning and zooming should work naturally with touch; multi-touch gestures such as pinch-to-zoom should be considered when implementing map navigation. Map controls must remain usable without relying exclusively on gestures, and gesture handling must not make ordinary page interaction or access to surrounding controls unreliable.
+
+These requirements define supported input modalities and responsive scope. Exact viewport breakpoints, target dimensions, and map gesture details should be decided alongside the relevant layouts and interactions.
+
 ## Current direction and open decisions
 
 The current architectural decisions are:
@@ -501,17 +531,21 @@ The current architectural decisions are:
 2. Organize the frontend into ES modules and meaningful UI components.
 3. Use Web Components for most reusable interface components, but keep basic HTML elements native.
 4. Always use open Shadow DOM for component encapsulation. Production code outside a component must not access its shadow root or internal DOM.
-5. Use global CSS custom properties as shared design tokens, follow the system light/dark preference by default, and allow explicit light/dark overrides at the document root.
-6. Use ordinary CSS for document-level styles and design tokens; keep unique Web Component styles local to their implementation, and use constructable stylesheets for styles shared by common components such as buttons.
-7. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
-8. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
-9. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
-10. Start with cohesive components that own the complete behaviour needed for their feature, including data retrieval where appropriate. Extract separate components or modules only when a concrete need for independent reuse or responsibility emerges.
-11. Avoid global application state by default; keep state with the component or feature that owns it, and coordinate it through higher-level components when sharing is necessary.
-12. Use native DOM APIs and Web Components for rendering. Do not introduce a virtual DOM, rendering framework, or templating library. Components define their own Shadow DOM content; native `<template>` elements remain an option for a concrete use case, not a foundational pattern.
-13. Prefer semantic HTML and native controls for accessibility. Define keyboard interaction explicitly for custom controls and complex widgets.
-14. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
-
-These are the current architectural decisions. Revisit them when concrete implementation experience reveals a reason to do so.
-
-The exact source-file and component layout is an implementation detail that should continue to evolve as real features are built. The organizational rules above are settled; the illustrative tree is not a required layout.
+5. Use Web Awesome's Default theme, Default palette, semantic tokens, and built-in light/dark scheme classes. Do not maintain a parallel AP Mapper theme or token system unless a concrete requirement is agreed.
+6. Prefer Web Awesome components and layout utilities. Keep any necessary custom CSS local to the owning document or component, use Web Awesome tokens for its visual values, and avoid creating a global stylesheet layer by default.
+7. Define straightforward Shadow DOM markup and component-specific CSS as readable JavaScript template strings when appropriate. Use DOM APIs such as `textContent` for dynamic values rather than interpolating data into HTML strings.
+8. Use a `render()` method to synchronize a component's presentation with its state when that gives the component a clear and simple update path; do not require it where it adds no value.
+9. Use attributes for simple declarative configuration, properties for complex data, methods for explicit operations, and custom events for communication.
+10. Reflect simple properties to attributes where this provides a useful interface for both HTML and JavaScript.
+11. Use slots for arbitrary external content and composition, not as a substitute for a component's own configuration.
+12. Start with cohesive components that own the complete behaviour needed for their feature, including data retrieval where appropriate. Extract separate components or modules only when a concrete need for independent reuse or responsibility emerges.
+13. Avoid global application state by default; keep state with the component or feature that owns it, and coordinate it through higher-level components when sharing is necessary.
+14. Use native DOM APIs and Web Components for rendering. Do not introduce a virtual DOM, rendering framework, or templating library. Components define their own Shadow DOM content; native `<template>` elements remain an option for a concrete use case, not a foundational pattern.
+15. Prefer semantic HTML and native controls for accessibility. Define keyboard interaction explicitly for custom controls and complex widgets.
+16. Keep the map responsible for spatial layout and positioning, even when individual map elements are Web Components.
+17. Keep the interface responsive for desktop and tablet-sized viewports; phone-sized layouts are not required.
+18. Support touch input throughout the frontend. Hover may supplement interaction but must never be the only way to access information or actions; map navigation must account for touch gestures.
+19. Prefer one static, semantic Shadow DOM structure for components with multiple
+    presentation views. Use declarative host attributes and component-local CSS
+    to control presentation; keep JavaScript focused on data and behaviour.
+    Do not add public customization options without a concrete requirement.

@@ -25,7 +25,7 @@ A unit test in `src/db/mod.rs` verifies that initializing a file-backed database
 
 ### Frontend hosting
 
-`tests/api/frontend.rs` verifies that the application serves the frontend index document at `/` and a static stylesheet under `/styles/`.
+`tests/api/frontend.rs` verifies that the application serves the frontend index document at `/`. The former static stylesheet test targeted the removed custom frontend stylesheet and has been deleted; Web Awesome assets are now served from the self-hosted vendor distribution.
 
 ### Access points
 
@@ -68,7 +68,7 @@ The deletion tests also verify the resulting AP/BSSID database state and removal
 
 ### Live Wi-Fi scanning
 
-`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. Unit tests in `src/scan.rs` verify scan-result and scan-error payloads and that dropping a connection guard decrements the subscriber count. The `kawaiifi` integration requires separate verification on Windows, Linux, and macOS machines with Wi-Fi hardware. In particular, verify which interface `default_interface()` selects and whether its scan results are usable on each platform.
+`tests/api/scan.rs` verifies that `GET /api/scan` opens an SSE response with the `text/event-stream` content type. Unit tests in `src/scan.rs` verify scan-result and scan-error payloads, connection-guard cleanup, and mock snapshots with changing signal strengths and network visibility. The `kawaiifi` integration requires separate verification on Windows, Linux, and macOS machines with Wi-Fi hardware. In particular, verify which interface `default_interface()` selects and whether its scan results are usable on each platform.
 
 ### Floor plans
 

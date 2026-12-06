@@ -1,14 +1,232 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="wa-theme-default wa-palette-default">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <title>AP Mapper — Component Playground</title>
-    <link rel="stylesheet" href="./styles/reset.css">
-    <link rel="stylesheet" href="./styles/tokens.css">
-    <link rel="stylesheet" href="./styles/layout.css">
-    <script type="module" src="./js/main.js"></script>
+    <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/webawesome.css">
+    <script type="module" src="/vendor/webawesome/dist-cdn/webawesome.loader.js"></script>
+    <script type="module" src="/js/main.js"></script>
+    <style>
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            margin: 0;
+        }
+
+        .page-header {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: space-between;
+            gap: var(--wa-space-m);
+            padding: var(--wa-space-xs) var(--wa-space-m);
+            border-bottom: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+        }
+
+        .page-header > div,
+        .page-header-controls,
+        .viewport-presets,
+        .viewport-preset-group {
+            display: flex;
+            align-items: center;
+            gap: var(--wa-space-xs);
+        }
+
+        .page-header > div {
+            align-items: baseline;
+        }
+
+        .page-header-controls {
+            gap: var(--wa-space-m);
+        }
+
+        .viewport-presets {
+            flex-wrap: nowrap;
+            white-space: nowrap;
+        }
+
+        .viewport-preset-group {
+            flex-wrap: nowrap;
+        }
+
+        .viewport-preset-group > span {
+            margin-inline: var(--wa-space-2xs);
+            color: var(--wa-color-text-quiet);
+            font-size: var(--wa-font-size-xs);
+            font-weight: var(--wa-font-weight-semibold);
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: var(--wa-font-size-l);
+        }
+
+        .page-header p {
+            margin: 0;
+            color: var(--wa-color-text-quiet);
+            font-size: var(--wa-font-size-xs);
+        }
+
+        .page-header label {
+            display: flex;
+            align-items: center;
+            gap: var(--wa-space-xs);
+        }
+
+        main,
+        main section {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        main {
+            padding: var(--wa-space-xs) var(--wa-space-m);
+        }
+
+        .playground-tabs {
+            display: flex;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            gap: var(--wa-space-2xs);
+            border-bottom: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+        }
+
+        .playground-tab {
+            padding: var(--wa-space-xs) var(--wa-space-m);
+            border: 0;
+            border-bottom: var(--wa-border-width-m) solid transparent;
+            border-radius: var(--wa-border-radius-m) var(--wa-border-radius-m) 0 0;
+            background: transparent;
+            color: var(--wa-color-text-quiet);
+            cursor: pointer;
+        }
+
+        .playground-tab:hover {
+            background: var(--wa-color-neutral-fill-quiet);
+            color: var(--wa-color-text-normal);
+        }
+
+        .playground-tab[aria-selected="true"] {
+            border-bottom-color: var(--wa-color-brand-fill-loud);
+            color: var(--wa-color-brand-on-quiet);
+        }
+
+        .playground-tab:focus-visible {
+            outline: var(--wa-focus-ring);
+            outline-offset: calc(-1 * var(--wa-space-3xs));
+        }
+
+        .playground-panels {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+        }
+
+        .playground-panel {
+            display: flex;
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 0;
+            padding-top: var(--wa-space-xs);
+        }
+
+        .playground-frame {
+            position: relative;
+            display: block;
+            flex: 0 0 auto;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            max-width: 100%;
+            overflow: hidden;
+        }
+
+        .playground-frame iframe {
+            position: absolute;
+            inset: 0 auto auto 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            min-width: 0;
+            min-height: 0;
+            border: 0;
+            background: var(--wa-color-surface-default);
+            transform-origin: top left;
+        }
+
+        .playground-frame-resize-handle {
+            position: absolute;
+            z-index: 2;
+            display: block;
+            padding: 0;
+            border: var(--wa-border-width-s) solid var(--wa-color-surface-border);
+            border-radius: var(--wa-border-radius-pill);
+            background: var(--wa-color-neutral-fill-normal);
+            touch-action: none;
+            user-select: none;
+        }
+
+        .playground-frame-resize-handle:hover,
+        .playground-frame-resize-handle:focus-visible {
+            border-color: var(--wa-color-brand-border-loud);
+            background: var(--wa-color-brand-fill-loud);
+            outline: none;
+        }
+
+        .playground-frame-resize-handle--width {
+            top: 50%;
+            right: var(--wa-space-2xs);
+            width: var(--wa-space-s);
+            height: var(--wa-space-2xl);
+            transform: translateY(-50%);
+            cursor: ew-resize;
+        }
+
+        .playground-frame-resize-handle--height {
+            bottom: var(--wa-space-2xs);
+            left: 50%;
+            width: var(--wa-space-2xl);
+            height: var(--wa-space-s);
+            transform: translateX(-50%);
+            cursor: ns-resize;
+        }
+
+        .playground-frame.is-resizing iframe {
+            pointer-events: none;
+        }
+
+        .playground-panel[hidden] {
+            display: none;
+        }
+
+        @media (max-width: 52rem) {
+            .page-header {
+                align-items: flex-start;
+                flex-wrap: wrap;
+            }
+
+            .page-header-controls {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
 </head>
 <body>
     <header class="page-header">
@@ -17,25 +235,40 @@
             <p>Temporary component playground</p>
         </div>
 
-        <label>
-            Theme
-            <select id="theme-select">
-                <option value="system" selected>System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-            </select>
-        </label>
+        <div class="page-header-controls">
+            <div class="viewport-presets" aria-label="Demo viewport size">
+                <div class="viewport-preset-group" role="group" aria-label="Screen size">
+                    <span>Screen</span>
+                    <button type="button" data-viewport="screen-full">Full</button>
+                    <button type="button" data-viewport="screen-half">½</button>
+                    <button type="button" data-viewport="screen-third">⅓</button>
+                </div>
+                <div class="viewport-preset-group" role="group" aria-label="Tablet size">
+                    <span>Tablet</span>
+                    <button type="button" data-viewport="tablet-full">Full</button>
+                    <button type="button" data-viewport="tablet-half">½</button>
+                    <button type="button" data-viewport="tablet-third">⅓</button>
+                </div>
+            </div>
+
+            <label>
+                Theme
+                <select id="theme-select">
+                    <option value="system" selected>System</option>
+                    <option value="light">Light</option>
+                    <option value="dark">Dark</option>
+                </select>
+            </label>
+        </div>
     </header>
 
     <main>
-        <section aria-labelledby="playground-heading">
-            <h2 id="playground-heading">Component playground</h2>
-            <p class="placeholder">
-                Add components here while developing them. This page is a temporary
-                place to inspect components in isolation before the application shell
-                takes shape.
-            </p>
-            <div id="playground"></div>
+        <section>
+            <nav id="playground-tabs" class="playground-tabs" role="tablist"
+                 aria-label="Playground demos"></nav>
+            <div id="playground-panels" class="playground-panels">
+                <p role="status">Loading demos…</p>
+            </div>
         </section>
     </main>
 </body>
