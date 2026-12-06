@@ -15,7 +15,7 @@ The component supports three presentation views: `full`, `summary`, and `tag`. A
 
 The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. For now, live scan observations provide `bssid` and frequency in kHz but no band; the consumer maps `bssid` to `mac`, converts frequency to MHz, and derives the band. When the live scan contract later includes band, the consumer can pass it through.
 
-The `view` attribute accepts `full`, `summary`, or `tag`. It defaults to `full`; once connected, the component reflects that default as `view="full"`. Invalid values and attempts to remove the attribute also fall back to `full`.
+The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is absent, the component uses the `full` view without adding an attribute to the element. Setting `view="full"` explicitly has the same presentation. Invalid non-empty values are normalized to `full`; removing the attribute restores the implicit default.
 
 ## Shared structure
 
@@ -29,7 +29,7 @@ The static markup uses a semantic description list (`dl`). Each property is repr
 These hooks are implementation details, not public configuration.
 
 The `view` attribute is the single source of presentation state:
-- CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute.
+- CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute. The absence of the attribute is styled as the full view.
 - JavaScript updates field values and copy-button values and disabled states only.
 - JavaScript does not construct or move elements, or manage view visibility.
 - Changing the view does not require a JavaScript render or DOM updates.
