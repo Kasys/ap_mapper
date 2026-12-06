@@ -151,6 +151,7 @@ The result payload includes the adapter name and the complete BSSID list. The in
     {
       "bssid": "AA:BB:CC:DD:EE:FF",
       "ssid": "Example Network",
+      "band": "5 GHz",
       "rssi": -58,
       "frequency": 5180000
     }
@@ -163,8 +164,10 @@ The example values are illustrative. The intended fields are:
 - `adapter.name`: interface description on Windows, or interface name on Linux and macOS.
 - `bssid`: BSSID MAC address.
 - `ssid`: network SSID. Hidden or unavailable SSIDs are represented as an empty string.
+- `band`: WLAN band derived from the center frequency: `2.4 GHz`, `5 GHz`, `6 GHz`, or `Unknown` when the frequency is outside the ranges recognized by AP Mapper.
 - `rssi`: received signal strength in dBm.
 - `frequency`: center frequency in kHz. `kawaiifi` exposes the frequency in MHz; AP Mapper converts that value to kHz for the existing payload shape.
+- Band classification uses the ranges 2400–2483.5 MHz, 5150–5350 MHz and 5470–5725 MHz, and 5945–6425 MHz respectively.
 
 The frontend receives the complete list and decides how to filter and display it. It performs any diffing:
 
