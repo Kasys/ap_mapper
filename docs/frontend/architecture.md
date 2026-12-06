@@ -165,6 +165,52 @@ Use Web Awesome layout utilities when they simplify composition and replace
 custom layout CSS. Load the focused utility stylesheet inside a Shadow DOM
 when a component uses those utilities.
 
+#### Configuration attributes and selectors
+
+Use host attributes as the declarative source of presentation state. Select
+explicitly configured states with attribute-value selectors on the host:
+
+```css
+:host([view="summary"]) {
+    /* Summary presentation */
+}
+
+:host([view="tag"]) {
+    /* Tag presentation */
+}
+```
+
+When an optional configuration attribute is absent, style that absence
+explicitly. Do not add the default attribute just to make it selectable:
+
+```css
+/* The full view is the default when view is absent. */
+:host(:not([view])),
+:host([view="full"]) {
+    /* Full presentation */
+}
+```
+
+If an explicit value and the absent-attribute default represent the same
+state, group their selectors so both receive the same base rules. This keeps
+the default implicit in the DOM while allowing consumers to opt into it
+explicitly when useful.
+
+Apply the same state selectors to responsive overrides. In particular, keep
+their specificity consistent with the corresponding base rules so that a
+container query can override the intended declarations rather than losing to
+a more specific selector outside the query. Avoid broad `:not(...)`
+selectors to represent every state except a few named ones; name the
+supported states directly, and use `:not([attribute])` specifically when
+the absence of an optional attribute defines the default.
+
+JavaScript should not insert an attribute to represent an implicit default.
+The component's property getter may expose the effective default value, but
+the DOM attribute remains absent until a consumer explicitly sets it.
+Attribute validation should handle invalid supplied values according to the
+component's documented contract; removing an optional attribute should
+restore its absent-attribute default.
+
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
 One card and one static set of fields serve all three views. Its markup is
 semantic HTML: a description list (`dl`) groups each property using
