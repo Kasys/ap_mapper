@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" class="wa-theme-default wa-palette-default wa-brand-blue wa-neutral-gray wa-success-green wa-warning-yellow wa-danger-red">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Web Awesome — BSSID mockup</title>
+    <link rel="stylesheet" href="../vendor/webawesome/dist/styles/themes/default.css">
+    <link rel="stylesheet" href="../vendor/webawesome/dist/styles/utilities.css">
+    <link rel="stylesheet" href="../vendor/webawesome/dist/styles/native.css">
+    <script type="module" src="../vendor/webawesome/dist-cdn/webawesome.loader.js"></script>
+    <style>
+        :root {
+            font-family: var(--wa-font-family-body);
+            color-scheme: light;
+        }
+
+        :root.wa-dark {
+            color-scheme: dark;
+        }
+
+        body {
+            margin: 0;
+            padding: 1.5rem;
+            background: var(--wa-color-surface-default);
+            color: var(--wa-color-text-normal);
+        }
+
+        main {
+            display: grid;
+            gap: 1.25rem;
+            width: min(100%, 48rem);
+            margin-inline: auto;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: var(--wa-font-size-l);
+        }
+
+        .intro {
+            margin: 0;
+            color: var(--wa-color-text-quiet);
+        }
+
+        .bssid-card {
+            width: 100%;
+        }
+
+        .card-content {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .card-header,
+        .property-heading,
+        .badge-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .card-header {
+            justify-content: space-between;
+        }
+
+        .card-header h2 {
+            margin: 0;
+            font-size: var(--wa-font-size-m);
+        }
+
+        .properties {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+            gap: 1rem;
+        }
+
+        .property {
+            display: grid;
+            align-content: start;
+            gap: 0.4rem;
+            min-width: 0;
+        }
+
+        .property-label {
+            color: var(--wa-color-text-quiet);
+            font-size: var(--wa-font-size-s);
+            font-weight: var(--wa-font-weight-semibold);
+        }
+
+        .property-value {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+        }
+
+        .property-value code {
+            overflow-wrap: anywhere;
+            font-size: var(--wa-font-size-m);
+        }
+
+        .badge-row {
+            gap: 0.75rem;
+        }
+
+        .badge-group {
+            display: grid;
+            gap: 0.35rem;
+        }
+
+        .badge-group .property-label {
+            font-size: var(--wa-font-size-xs);
+        }
+
+        .copy-button {
+            flex: 0 0 auto;
+        }
+
+        @media (max-width: 32rem) {
+            body {
+                padding: 0.75rem;
+            }
+        }
+    </style>
+    <script type="module">
+        const root = document.documentElement;
+        const media = window.matchMedia("(prefers-color-scheme: dark)");
+
+        function updateColorScheme() {
+            const preference = root.dataset.theme;
+            const dark = preference === "dark" || (!preference && media.matches);
+            root.classList.toggle("wa-dark", dark);
+            root.classList.toggle("wa-light", !dark);
+        }
+
+        new MutationObserver(updateColorScheme).observe(root, {
+            attributes: true,
+            attributeFilter: ["data-theme"]
+        });
+        media.addEventListener("change", updateColorScheme);
+        updateColorScheme();
+    </script>
+</head>
+<body>
+    <main>
+        <header>
+            <h1>BSSID entry</h1>
+            <p class="intro">A plain HTML mockup composed from Web Awesome components.</p>
+        </header>
+
+        <wa-card class="bssid-card">
+            <div class="card-content">
+                <div class="card-header">
+                    <h2>Wireless interface</h2>
+                    <wa-badge variant="success" pill>Available</wa-badge>
+                </div>
+
+                <div class="properties">
+                    <section class="property" aria-label="MAC address">
+                        <span class="property-label">MAC address</span>
+                        <div class="property-value">
+                            <code>02:00:00:00:00:01</code>
+                            <wa-copy-button class="copy-button"
+                                value="02:00:00:00:00:01"
+                                copy-label="Copy MAC address"
+                                success-label="MAC address copied">
+                            </wa-copy-button>
+                        </div>
+                    </section>
+
+                    <section class="property" aria-label="SSID">
+                        <span class="property-label">SSID</span>
+                        <div class="property-value">
+                            <span>AP Mapper Lab</span>
+                            <wa-copy-button class="copy-button"
+                                value="AP Mapper Lab"
+                                copy-label="Copy SSID"
+                                success-label="SSID copied">
+                            </wa-copy-button>
+                        </div>
+                    </section>
+                </div>
+
+                <wa-divider></wa-divider>
+
+                <div class="badge-row">
+                    <div class="badge-group">
+                        <span class="property-label">Band</span>
+                        <wa-badge variant="brand" pill>2.4 GHz</wa-badge>
+                    </div>
+                    <div class="badge-group">
+                        <span class="property-label">Frequency</span>
+                        <wa-badge variant="neutral" pill>2412 MHz</wa-badge>
+                    </div>
+                </div>
+            </div>
+        </wa-card>
+
+        <wa-callout variant="neutral">
+            This is only a visual test. It has no custom element, data model, or
+            application behaviour of its own.
+        </wa-callout>
+    </main>
+</body>
+</html>
