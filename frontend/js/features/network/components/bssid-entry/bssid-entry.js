@@ -40,6 +40,10 @@ class BssidEntry extends HTMLElement {
                     grid-area: badges;
                 }
 
+                :host(:not([view="tag"])) [data-role="badges"] {
+                    flex-direction: column;
+                }
+
                 :host([view="summary"]) .label { display: none; }
 
                 :host([view="summary"]) [data-role="ssid"] [data-copy-control],
@@ -65,7 +69,7 @@ class BssidEntry extends HTMLElement {
                         grid-template-areas: "mac" "ssid" "badges";
                     }
 
-                    :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
+                    :host(:not([view="tag"])) [data-role="badges"] {
                         flex-direction: row;
                         flex-wrap: wrap;
                     }
