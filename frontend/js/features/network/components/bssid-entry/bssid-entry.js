@@ -40,7 +40,7 @@ class BssidEntry extends HTMLElement {
                     grid-area: badges;
                 }
 
-                :host(:not([view="tag"])) [data-role="badges"] {
+                :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
                     flex-direction: column;
                 }
 
