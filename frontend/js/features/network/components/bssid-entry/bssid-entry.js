@@ -39,17 +39,14 @@ class BssidEntry extends HTMLElement {
                 overflow-wrap: anywhere;
             }
 
-            wa-badge {
-                font-size: var(--wa-font-size-s);
-            }
         `;
 
         const template = `
             <wa-card class="full" aria-label="BSSID details">
-                <div class="full-content wa-flank wa-flank:end wa-gap-l">
-                    <div class="properties wa-grid wa-gap-l" style="--min-column-size: 28ch;">
-                        <section class="property wa-stack wa-gap-2xs">
-                            <span class="label wa-caption-m wa-color-text-quiet">MAC address</span>
+                <div class="wa-flank wa-flank:end wa-gap-l">
+                    <div class="wa-grid wa-gap-l" style="--min-column-size: 28ch;">
+                        <section class="wa-stack wa-gap-2xs">
+                            <span class="wa-caption-m wa-color-text-quiet">MAC address</span>
                             <span class="value wa-cluster wa-gap-xs">
                                 <code data-field="mac"></code>
                                 <wa-copy-button data-copy="mac"
@@ -62,8 +59,8 @@ class BssidEntry extends HTMLElement {
                             </span>
                         </section>
 
-                        <section class="property wa-stack wa-gap-2xs">
-                            <span class="label wa-caption-m wa-color-text-quiet">SSID</span>
+                        <section class="wa-stack wa-gap-2xs">
+                            <span class="wa-caption-m wa-color-text-quiet">SSID</span>
                             <span class="value wa-cluster wa-gap-xs">
                                 <span class="summary-ssid" data-field="ssid"></span>
                                 <wa-copy-button data-copy="ssid"
@@ -77,8 +74,8 @@ class BssidEntry extends HTMLElement {
                         </section>
                     </div>
 
-                    <div class="badges wa-stack wa-gap-xs wa-align-items-start">
-                        <wa-badge variant="brand" pill>
+                    <div class="wa-stack wa-gap-xs wa-align-items-start">
+                        <wa-badge class="wa-font-size-s" variant="brand" pill>
                             <span data-field="band"></span>
                             <wa-copy-button slot="end" data-copy="band"
                                 copy-label="Copy band"
@@ -89,7 +86,7 @@ class BssidEntry extends HTMLElement {
                             </wa-copy-button>
                         </wa-badge>
 
-                        <wa-badge variant="neutral" pill>
+                        <wa-badge class="wa-font-size-s" variant="neutral" pill>
                             <span data-field="frequency"></span>
                             <wa-copy-button slot="end" data-copy="frequency"
                                 copy-label="Copy frequency"
@@ -104,7 +101,7 @@ class BssidEntry extends HTMLElement {
             </wa-card>
 
             <div class="summary wa-cluster wa-gap-m" aria-label="BSSID summary" hidden>
-                <span class="summary-mac wa-cluster wa-gap-xs wa-flex-nowrap">
+                <span class="wa-cluster wa-gap-xs wa-flex-nowrap">
                     <code data-field="mac"></code>
                     <wa-copy-button data-copy="mac"
                         copy-label="Copy MAC address"
@@ -115,8 +112,8 @@ class BssidEntry extends HTMLElement {
                     </wa-copy-button>
                 </span>
                 <span class="summary-ssid" data-field="ssid"></span>
-                <wa-badge variant="brand" pill data-field="band-badge"></wa-badge>
-                <wa-badge variant="neutral" pill data-field="frequency-badge"></wa-badge>
+                <wa-badge class="wa-font-size-s" variant="brand" pill data-field="band-badge"></wa-badge>
+                <wa-badge class="wa-font-size-s" variant="neutral" pill data-field="frequency-badge"></wa-badge>
             </div>
 
             <code class="tag" data-field="mac" hidden></code>
