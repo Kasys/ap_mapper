@@ -220,16 +220,86 @@ struct MockNetwork {
 /// Mock visibility schedules are deliberately varied so networks do not share
 /// the same cycle length or transition points.
 const MOCK_NETWORKS: [MockNetwork; 10] = [
-    MockNetwork { bssid: "02:00:00:00:00:01", ssid: "AP Mapper Lab", frequency: 2_412_000, show_scans: 21, hide_scans: 7, phase_offset: 0 },
-    MockNetwork { bssid: "02:00:00:00:00:02", ssid: "Coffee & Wi-Fi", frequency: 5_180_000, show_scans: 17, hide_scans: 9, phase_offset: 5 },
-    MockNetwork { bssid: "02:00:00:00:00:03", ssid: "Guest Network", frequency: 5_745_000, show_scans: 13, hide_scans: 11, phase_offset: 11 },
-    MockNetwork { bssid: "02:00:00:00:00:04", ssid: "Hidden Network", frequency: 2_437_000, show_scans: 23, hide_scans: 5, phase_offset: 17 },
-    MockNetwork { bssid: "02:00:00:00:00:05", ssid: "Workshop", frequency: 5_220_000, show_scans: 19, hide_scans: 8, phase_offset: 3 },
-    MockNetwork { bssid: "02:00:00:00:00:06", ssid: "IoT Devices", frequency: 2_462_000, show_scans: 11, hide_scans: 13, phase_offset: 9 },
-    MockNetwork { bssid: "02:00:00:00:00:07", ssid: "Office 6 GHz", frequency: 6_105_000, show_scans: 29, hide_scans: 6, phase_offset: 14 },
-    MockNetwork { bssid: "02:00:00:00:00:08", ssid: "Meeting Room", frequency: 5_500_000, show_scans: 16, hide_scans: 7, phase_offset: 2 },
-    MockNetwork { bssid: "02:00:00:00:00:09", ssid: "Guest 2.4 GHz", frequency: 2_422_000, show_scans: 25, hide_scans: 9, phase_offset: 19 },
-    MockNetwork { bssid: "02:00:00:00:00:0A", ssid: "Lab 6 GHz", frequency: 6_245_000, show_scans: 14, hide_scans: 5, phase_offset: 7 },
+    MockNetwork {
+        bssid: "02:00:00:00:00:01",
+        ssid: "AP Mapper Lab",
+        frequency: 2_412_000,
+        show_scans: 21,
+        hide_scans: 7,
+        phase_offset: 0,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:02",
+        ssid: "Coffee & Wi-Fi",
+        frequency: 5_180_000,
+        show_scans: 17,
+        hide_scans: 9,
+        phase_offset: 5,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:03",
+        ssid: "Guest Network",
+        frequency: 5_745_000,
+        show_scans: 13,
+        hide_scans: 11,
+        phase_offset: 11,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:04",
+        ssid: "Hidden Network",
+        frequency: 2_437_000,
+        show_scans: 23,
+        hide_scans: 5,
+        phase_offset: 17,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:05",
+        ssid: "Workshop",
+        frequency: 5_220_000,
+        show_scans: 19,
+        hide_scans: 8,
+        phase_offset: 3,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:06",
+        ssid: "IoT Devices",
+        frequency: 2_462_000,
+        show_scans: 11,
+        hide_scans: 13,
+        phase_offset: 9,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:07",
+        ssid: "Office 6 GHz",
+        frequency: 6_105_000,
+        show_scans: 29,
+        hide_scans: 6,
+        phase_offset: 14,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:08",
+        ssid: "Meeting Room",
+        frequency: 5_500_000,
+        show_scans: 16,
+        hide_scans: 7,
+        phase_offset: 2,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:09",
+        ssid: "Guest 2.4 GHz",
+        frequency: 2_422_000,
+        show_scans: 25,
+        hide_scans: 9,
+        phase_offset: 19,
+    },
+    MockNetwork {
+        bssid: "02:00:00:00:00:0A",
+        ssid: "Lab 6 GHz",
+        frequency: 6_245_000,
+        show_scans: 14,
+        hide_scans: 5,
+        phase_offset: 7,
+    },
 ];
 
 fn mock_network_is_visible(network: &MockNetwork, sequence: usize) -> bool {
@@ -246,7 +316,11 @@ fn mock_scan(sequence: usize) -> ScanResult {
         .filter(|(_, network)| mock_network_is_visible(network, sequence))
         .map(|(index, network)| BssidObservation {
             bssid: network.bssid.to_string(),
-            ssid: if index == 3 { String::new() } else { network.ssid.to_string() },
+            ssid: if index == 3 {
+                String::new()
+            } else {
+                network.ssid.to_string()
+            },
             band: frequency_band(network.frequency).to_string(),
             rssi: -42 - ((sequence * 3 + index * 11) % 25) as i32,
             frequency: network.frequency,
@@ -362,7 +436,12 @@ mod tests {
         assert_eq!(result.bssids[0].band, "2.4 GHz");
         assert!(result.bssids[0].rssi < 0);
         assert_eq!(
-            result.bssids.iter().find(|bssid| bssid.bssid == "02:00:00:00:00:04").unwrap().ssid,
+            result
+                .bssids
+                .iter()
+                .find(|bssid| bssid.bssid == "02:00:00:00:00:04")
+                .unwrap()
+                .ssid,
             ""
         );
     }
@@ -375,11 +454,19 @@ mod tests {
         assert_ne!(first.bssids[0].rssi, second.bssids[0].rssi);
 
         for network in &MOCK_NETWORKS {
-            let was_visible = (0..200).any(|sequence| mock_network_is_visible(network, sequence));
+                let was_visible = (0..200).any(|sequence| mock_network_is_visible(network, sequence));
             let was_hidden = (0..200).any(|sequence| !mock_network_is_visible(network, sequence));
 
-            assert!(was_visible, "{} should appear during the mock cycle", network.bssid);
-            assert!(was_hidden, "{} should disappear during the mock cycle", network.bssid);
+            assert!(
+                was_visible,
+                "{} should appear during the mock cycle",
+                network.bssid
+            );
+            assert!(
+                was_hidden,
+                "{} should disappear during the mock cycle",
+                network.bssid
+            );
             assert!((1..=50).contains(&network.show_scans));
             assert!((1..=50).contains(&network.hide_scans));
         }
