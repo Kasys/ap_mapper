@@ -9,6 +9,8 @@ import "/vendor/webawesome/dist-cdn/components/copy-button/copy-button.js";
  * Frequency is in MHz. An empty SSID is displayed as "Hidden SSID".
  */
 class BssidEntry extends HTMLElement {
+    static observedAttributes = ["view"];
+
     constructor() {
         super();
         this.attachShadow({ mode: "open" });
@@ -21,26 +23,26 @@ class BssidEntry extends HTMLElement {
 
                 dd { margin: 0; }
 
-                :host(:not([view="summary"]):not([view="tag"])) .content {
+                :host([view="full"]) .content {
                     display: grid;
                     grid-template-columns: minmax(0, 1fr) auto;
                     grid-template-areas: "mac badges" "ssid badges";
                     align-items: center;
                 }
 
-                :host(:not([view="summary"]):not([view="tag"])) [data-role="mac"] {
+                :host([view="full"]) [data-role="mac"] {
                     grid-area: mac;
                 }
 
-                :host(:not([view="summary"]):not([view="tag"])) [data-role="ssid"] {
+                :host([view="full"]) [data-role="ssid"] {
                     grid-area: ssid;
                 }
 
-                :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
+                :host([view="full"]) [data-role="badges"] {
                     grid-area: badges;
                 }
 
-                :host(:not([view="summary"]):not([view="tag"])) [data-role="badges"] {
+                :host([view="full"]) [data-role="badges"] {
                     flex-direction: column;
                 }
 
@@ -64,12 +66,12 @@ class BssidEntry extends HTMLElement {
                 }
 
                 @container (max-width: 36rem) {
-                    :host(:not([view="summary"]):not([view="tag"])) .content {
+                    :host([view="full"]) .content {
                         grid-template-columns: minmax(0, 1fr);
                         grid-template-areas: "mac" "ssid" "badges";
                     }
 
-                    :host(:not([view="tag"])) [data-role="badges"] {
+                    :host([view="full"]) [data-role="badges"] {
                         flex-direction: row;
                         flex-wrap: wrap;
                     }
@@ -158,7 +160,17 @@ class BssidEntry extends HTMLElement {
         this._copyButtons = [...this.shadowRoot.querySelectorAll("wa-copy-button")];
     }
 
+    attributeChangedCallback(name, oldValue, newValue) {
+        if (name === "view" && oldValue !== newValue && !["full", "summary", "tag"].includes(newValue)) {
+            this.setAttribute("view", "full");
+        }
+    }
+
     connectedCallback() {
+        if (!this.hasAttribute("view")) {
+            this.setAttribute("view", "full");
+        }
+
         this.render();
     }
 
