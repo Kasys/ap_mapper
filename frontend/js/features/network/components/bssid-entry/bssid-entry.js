@@ -2,10 +2,11 @@ import "/vendor/webawesome/dist-cdn/components/card/card.js";
 import "/vendor/webawesome/dist-cdn/components/badge/badge.js";
 import "/vendor/webawesome/dist-cdn/components/copy-button/copy-button.js";
 
+// German WLAN allocations. The 5 GHz band consists of two separate ranges.
 const FREQUENCY_BANDS = {
-    "2.4ghz": { hue: "blue", min: 2400, max: 2483.5 },
-    "5ghz": { hue: "green", min: 5150, max: 5725 },
-    "6ghz": { hue: "purple", min: 5945, max: 6425 }
+    "2.4ghz": { hue: "blue", ranges: [[2400, 2483.5]] },
+    "5ghz": { hue: "green", ranges: [[5150, 5350], [5470, 5725]] },
+    "6ghz": { hue: "purple", ranges: [[5945, 6425]] }
 };
 
 function getFrequencyBand(band) {
@@ -13,16 +14,33 @@ function getFrequencyBand(band) {
         return null;
     }
 
-    return FREQUENCY_BANDS[band.toLowerCase().replace(/\\s+/g, "")] ?? null;
+    return FREQUENCY_BANDS[band.toLowerCase().replace(/\s+/g, "")] ?? null;
 }
 
 function getFrequencyColor(frequency, band) {
-    if (!band || !Number.isFinite(frequency) ||
-        frequency < band.min || frequency > band.max) {
+    if (!band || !Number.isFinite(frequency)) {
         return null;
     }
 
-    const position = (frequency - band.min) / (band.max - band.min);
+    const totalBandwidth = band.ranges.reduce(
+        (total, [min, max]) => total + max - min,
+        0
+    );
+    let offset = 0;
+    let position = null;
+
+    for (const [min, max] of band.ranges) {
+        if (frequency >= min && frequency <= max) {
+            position = (offset + frequency - min) / totalBandwidth;
+            break;
+        }
+
+        offset += max - min;
+    }
+
+    if (position === null) {
+        return null;
+    }
     const lowerTint = position <= 0.5 ? 700 : 800;
     const upperTint = position <= 0.5 ? 800 : 900;
     const blend = position <= 0.5 ? position * 200 : (position - 0.5) * 200;
