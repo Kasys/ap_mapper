@@ -17,99 +17,114 @@ class BssidEntry extends HTMLElement {
         this.attachShadow({ mode: "open" });
         this._bssid = null;
 
-        const styles = `
-            [hidden] {
-                display: none !important;
-            }
-        `;
-
-        const template = `
-            <wa-card class="full" aria-label="BSSID details">
-                <div class="wa-flank wa-flank:end wa-gap-l">
-                    <div class="wa-grid wa-gap-l" style="--min-column-size: 28ch;">
-                        <section class="wa-stack wa-gap-2xs">
-                            <span class="wa-caption-xs">MAC address</span>
-                            <span class="value wa-cluster wa-gap-xs">
-                                <code data-field="mac"></code>
-                                <wa-copy-button data-copy="mac"
-                                    copy-label="Copy MAC address"
-                                    success-label="MAC address copied"
-                                    error-label="Could not copy MAC address"
-                                    feedback-duration="2000"
-                                    tooltip="full">
-                                </wa-copy-button>
-                            </span>
-                        </section>
-
-                        <section class="wa-stack wa-gap-2xs">
-                            <span class="wa-caption-xs">SSID</span>
-                            <span class="value wa-cluster wa-gap-xs">
-                                <span class="summary-ssid" data-field="ssid"></span>
-                                <wa-copy-button data-copy="ssid"
-                                    copy-label="Copy SSID"
-                                    success-label="SSID copied"
-                                    error-label="Could not copy SSID"
-                                    feedback-duration="2000"
-                                    tooltip="full">
-                                </wa-copy-button>
-                            </span>
-                        </section>
+        this.shadowRoot.innerHTML = `
+            <div data-view="full" hidden>
+                <wa-card aria-label="BSSID details">
+                    <div class="wa-flank wa-flank:end wa-gap-l">
+                        <div class="wa-grid wa-gap-l" style="--min-column-size: 28ch;"
+                            data-layout="properties">
+                        </div>
+                        <div class="wa-stack wa-gap-xs wa-align-items-start"
+                            data-layout="badges">
+                        </div>
                     </div>
-
-                    <div class="wa-stack wa-gap-xs wa-align-items-start">
-                        <wa-badge class="wa-font-size-s" variant="brand" pill>
-                            <span data-field="band"></span>
-                            <wa-copy-button slot="end" data-copy="band"
-                                copy-label="Copy band"
-                                success-label="Band copied"
-                                error-label="Could not copy band"
-                                feedback-duration="2000"
-                                tooltip="full">
-                            </wa-copy-button>
-                        </wa-badge>
-
-                        <wa-badge class="wa-font-size-s" variant="neutral" pill>
-                            <span data-field="frequency"></span>
-                            <wa-copy-button slot="end" data-copy="frequency"
-                                copy-label="Copy frequency"
-                                success-label="Frequency copied"
-                                error-label="Could not copy frequency"
-                                feedback-duration="2000"
-                                tooltip="full">
-                            </wa-copy-button>
-                        </wa-badge>
-                    </div>
-                </div>
-            </wa-card>
-
-            <div class="summary wa-cluster wa-gap-m" aria-label="BSSID summary" hidden>
-                <span class="wa-cluster wa-gap-xs wa-flex-nowrap">
-                    <code data-field="mac"></code>
-                    <wa-copy-button data-copy="mac"
-                        copy-label="Copy MAC address"
-                        success-label="MAC address copied"
-                        error-label="Could not copy MAC address"
-                        feedback-duration="2000"
-                        tooltip="full">
-                    </wa-copy-button>
-                </span>
-                <span class="summary-ssid" data-field="ssid"></span>
-                <wa-badge class="wa-font-size-s" variant="brand" pill data-field="band-badge"></wa-badge>
-                <wa-badge class="wa-font-size-s" variant="neutral" pill data-field="frequency-badge"></wa-badge>
+                </wa-card>
             </div>
 
-            <code class="tag" data-field="mac" hidden></code>
-        `;
+            <div data-view="summary" hidden>
+                <div class="wa-cluster wa-gap-m" aria-label="BSSID summary"
+                    data-layout="summary">
+                </div>
+            </div>
 
-        const style = document.createElement("style");
-        style.textContent = styles;
+            <div data-view="tag" hidden>
+                <div data-layout="tag"></div>
+            </div>
+        `;
 
         const utilities = document.createElement("link");
         utilities.rel = "stylesheet";
         utilities.href = "/vendor/webawesome/dist-cdn/styles/utilities.css";
+        this.shadowRoot.prepend(utilities);
 
-        this.shadowRoot.innerHTML = template;
-        this.shadowRoot.prepend(utilities, style);
+        const createCopyButton = (field, label) => {
+            const wrapper = document.createElement("span");
+            const button = document.createElement("wa-copy-button");
+
+            wrapper.dataset.copyControl = field;
+            button.dataset.copy = field;
+            button.setAttribute("copy-label", `Copy ${label}`);
+            button.setAttribute("success-label", `${label} copied`);
+            button.setAttribute("error-label", `Could not copy ${label.toLowerCase()}`);
+            button.setAttribute("feedback-duration", "2000");
+            button.setAttribute("tooltip", "full");
+
+            wrapper.append(button);
+            return wrapper;
+        };
+
+        const createProperty = (field, label, useCode = false) => {
+            const property = document.createElement("section");
+            property.className = "wa-stack wa-gap-2xs";
+
+            const caption = document.createElement("span");
+            caption.className = "wa-caption-xs";
+            caption.textContent = label;
+
+            const valueRow = document.createElement("span");
+            valueRow.className = "wa-cluster wa-gap-xs";
+
+            const value = document.createElement(useCode ? "code" : "span");
+            value.dataset.field = field;
+
+            valueRow.append(value, createCopyButton(field, label));
+            property.append(caption, valueRow);
+
+            return property;
+        };
+
+        this._mac = createProperty("mac", "MAC address", true);
+        this._ssid = createProperty("ssid", "SSID");
+        this._band = this.createBadge("band", "Band", "brand");
+        this._frequency = this.createBadge("frequency", "Frequency", "neutral");
+
+        this._layouts = {
+            full: this.shadowRoot.querySelector('[data-view="full"]'),
+            summary: this.shadowRoot.querySelector('[data-view="summary"]'),
+            tag: this.shadowRoot.querySelector('[data-view="tag"]'),
+            properties: this.shadowRoot.querySelector('[data-layout="properties"]'),
+            badges: this.shadowRoot.querySelector('[data-layout="badges"]'),
+            summaryContent: this.shadowRoot.querySelector('[data-layout="summary"]'),
+            tagContent: this.shadowRoot.querySelector('[data-layout="tag"]')
+        };
+
+        this._copyButtons = this.shadowRoot.querySelectorAll("wa-copy-button");
+    }
+
+    createBadge(field, label, variant) {
+        const badge = document.createElement("wa-badge");
+        badge.className = "wa-font-size-s";
+        badge.setAttribute("variant", variant);
+        badge.setAttribute("pill", "");
+
+        const value = document.createElement("span");
+        value.dataset.field = field;
+
+        const copyControl = document.createElement("span");
+        copyControl.slot = "end";
+        copyControl.dataset.copyControl = field;
+
+        const button = document.createElement("wa-copy-button");
+        button.dataset.copy = field;
+        button.setAttribute("copy-label", `Copy ${label.toLowerCase()}`);
+        button.setAttribute("success-label", `${label} copied`);
+        button.setAttribute("error-label", `Could not copy ${label.toLowerCase()}`);
+        button.setAttribute("feedback-duration", "2000");
+        button.setAttribute("tooltip", "full");
+
+        copyControl.append(button);
+        badge.append(value, copyControl);
+        return badge;
     }
 
     connectedCallback() {
@@ -141,7 +156,7 @@ class BssidEntry extends HTMLElement {
     }
 
     render() {
-        if (!this.shadowRoot) {
+        if (!this.shadowRoot || !this._layouts) {
             return;
         }
 
@@ -159,14 +174,8 @@ class BssidEntry extends HTMLElement {
         };
 
         for (const element of this.shadowRoot.querySelectorAll("[data-field]")) {
-            const field = element.dataset.field;
-            if (field in values) {
-                element.textContent = values[field];
-            }
+            element.textContent = values[element.dataset.field];
         }
-
-        this.shadowRoot.querySelector('[data-field="band-badge"]').textContent = values.band;
-        this.shadowRoot.querySelector('[data-field="frequency-badge"]').textContent = values.frequency;
 
         const copyValues = {
             mac: hasMac ? data.mac : "",
@@ -175,15 +184,46 @@ class BssidEntry extends HTMLElement {
             frequency: hasFrequency ? values.frequency : ""
         };
 
-        for (const button of this.shadowRoot.querySelectorAll("wa-copy-button[data-copy]")) {
+        for (const button of this._copyButtons) {
             const value = copyValues[button.dataset.copy];
             button.value = value;
             button.disabled = value === "";
         }
 
-        this.shadowRoot.querySelector(".full").hidden = this.view !== "full";
-        this.shadowRoot.querySelector(".summary").hidden = this.view !== "summary";
-        this.shadowRoot.querySelector(".tag").hidden = this.view !== "tag";
+        const view = this.view;
+        const full = view === "full";
+        const summary = view === "summary";
+
+        this._layouts.full.hidden = !full;
+        this._layouts.summary.hidden = !summary;
+        this._layouts.tag.hidden = view !== "tag";
+
+        this._mac.className = full
+            ? "wa-stack wa-gap-2xs"
+            : "wa-cluster wa-gap-xs";
+        this._ssid.className = this._mac.className;
+
+        this._mac.querySelector(".wa-caption-xs").hidden = !full;
+        this._ssid.querySelector(".wa-caption-xs").hidden = !full;
+
+        this._mac.querySelector("[data-copy-control]").hidden = view === "tag";
+        this._ssid.querySelector("[data-copy-control]").hidden = !full;
+        this._band.querySelector("[data-copy-control]").hidden = !full;
+        this._frequency.querySelector("[data-copy-control]").hidden = !full;
+
+        if (full) {
+            this._layouts.properties.append(this._mac, this._ssid);
+            this._layouts.badges.append(this._band, this._frequency);
+        } else if (summary) {
+            this._layouts.summaryContent.append(
+                this._mac,
+                this._ssid,
+                this._band,
+                this._frequency
+            );
+        } else {
+            this._layouts.tagContent.append(this._mac);
+        }
     }
 }
 

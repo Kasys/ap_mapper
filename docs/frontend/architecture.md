@@ -161,13 +161,14 @@ it requires.
 
 Keep AP Mapper's component-local CSS small and structural. Prefer Web Awesome
 components for appearance and behavior, and use inherited semantic tokens.
-Ask before introducing Web Awesome layout utility classes instead of
-components; do not add layout utility stylesheet imports to component Shadow
-DOMs without an agreed need.
+Use Web Awesome layout utilities when they simplify composition and replace
+custom layout CSS. Load the focused utility stylesheet inside a Shadow DOM
+when a component uses those utilities.
 
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
-It imports those component modules directly. Its component-local CSS handles
-only the responsive arrangement of its content.
+It imports those component modules directly and uses layout utilities for
+responsive composition. It has no custom CSS; plain view wrappers preserve
+the native `hidden` behavior.
 
 ## Component configuration and composition
 

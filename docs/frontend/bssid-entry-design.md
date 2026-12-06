@@ -38,9 +38,15 @@ the property grid adapts to its available width, while the badge group moves
 below the properties when the available space is insufficient. The component
 loads Web Awesome's focused utility stylesheet inside its Shadow DOM.
 
-The component has no custom visual styling. Its only custom CSS rule preserves
-the native `hidden` behavior: layout utilities such as `wa-cluster` set
-`display`, which can otherwise override the browser's default hiding rule.
+The component has no custom CSS. Each BSSID property, badge, and copy control
+exists only once in the Shadow DOM. When the `view` changes, the component
+moves those shared elements into the active view's layout and updates which
+labels and copy controls are visible.
+
+The three view containers are plain wrapper elements. The native `hidden`
+attribute is applied to those wrappers rather than to elements whose display
+is set by Web Awesome, so the browser's built-in hiding behavior works without
+a CSS override.
 
 ## Summary view
 
