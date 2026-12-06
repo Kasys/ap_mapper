@@ -290,7 +290,7 @@ function createDemo({ file, title }, index) {
     frameContainer.className = "playground-frame";
 
     const frame = document.createElement("iframe");
-    frame.src = `./playground/${encodeURIComponent(file)}`;
+    frame.src = `/playground/${encodeURIComponent(file)}`;
     frame.title = title;
     frame.loading = "lazy";
     frame.addEventListener("load", () => {
@@ -311,7 +311,7 @@ function createDemo({ file, title }, index) {
 
 async function loadDemos() {
     try {
-        const response = await fetch("./playground/index.json");
+        const response = await fetch("/playground/index.json");
 
         if (!response.ok) {
             throw new Error(`Could not load playground index: ${response.status}`);
