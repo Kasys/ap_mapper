@@ -12,12 +12,14 @@ The PowerShell installer downloads the pinned package archive directly from the
 npm registry and extracts it with Windows' built-in `tar.exe`. **Node.js and
 npm are not required.**
 
-The installer copies only the files needed by the project:
+AP Mapper does not use a bundler, so the installer keeps only Web Awesome's
+browser-ready `dist-cdn/` distribution. It also removes a previously installed
+`dist/` directory to avoid leaving the bundler-oriented distribution behind.
 
-- `dist-cdn/` — browser-ready, bundled Web Components and their runtime assets.
-- `dist/styles/` — themes, palettes, utilities, and native element styles.
-- `dist/skills/` — the `webawesome` and `webawesome-design` Agent Skills.
-- `dist/llms.txt` — the complete machine-readable component API reference.
+The installer copies:
+
+- `dist-cdn/` — browser-ready components, runtime assets, styles, Agent Skills,
+  and the LLM reference.
 - `package.json`, `LICENSE.md`, and `VERSION` — package metadata, license,
   and the pinned version.
 
