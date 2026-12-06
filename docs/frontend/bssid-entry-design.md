@@ -62,11 +62,11 @@ The summary view is a compact representation containing:
 - Band badge.
 - Frequency badge.
 
-All four values share a single horizontal row: SSID, MAC address, band, and frequency. The summary card retains its outline while removing internal padding, and its fields have no labels. The SSID takes the flexible space while the MAC and badges remain compact. Only the MAC address has a copy button.
+All four values share a single horizontal row: SSID, MAC address, band, and frequency. The summary card retains its outline and keeps a small horizontal inset while removing vertical body padding; its fields have no labels. The SSID takes the flexible space while the MAC and badges remain compact. Only the MAC address has a copy button.
 
 ## Tag view
 
-The tag view displays only the MAC address inside the card. It has no additional properties or copy controls. The component host shrinks to the card's content width instead of occupying the full available row.
+The tag view displays only the MAC address inside the card. It has no additional properties or copy controls. The component host and card both shrink to the MAC address content width instead of occupying the full available row.
 
 ## Shared presentation behaviour
 
