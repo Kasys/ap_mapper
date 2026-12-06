@@ -362,7 +362,8 @@ class BssidList extends HTMLElement {
 
     _renderScanAge() {
         const elapsedMs = Math.max(0, performance.now() - (this._lastScanReceivedAt ?? performance.now()));
-        const progress = Math.min(elapsedMs / 10_000, 1);
+        const ringElapsedMs = Math.max(0, elapsedMs - 2_000);
+        const progress = Math.min(ringElapsedMs / 10_000, 1);
         const seconds = Math.floor(elapsedMs / 1000);
         const hue = 120 * (1 - progress);
         this._scanAgeProgressElement.style.strokeDashoffset = String(100 - progress * 100);
