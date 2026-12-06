@@ -2,6 +2,34 @@ import "/vendor/webawesome/dist-cdn/components/card/card.js";
 import "/vendor/webawesome/dist-cdn/components/badge/badge.js";
 import "/vendor/webawesome/dist-cdn/components/copy-button/copy-button.js";
 
+const FREQUENCY_BANDS = {
+    "2.4ghz": { hue: "blue", min: 2400, max: 2483.5 },
+    "5ghz": { hue: "green", min: 5150, max: 5725 },
+    "6ghz": { hue: "purple", min: 5945, max: 6425 }
+};
+
+function getFrequencyBand(band) {
+    if (typeof band !== "string") {
+        return null;
+    }
+
+    return FREQUENCY_BANDS[band.toLowerCase().replace(/\\s+/g, "")] ?? null;
+}
+
+function getFrequencyColor(frequency, band) {
+    if (!band || !Number.isFinite(frequency) ||
+        frequency < band.min || frequency > band.max) {
+        return null;
+    }
+
+    const position = (frequency - band.min) / (band.max - band.min);
+    const lowerTint = position <= 0.5 ? 700 : 800;
+    const upperTint = position <= 0.5 ? 800 : 900;
+    const blend = position <= 0.5 ? position * 200 : (position - 0.5) * 200;
+
+    return `color-mix(in srgb, var(--wa-color-${band.hue}-${lowerTint}) ${100 - blend}%, var(--wa-color-${band.hue}-${upperTint}) ${blend}%)`;
+}
+
 /**
  * Presentational BSSID Web Component.
  * @property {{mac: string, ssid: string, band: string, frequency: number} | null} bssid
@@ -118,7 +146,7 @@ class BssidEntry extends HTMLElement {
                     <div class="wa-cluster wa-gap-xs" data-role="badges">
                         <dt class="wa-visually-hidden">Band</dt>
                         <dd>
-                            <wa-badge class="wa-font-size-s" variant="brand" pill>
+                            <wa-badge class="wa-font-size-s" variant="brand" pill data-role="band-badge">
                                 <span data-field="band"></span>
                                 <wa-copy-button
                                     slot="end"
@@ -135,7 +163,7 @@ class BssidEntry extends HTMLElement {
 
                         <dt class="wa-visually-hidden">Frequency</dt>
                         <dd>
-                            <wa-badge class="wa-font-size-s" variant="neutral" pill>
+                            <wa-badge class="wa-font-size-s" variant="brand" pill data-role="frequency-badge">
                                 <span data-field="frequency"></span>
                                 <wa-copy-button
                                     slot="end"
@@ -160,6 +188,8 @@ class BssidEntry extends HTMLElement {
             band: this.shadowRoot.querySelector('[data-field="band"]'),
             frequency: this.shadowRoot.querySelector('[data-field="frequency"]')
         };
+        this._bandBadge = this.shadowRoot.querySelector('[data-role="band-badge"]');
+        this._frequencyBadge = this.shadowRoot.querySelector('[data-role="frequency-badge"]');
         this._copyButtons = [...this.shadowRoot.querySelectorAll("wa-copy-button")];
     }
 
@@ -198,6 +228,7 @@ class BssidEntry extends HTMLElement {
         const hasSsid = typeof data.ssid === "string" && data.ssid.trim().length > 0;
         const hasBand = typeof data.band === "string" && data.band.trim().length > 0;
         const hasFrequency = Number.isFinite(data.frequency);
+        const frequencyBand = getFrequencyBand(data.band);
 
         const values = {
             mac: hasMac ? data.mac : "—",
@@ -208,6 +239,22 @@ class BssidEntry extends HTMLElement {
 
         for (const [field, element] of Object.entries(this._fieldElements)) {
             element.textContent = values[field];
+        }
+
+        if (frequencyBand) {
+            this._bandBadge.style.setProperty(
+                "--wa-color-fill-loud",
+                `var(--wa-color-${frequencyBand.hue}-800)`
+            );
+        } else {
+            this._bandBadge.style.removeProperty("--wa-color-fill-loud");
+        }
+
+        const frequencyColor = getFrequencyColor(data.frequency, frequencyBand);
+        if (frequencyColor) {
+            this._frequencyBadge.style.setProperty("--wa-color-fill-loud", frequencyColor);
+        } else {
+            this._frequencyBadge.style.removeProperty("--wa-color-fill-loud");
         }
 
         const copyValues = {
