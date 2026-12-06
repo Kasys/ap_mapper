@@ -193,7 +193,7 @@ class BssidEntry extends HTMLElement {
                 }
             </style>
 
-            <wa-card appearance="outlined" aria-label="BSSID details">
+            <wa-card aria-label="BSSID details">
                 <dl class="content">
                     <div class="wa-stack wa-gap-2xs" data-role="mac">
                         <dt class="label wa-caption-xs">MAC address</dt>
@@ -203,7 +203,7 @@ class BssidEntry extends HTMLElement {
                                 data-copy="mac"
                                 copy-label="Copy MAC address"
                                 success-label="MAC address copied"
-                                error-label="Could not copy mac address"
+                                error-label="Could not copy MAC address"
                                 feedback-duration="2000"
                             ></wa-copy-button>
                         </dd>
@@ -217,7 +217,7 @@ class BssidEntry extends HTMLElement {
                                 data-copy="ssid"
                                 copy-label="Copy SSID"
                                 success-label="SSID copied"
-                                error-label="Could not copy ssid"
+                                error-label="Could not copy SSID"
                                 feedback-duration="2000"
                             ></wa-copy-button>
                         </dd>
@@ -235,7 +235,7 @@ class BssidEntry extends HTMLElement {
                                     success-label="Band copied"
                                     error-label="Could not copy band"
                                     feedback-duration="2000"
-                                    ></wa-copy-button>
+                                ></wa-copy-button>
                             </wa-badge>
                         </dd>
 
