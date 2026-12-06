@@ -224,9 +224,8 @@ absent, CSS treats the host as the `full` view; an explicit `view="full"`
 selects the same presentation. CSS controls which fields and copy buttons are
 visible and how the shared markup is laid out. JavaScript handles BSSID data
 only: it updates field text, copy-button values, and disabled states. It does
-not construct, move, or toggle the visibility of elements. Stable `data-role`, `data-field`, and
-`data-copy-control` hooks connect the static markup to component-local CSS
-and JavaScript without becoming public configuration.
+not construct, move, or toggle the visibility of elements. Stable `data-role` and `data-field` hooks connect the static markup to
+component-local CSS and JavaScript without becoming public configuration.
 
 Keep view-specific behaviour declarative when CSS can express it. Do not add
 configuration attributes or JavaScript state for hypothetical customization;
