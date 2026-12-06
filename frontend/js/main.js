@@ -4,6 +4,16 @@ const panels = document.querySelector("#playground-panels");
 const root = document.documentElement;
 const activeTabStorageKey = "ap-mapper-playground-active-tab";
 
+const colorSchemePreference = window.matchMedia("(prefers-color-scheme: dark)");
+
+function updateColorScheme() {
+    const preference = root.dataset.theme;
+    const dark = preference === "dark" || (!preference && colorSchemePreference.matches);
+
+    root.classList.toggle("wa-dark", dark);
+    root.classList.toggle("wa-light", !dark);
+}
+
 themeSelect.addEventListener("change", () => {
     if (themeSelect.value === "system") {
         delete root.dataset.theme;
@@ -11,10 +21,20 @@ themeSelect.addEventListener("change", () => {
         root.dataset.theme = themeSelect.value;
     }
 
+    updateColorScheme();
+
     for (const frame of panels.querySelectorAll("iframe")) {
         applyTheme(frame);
     }
 });
+
+colorSchemePreference.addEventListener("change", () => {
+    if (!root.dataset.theme) {
+        updateColorScheme();
+    }
+});
+
+updateColorScheme();
 
 function applyTheme(frame) {
     if (!frame.contentDocument) {
