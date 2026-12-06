@@ -286,14 +286,15 @@ class BssidList extends HTMLElement {
                 entry.bssid = data;
 
                 wrapper.append(entry);
-                this._itemsElement.append(wrapper);
 
-                this._observations.set(key, {
+                const item = {
                     entry,
                     wrapper,
                     bssid: data,
                     lastSeen: now
-                });
+                };
+                this._observations.set(key, item);
+                this._insertEntryInOrder(item);
             }
 
             seen.add(key);
@@ -301,7 +302,6 @@ class BssidList extends HTMLElement {
 
         for (const [key, item] of this._observations) {
             if (seen.has(key)) {
-                item.entry.stale = false;
                 continue;
             }
 
@@ -325,12 +325,11 @@ class BssidList extends HTMLElement {
         }
 
         this._setStatus("", "neutral", true);
-        this._sortEntries();
         this._renderCount();
     }
 
-    _sortEntries() {
-        const sorted = [...this._observations.values()].sort((a, b) => {
+    _insertEntryInOrder(item) {
+        const compare = (a, b) => {
             const ssidA = a.bssid.ssid.trim().toLocaleLowerCase();
             const ssidB = b.bssid.ssid.trim().toLocaleLowerCase();
             const ssidOrder = ssidA.localeCompare(ssidB);
@@ -338,18 +337,20 @@ class BssidList extends HTMLElement {
             if (ssidOrder !== 0) return ssidOrder;
 
             return a.bssid.mac.localeCompare(b.bssid.mac);
-        });
+        };
 
-        let current = this._itemsElement.querySelector(".observation");
+        for (const wrapper of this._itemsElement.querySelectorAll(".observation")) {
+            const existing = this._observations.get(
+                wrapper.querySelector("bssid-entry")?.bssid?.mac
+            );
 
-        for (const item of sorted) {
-            if (item.wrapper !== current) {
-                this._itemsElement.insertBefore(item.wrapper, current);
+            if (existing && compare(item, existing) < 0) {
+                this._itemsElement.insertBefore(item.wrapper, wrapper);
+                return;
             }
-
-            const next = item.wrapper.nextElementSibling;
-            current = next?.classList.contains("observation") ? next : null;
         }
+
+        this._itemsElement.append(item.wrapper);
     }
 
     _startScanAgeTimer() {
