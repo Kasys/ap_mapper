@@ -56,10 +56,11 @@ try {
     Copy-Item (Join-Path $PackageDirectory "dist/llms.txt") (Join-Path $VendorDirectory "dist") -Force
     Copy-Item (Join-Path $PackageDirectory "package.json") $VendorDirectory -Force
 
-    $LicensePath = Join-Path $PackageDirectory "LICENSE"
-    if (Test-Path $LicensePath) {
-        Copy-Item $LicensePath $VendorDirectory -Force
+    $LicensePath = Join-Path $PackageDirectory "LICENSE.md"
+    if (-not (Test-Path $LicensePath)) {
+        throw "The Web Awesome package is missing its MIT license notice."
     }
+    Copy-Item $LicensePath (Join-Path $VendorDirectory "LICENSE.md") -Force
 
     Set-Content -Path (Join-Path $VendorDirectory "VERSION") -Value $Version -NoNewline
     Write-Host "Web Awesome $Version is ready in $VendorDirectory."
