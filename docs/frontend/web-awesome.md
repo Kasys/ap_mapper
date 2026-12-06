@@ -51,7 +51,10 @@ The installer copies:
 - `package.json`, `LICENSE.md`, and `VERSION` for package metadata,
   licensing, and version tracking.
 
-The playground loads these local files. It does not contact a Web Awesome CDN.
+The playground loads these local files, including the Default color-palette
+stylesheet at `dist/styles/color/palettes/default.css`. The theme, palette,
+utilities, and native styles are separate stylesheets. It does not contact a
+Web Awesome CDN.
 Keep the generated distribution together so the loader can resolve its local
 component and icon assets.
 
