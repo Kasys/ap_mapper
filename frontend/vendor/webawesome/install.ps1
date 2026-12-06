@@ -26,6 +26,7 @@ try {
 
     $RequiredPaths = @(
         "dist-cdn/webawesome.loader.js",
+        "dist-cdn/styles/webawesome.css",
         "dist/styles/themes/default.css",
         "dist/styles/utilities.css",
         "dist/styles/native.css",
