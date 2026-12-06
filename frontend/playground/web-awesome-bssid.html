@@ -1,7 +1,5 @@
 <!doctype html>
-<html lang="en"
-    class="wa-theme-default wa-palette-default wa-brand-blue wa-neutral-gray wa-success-green wa-warning-yellow wa-danger-red">
-
+<html lang="en" class="wa-theme-default wa-palette-default">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,25 +8,16 @@
     <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/webawesome.css">
     <script type="module" src="/vendor/webawesome/dist-cdn/webawesome.loader.js"></script>
     <style>
-        :root {
-            font-family: var(--wa-font-family-body);
-            color-scheme: light;
-        }
-
-        :root.wa-dark {
-            color-scheme: dark;
-        }
-
         body {
             margin: 0;
-            padding: 1.5rem;
+            padding: var(--wa-space-xl);
             background: var(--wa-color-surface-default);
             color: var(--wa-color-text-normal);
         }
 
         main {
             display: grid;
-            gap: 1.25rem;
+            gap: var(--wa-space-l);
             width: min(100%, 48rem);
             margin-inline: auto;
         }
@@ -49,19 +38,19 @@
 
         .card-content {
             display: grid;
-            gap: 1.25rem;
+            gap: var(--wa-space-l);
         }
 
         .properties {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-            gap: 1rem;
+            gap: var(--wa-space-m);
         }
 
         .property {
             display: grid;
             align-content: start;
-            gap: 0.4rem;
+            gap: var(--wa-space-xs);
             min-width: 0;
         }
 
@@ -74,7 +63,7 @@
         .property-value {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: var(--wa-space-xs);
             min-width: 0;
         }
 
@@ -87,12 +76,12 @@
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            gap: 0.75rem;
+            gap: var(--wa-space-m);
         }
 
         .badge-group {
             display: grid;
-            gap: 0.35rem;
+            gap: var(--wa-space-2xs);
         }
 
         .badge-group .property-label {
@@ -105,7 +94,7 @@
 
         @media (max-width: 32rem) {
             body {
-                padding: 0.75rem;
+                padding: var(--wa-space-m);
             }
         }
     </style>
@@ -128,7 +117,6 @@
         updateColorScheme();
     </script>
 </head>
-
 <body>
     <main>
         <header>
@@ -145,8 +133,8 @@
                         <span class="property-label">MAC address</span>
                         <div class="property-value">
                             <code>02:00:00:00:00:01</code>
-                            <wa-copy-button class="copy-button" value="02:00:00:00:00:01" copy-label="Copy MAC address"
-                                success-label="MAC address copied">
+                            <wa-copy-button class="copy-button" value="02:00:00:00:00:01"
+                                copy-label="Copy MAC address" success-label="MAC address copied">
                             </wa-copy-button>
                         </div>
                     </section>
@@ -155,8 +143,8 @@
                         <span class="property-label">SSID</span>
                         <div class="property-value">
                             <span>AP Mapper Lab</span>
-                            <wa-copy-button class="copy-button" value="AP Mapper Lab" copy-label="Copy SSID"
-                                success-label="SSID copied">
+                            <wa-copy-button class="copy-button" value="AP Mapper Lab"
+                                copy-label="Copy SSID" success-label="SSID copied">
                             </wa-copy-button>
                         </div>
                     </section>
@@ -178,10 +166,8 @@
         </wa-card>
 
         <wa-callout variant="neutral">
-            This is only a visual test. It has no custom element, data model, or
-            application behaviour of its own.
+            This demo exercises Web Awesome components in a plain HTML document.
         </wa-callout>
     </main>
 </body>
-
 </html>
