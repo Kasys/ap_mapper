@@ -62,7 +62,7 @@ The summary view is a compact representation containing:
 - Band badge.
 - Frequency badge.
 
-The items wrap onto additional lines when their contents do not fit; the card does not introduce a horizontal scrollbar. The band and frequency badges are stacked vertically by default and switch to a horizontal, wrapping row at the narrow-container breakpoint. Only the MAC address has a copy button.
+The items wrap onto additional lines when their contents do not fit; the card does not introduce a horizontal scrollbar. The band and frequency badges are arranged side by side and wrap when necessary. Only the MAC address has a copy button.
 
 ## Tag view
 
