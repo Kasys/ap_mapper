@@ -24,15 +24,14 @@ Every view uses the same Web Awesome card and the same set of field elements. Th
 The static markup uses a semantic description list (`dl`). Each property is represented by a `dt` term and `dd` description; related term/description pairs are grouped where needed for layout. Web Awesome layout utilities are used on the nested property groups. The description list itself uses component-local grid rules for each view. The component uses stable internal hooks:
 - `data-role` identifies structural property groups.
 - `data-field` identifies dynamic value elements.
-- `data-copy-control` identifies copy buttons for view-specific CSS.
 
 These hooks are implementation details, not public configuration.
 
 The `view` attribute is the single source of presentation state:
 - CSS selects the layout and visibility of fields and copy buttons based on the host's `view` attribute. The absence of the attribute is styled as the full view.
-- JavaScript updates field values and copy-button values and disabled states. It also selects the matching Web Awesome card appearance for the active view.
-- JavaScript does not construct or move elements, or manage field visibility.
-- Changing the view updates the card appearance and does not reconstruct the component's DOM.
+- JavaScript updates field values and copy-button values and disabled states. The copy buttons are selected directly by their Web Awesome element type.
+- JavaScript does not construct or move elements, manage field visibility, or configure the card appearance; the card's default outlined appearance is used in every view.
+- Changing the view updates the presentation through CSS without reconstructing the component's DOM.
 
 Copy-button visibility is fixed by the selected view: all four properties in `full`, only MAC in `summary`, and none in `tag`. There is no separate public option to customize individual copy buttons; add one only if a concrete consumer requirement emerges.
 
