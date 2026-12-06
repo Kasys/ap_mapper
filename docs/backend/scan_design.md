@@ -120,7 +120,24 @@ Only one interface is scanned at a time. Multi-adapter scanning and selection UI
 
 For development on machines without a Wi-Fi adapter, set `AP_MAPPER_MOCK_SCAN` to any value before starting AP Mapper. The scanner checks only whether the variable is present; its value is ignored, so an empty value also enables mock mode.
 
-Mock mode bypasses hardware interface discovery and emits synthetic snapshots through the same scanner and SSE event path as real scans. It reports the adapter name `AP Mapper Mock Wi-Fi Adapter`, several stable example BSSIDs, changing RSSI values, and an intermittently absent network so the frontend can exercise snapshot reconciliation and delayed removal.
+Mock mode bypasses hardware interface discovery and emits synthetic snapshots through the same scanner and SSE event path as real scans. It reports the adapter name `AP Mapper Mock Wi-Fi Adapter`, ten stable example BSSIDs, and changing RSSI values. Each BSSID has a hardcoded visibility schedule based on its mock index: it remains visible for a configured number of scans, then absent for another configured number of scans. Both intervals are between 1 and 50 scans, and each entry has its own phase offset. The varied cycle lengths and offsets prevent the entries from repeatedly appearing and disappearing in sync, allowing the frontend to exercise snapshot reconciliation and delayed removal.
+
+
+
+The current mock visibility schedules are:
+
+| Mock index | Visible scans | Hidden scans | Phase offset |
+|---:|---:|---:|---:|
+| 0 | 21 | 7 | 0 |
+| 1 | 17 | 9 | 5 |
+| 2 | 13 | 11 | 11 |
+| 3 | 23 | 5 | 17 |
+| 4 | 19 | 8 | 3 |
+| 5 | 11 | 13 | 9 |
+| 6 | 29 | 6 | 14 |
+| 7 | 16 | 7 | 2 |
+| 8 | 25 | 9 | 19 |
+| 9 | 14 | 5 | 7 |
 
 When the variable is absent, the existing `kawaiifi` hardware scanning path is used. Mock observations are never written to SQLite and do not create or modify configured AP or BSSID records. Mock mode is intended only for development and testing.
 
