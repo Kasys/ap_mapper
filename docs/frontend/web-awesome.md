@@ -151,10 +151,12 @@ only for component-specific constraints that the utilities do not cover.
 
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
 It imports those component modules directly and loads the focused layout
-utility stylesheet in its Shadow DOM. It has no custom CSS: its view
-containers are plain wrappers, so the native `hidden` attribute works
-without an override. Each property and copy control is created once and
-moved into the active view's layout.
+utility stylesheet in its Shadow DOM. One card and one static set of fields
+serve all three views. The `view` attribute controls visibility and
+view-specific structural layout through component-local CSS; JavaScript
+updates field values and copy-button state only. The component uses Web
+Awesome utilities for common spacing and alignment and keeps custom CSS to
+the grid arrangement and container-width breakpoint.
 
 ## Playground
 

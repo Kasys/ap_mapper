@@ -17,36 +17,32 @@ The frequency is expressed in MHz. Consumers normalize backend data before assig
 
 The `view` attribute accepts `full`, `summary`, or `tag`. It defaults to `full`; invalid values also fall back to `full`.
 
+## Shared structure
+
+Every view uses the same Web Awesome card and the same set of field elements. The component does not create separate view containers or move elements when the view changes.
+
+The `view` attribute is the single source of presentation state:
+
+- CSS selects the layout and visibility of fields based on the host's `view` attribute.
+- JavaScript updates field values and copy-button values and disabled states.
+- Changing the view does not require a JavaScript render or DOM updates.
+
+The card uses its default appearance. Summary and tag views use the card's documented `--spacing` custom property to reduce internal spacing.
+
 ## Full view
 
 The full view displays all four properties.
 
 - MAC address and SSID are presented as two labeled properties.
-- When the component has enough horizontal space, MAC address and SSID sit side by side.
-- When horizontal space is insufficient, the two properties stack vertically.
-- Band and frequency are displayed as Web Awesome badges in a vertical stack on the right.
+- When the component has enough horizontal space, MAC address and SSID sit side by side, with the badges to their right.
+- When horizontal space is insufficient, the properties stack vertically and the badges move below them.
+- Band and frequency are displayed as Web Awesome badges.
 - Each property can be copied independently using a Web Awesome copy button:
   - MAC address has a copy button beside its value.
   - SSID has a copy button beside its value.
   - Each badge has a copy button at the end of the badge.
 
-The outer container is a Web Awesome card. Its appearance and the badge and copy-button feedback are provided by Web Awesome rather than recreated with custom CSS.
-
-The layout responds to the component's available width, not the viewport
-width. Web Awesome's layout utilities arrange the properties and badges:
-the property grid adapts to its available width, while the badge group moves
-below the properties when the available space is insufficient. The component
-loads Web Awesome's focused utility stylesheet inside its Shadow DOM.
-
-The component has no custom CSS. Each BSSID property, badge, and copy control
-exists only once in the Shadow DOM. When the `view` changes, the component
-moves those shared elements into the active view's layout and updates which
-labels and copy controls are visible.
-
-The three view containers are plain wrapper elements. The native `hidden`
-attribute is applied to those wrappers rather than to elements whose display
-is set by Web Awesome, so the browser's built-in hiding behavior works without
-a CSS override.
+The component uses Web Awesome layout utilities for common spacing and alignment. A small amount of component-local CSS defines the view-specific grid and the container-width breakpoint.
 
 ## Summary view
 
@@ -57,11 +53,11 @@ The summary view is a compact representation containing:
 - Band badge.
 - Frequency badge.
 
-Only the MAC address has a copy button. The summary wraps its items onto additional lines when its contents do not fit; it does not introduce a horizontal scrollbar.
+The items wrap onto additional lines when their contents do not fit; the card does not introduce a horizontal scrollbar. Only the MAC address has a copy button.
 
 ## Tag view
 
-The tag view displays only the MAC address. It has no additional properties or copy controls.
+The tag view displays only the MAC address inside the card. It has no additional properties or copy controls.
 
 ## Shared presentation behaviour
 
@@ -72,31 +68,3 @@ The tag view displays only the MAC address. It has no additional properties or c
 - Copy controls are disabled when the corresponding source value is unavailable.
 - Copy controls have accessible labels that identify the value being copied.
 - The component only presents the supplied BSSID data. It does not retrieve BSSID data itself.
-
-## Illustrative examples
-
-The examples use representative values and describe layout, not final colors, spacing, typography, or exact dimensions.
-
-### Full
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│ MAC address                 SSID                  ┌─────────┐ │
-│ 02:00:00:00:00:01  [copy]    AP Mapper Lab [copy]  │ 2.4 GHz │ │
-│                                                    │  2412 MHz│ │
-└──────────────────────────────────────────────────────────────┘
-```
-
-At narrower component widths, the MAC and SSID properties stack while the badges remain grouped to the right as space permits.
-
-### Summary
-
-```text
-02:00:00:00:00:01 [copy]  AP Mapper Lab  [2.4 GHz] [2412 MHz]
-```
-
-### Tag
-
-```text
-02:00:00:00:00:01
-```

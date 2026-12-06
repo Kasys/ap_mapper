@@ -166,9 +166,11 @@ custom layout CSS. Load the focused utility stylesheet inside a Shadow DOM
 when a component uses those utilities.
 
 The BSSID entry uses Web Awesome card, badge, and copy-button components.
-It imports those component modules directly and uses layout utilities for
-responsive composition. It has no custom CSS; plain view wrappers preserve
-the native `hidden` behavior.
+One card and one static set of fields serve all three views. The `view`
+attribute controls visibility and structural layout through component-local
+CSS; JavaScript updates field values and copy-button state only. Web Awesome
+layout utilities provide common spacing and alignment, while small structural
+CSS rules define the view-specific grid and container-width breakpoint.
 
 ## Component configuration and composition
 
