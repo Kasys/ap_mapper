@@ -112,7 +112,7 @@ class BssidList extends HTMLElement {
                         <wa-badge data-role="adapter" variant="neutral" pill hidden></wa-badge>
                     </header>
 
-                    <div class="wa-cluster wa-gap-s wa-align-items-end filters" aria-label="Filter BSSIDs">
+                    <div class="wa-cluster wa-gap-s wa-align-items-end filters">
                         <wa-input data-role="ssid-filter" type="search" size="s" label="SSID" placeholder="Filter by SSID" with-clear></wa-input>
                         <wa-select data-role="band-filter" size="s" label="Band" value="all">
                             <wa-option value="all">All bands</wa-option>
