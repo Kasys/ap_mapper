@@ -21,13 +21,8 @@ class BssidEntry extends HTMLElement {
             :host {
                 display: block;
                 min-width: 0;
-                container-type: inline-size;
                 color: var(--wa-color-text-normal, inherit);
                 font: inherit;
-            }
-
-            * {
-                box-sizing: border-box;
             }
 
             [hidden] {
@@ -38,112 +33,24 @@ class BssidEntry extends HTMLElement {
                 width: 100%;
             }
 
-            .full-content {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) auto;
-                align-items: center;
-                gap: var(--wa-space-l);
-                min-width: 0;
-            }
-
-            .properties {
-                display: grid;
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: var(--wa-space-l);
-                min-width: 0;
-            }
-
-            .property {
-                display: grid;
-                gap: var(--wa-space-2xs);
-                min-width: 0;
-            }
-
-            .label {
-                color: var(--wa-color-text-quiet);
-                font-size: var(--wa-font-size-xs);
-            }
-
-            .value {
-                display: flex;
-                align-items: center;
-                gap: var(--wa-space-xs);
-                min-width: 0;
-            }
-
             .value code,
-            .summary-mac {
-                font-family: var(--wa-font-family-code, monospace);
-                white-space: nowrap;
-            }
-
-            .value code {
-                min-width: 0;
-                overflow-wrap: anywhere;
-            }
-
-            .badges {
-                display: flex;
-                flex-direction: column;
-                align-items: flex-start;
-                gap: var(--wa-space-xs);
-            }
-
-            wa-badge {
-                font-size: var(--wa-font-size-s);
-            }
-
-            .summary {
-                display: flex;
-                align-items: center;
-                flex-wrap: wrap;
-                gap: var(--wa-space-m);
-                min-width: 0;
-            }
-
-            .summary-mac {
-                display: inline-flex;
-                align-items: center;
-                gap: var(--wa-space-xs);
-            }
-
             .summary-ssid {
                 min-width: 0;
                 overflow-wrap: anywhere;
             }
 
-            .tag {
-                display: inline-block;
-                font-family: var(--wa-font-family-code, monospace);
-            }
-
-            @container (max-width: 38rem) {
-                .properties {
-                    grid-template-columns: minmax(0, 1fr);
-                    gap: var(--wa-space-m);
-                }
-            }
-
-            @container (max-width: 23rem) {
-                .full-content {
-                    grid-template-columns: minmax(0, 1fr);
-                    gap: var(--wa-space-m);
-                }
-
-                .badges {
-                    flex-direction: row;
-                    flex-wrap: wrap;
-                }
+            wa-badge {
+                font-size: var(--wa-font-size-s);
             }
         \`;
 
         const template = \`
             <wa-card class="full" aria-label="BSSID details">
-                <div class="full-content">
-                    <div class="properties">
-                        <section class="property">
-                            <span class="label">MAC address</span>
-                            <span class="value">
+                <div class="full-content wa-flank wa-flank:end wa-gap-l">
+                    <div class="properties wa-grid wa-gap-l" style="--min-column-size: 28ch;">
+                        <section class="property wa-stack wa-gap-2xs">
+                            <span class="label wa-caption-m wa-color-text-quiet">MAC address</span>
+                            <span class="value wa-cluster wa-gap-xs">
                                 <code data-field="mac"></code>
                                 <wa-copy-button data-copy="mac"
                                     copy-label="Copy MAC address"
@@ -170,7 +77,7 @@ class BssidEntry extends HTMLElement {
                         </section>
                     </div>
 
-                    <div class="badges">
+                    <div class="badges wa-stack wa-gap-xs wa-align-items-start">
                         <wa-badge variant="brand" pill>
                             <span data-field="band"></span>
                             <wa-copy-button slot="end" data-copy="band"
@@ -196,8 +103,8 @@ class BssidEntry extends HTMLElement {
                 </div>
             </wa-card>
 
-            <div class="summary" aria-label="BSSID summary" hidden>
-                <span class="summary-mac">
+            <div class="summary wa-cluster wa-gap-m" aria-label="BSSID summary" hidden>
+                <span class="summary-mac wa-cluster wa-gap-xs wa-flex-nowrap">
                     <code data-field="mac"></code>
                     <wa-copy-button data-copy="mac"
                         copy-label="Copy MAC address"
@@ -218,8 +125,12 @@ class BssidEntry extends HTMLElement {
         const style = document.createElement("style");
         style.textContent = styles;
 
+        const utilities = document.createElement("link");
+        utilities.rel = "stylesheet";
+        utilities.href = "/vendor/webawesome/dist-cdn/styles/utilities.css";
+
         this.shadowRoot.innerHTML = template;
-        this.shadowRoot.prepend(style);
+        this.shadowRoot.prepend(utilities, style);
     }
 
     connectedCallback() {
