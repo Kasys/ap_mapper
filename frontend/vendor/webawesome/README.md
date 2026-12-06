@@ -8,17 +8,21 @@ Run the installer from the repository root:
 powershell -ExecutionPolicy Bypass -File frontend/vendor/webawesome/install.ps1
 ```
 
-The installer downloads the exact npm package version and copies only the files
-needed by the project:
+The PowerShell installer downloads the pinned package archive directly from the
+npm registry and extracts it with Windows' built-in `tar.exe`. **Node.js and
+npm are not required.**
+
+The installer copies only the files needed by the project:
 
 - `dist-cdn/` — browser-ready, bundled Web Components and their runtime assets.
 - `dist/styles/` — themes, palettes, utilities, and native element styles.
 - `dist/skills/` — the `webawesome` and `webawesome-design` Agent Skills.
 - `dist/llms.txt` — the complete machine-readable component API reference.
-- `package.json` and `LICENSE` — package metadata and license notice, when supplied.
+- `package.json`, `LICENSE.md`, and `VERSION` — package metadata, license,
+  and the pinned version.
 
-No npm project, bundler, or runtime CDN connection is introduced. npm is used
-only to download the pinned release during this one-time vendor step.
+No npm project, bundler, or runtime CDN connection is introduced. The
+application loads the vendored files locally.
 
 The distribution is generated from the official npm package
 [`@awesome.me/webawesome`](https://www.npmjs.com/package/@awesome.me/webawesome).
