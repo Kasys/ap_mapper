@@ -18,7 +18,7 @@ The goal is to use native browser capabilities rather than introduce a frontend 
 | Area | Source / guidance |
 |---|---|
 | Frontend architecture and working decisions | [architecture.md](architecture.md) |
-| Web Awesome evaluation, self-hosting, theming, and AI references | [web-awesome.md](web-awesome.md) |
+| Web Awesome design foundation, self-hosting, theming, and required AI skill references | [web-awesome.md](web-awesome.md) |
 | Backend HTTP contract consumed by the frontend | [backend OpenAPI specification](../backend/openapi.json) |
 | Backend API domain behaviour | [backend API design](../backend/api.md) |
 | REST and SSE integration responsibilities | [api.md](api.md) |
@@ -30,6 +30,22 @@ The goal is to use native browser capabilities rather than introduce a frontend 
 The backend OpenAPI specification is authoritative for the HTTP contract. The backend scan design describes scanner lifecycle and event semantics. Frontend documents explain how the frontend consumes these contracts; they must not redefine them.
 
 The current implementation determines what is actually implemented. These documents record decisions and working direction, not proof that a feature already exists.
+
+## Web Awesome documentation requirements
+
+Web Awesome is the current frontend design foundation. Before building or
+styling UI, read the local
+`frontend/vendor/webawesome/dist-cdn/skills/webawesome-design/SKILL.md`
+and its relevant design references. Before using a Web Awesome component,
+also read
+`frontend/vendor/webawesome/dist-cdn/skills/webawesome/SKILL.md`
+and the component's reference under
+`frontend/vendor/webawesome/dist-cdn/skills/webawesome/references/components/`.
+
+Use the Default theme and Default palette. Prefer Web Awesome components,
+layout utilities, and semantic tokens over custom styling. The detailed
+integration and Shadow DOM follow-up notes are in
+[web-awesome.md](web-awesome.md).
 
 ## Frontend development principles
 
