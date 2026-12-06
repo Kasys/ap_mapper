@@ -340,8 +340,15 @@ class BssidList extends HTMLElement {
             return a.bssid.mac.localeCompare(b.bssid.mac);
         });
 
+        let current = this._itemsElement.querySelector(".observation");
+
         for (const item of sorted) {
-            this._itemsElement.append(item.wrapper);
+            if (item.wrapper !== current) {
+                this._itemsElement.insertBefore(item.wrapper, current);
+            }
+
+            const next = item.wrapper.nextElementSibling;
+            current = next?.classList.contains("observation") ? next : null;
         }
     }
 
