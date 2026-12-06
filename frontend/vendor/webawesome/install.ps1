@@ -8,7 +8,7 @@ try {
     New-Item -ItemType Directory -Path $TemporaryDirectory | Out-Null
 
     Write-Host "Downloading @awesome.me/webawesome@$Version..."
-    & npm pack "@awesome.me/webawesome@$Version" --pack-destination $TemporaryDirectory
+    & npm.cmd pack "@awesome.me/webawesome@$Version" --pack-destination $TemporaryDirectory
     if ($LASTEXITCODE -ne 0) {
         throw "npm pack failed. Make sure Node.js and npm are installed and available on PATH."
     }
@@ -18,7 +18,7 @@ try {
         throw "npm pack did not produce a package archive."
     }
 
-    & tar -xzf $Archive.FullName -C $TemporaryDirectory
+    & tar.exe -xzf $Archive.FullName -C $TemporaryDirectory
     if ($LASTEXITCODE -ne 0) {
         throw "Could not extract the Web Awesome package."
     }
