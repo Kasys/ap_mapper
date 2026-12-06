@@ -99,6 +99,13 @@ class BssidEntry extends HTMLElement {
                     flex-direction: column;
                 }
 
+                :host([view="summary"]) .content {
+                    grid-template-columns: minmax(0, 1fr) auto auto;
+                    grid-template-areas: "ssid mac badges";
+                    align-items: center;
+                    gap: var(--wa-space-s);
+                }
+
                 :host([view="summary"]) .label { display: none; }
 
                 :host([view="summary"]) [data-role="ssid"] [data-copy-control],
@@ -113,7 +120,10 @@ class BssidEntry extends HTMLElement {
                     display: none;
                 }
 
-                :host([view="summary"]) wa-card,
+                :host([view="summary"]) wa-card {
+                    --spacing: 0;
+                }
+
                 :host([view="tag"]) wa-card {
                     --spacing: var(--wa-space-s);
                 }
@@ -206,6 +216,7 @@ class BssidEntry extends HTMLElement {
             </wa-card>
         `;
 
+        this._cardElement = this.shadowRoot.querySelector("wa-card");
         this._fieldElements = {
             mac: this.shadowRoot.querySelector('[data-field="mac"]'),
             ssid: this.shadowRoot.querySelector('[data-field="ssid"]'),
@@ -247,6 +258,11 @@ class BssidEntry extends HTMLElement {
     }
 
     render() {
+        this._cardElement.setAttribute(
+            "appearance",
+            this.view === "summary" ? "plain" : "outlined"
+        );
+
         const data = this._bssid ?? {};
         const hasMac = typeof data.mac === "string" && data.mac.trim().length > 0;
         const hasSsid = typeof data.ssid === "string" && data.ssid.trim().length > 0;
