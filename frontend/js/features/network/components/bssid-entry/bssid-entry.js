@@ -100,7 +100,18 @@ class BssidEntry extends HTMLElement {
             tagContent: this.shadowRoot.querySelector('[data-layout="tag"]')
         };
 
-        this._copyButtons = this.shadowRoot.querySelectorAll("wa-copy-button");
+        this._fieldElements = {
+            mac: this._mac.querySelector("[data-field]"),
+            ssid: this._ssid.querySelector("[data-field]"),
+            band: this._band.querySelector("[data-field]"),
+            frequency: this._frequency.querySelector("[data-field]")
+        };
+        this._copyButtons = [
+            ...this._mac.querySelectorAll("wa-copy-button"),
+            ...this._ssid.querySelectorAll("wa-copy-button"),
+            ...this._band.querySelectorAll("wa-copy-button"),
+            ...this._frequency.querySelectorAll("wa-copy-button")
+        ];
     }
 
     createBadge(field, label, variant) {
@@ -175,8 +186,8 @@ class BssidEntry extends HTMLElement {
             frequency: hasFrequency ? data.frequency + " MHz" : "Unknown frequency"
         };
 
-        for (const element of this.shadowRoot.querySelectorAll("[data-field]")) {
-            element.textContent = values[element.dataset.field];
+        for (const [field, element] of Object.entries(this._fieldElements)) {
+            element.textContent = values[field];
         }
 
         const copyValues = {
