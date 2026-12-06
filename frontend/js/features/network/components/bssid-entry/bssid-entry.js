@@ -18,27 +18,9 @@ class BssidEntry extends HTMLElement {
         this._bssid = null;
 
         const styles = `
-            :host {
-                display: block;
-                min-width: 0;
-                color: var(--wa-color-text-normal, inherit);
-                font: inherit;
-            }
-
             [hidden] {
                 display: none !important;
             }
-
-            wa-card {
-                width: 100%;
-            }
-
-            .value code,
-            .summary-ssid {
-                min-width: 0;
-                overflow-wrap: anywhere;
-            }
-
         `;
 
         const template = `
