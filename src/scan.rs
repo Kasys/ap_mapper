@@ -63,6 +63,8 @@ pub(crate) struct BssidObservation {
     pub bssid: String,
     /// SSID decoded by the scanning library; hidden or unavailable SSIDs are empty.
     pub ssid: String,
+    /// Wireless band derived from the channel center frequency.
+    pub band: String,
     /// Received signal strength in dBm.
     pub rssi: i32,
     /// Channel center frequency in kHz, converted from the library's MHz value.
@@ -184,6 +186,16 @@ fn stop_if_unused(inner: &ScannerInner) -> bool {
     }
 }
 
+/// Maps a channel center frequency in kHz to the supported WLAN band label.
+fn frequency_band(frequency_khz: u32) -> &'static str {
+    match frequency_khz {
+        2_400_000..=2_483_500 => "2.4 GHz",
+        5_150_000..=5_350_000 | 5_470_000..=5_725_000 => "5 GHz",
+        5_945_000..=6_425_000 => "6 GHz",
+        _ => "Unknown",
+    }
+}
+
 /// Runs one scan using either the configured mock or the platform Wi-Fi backend.
 fn scan_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
     if std::env::var_os(MOCK_SCAN_ENV).is_some() {
@@ -212,6 +224,7 @@ fn mock_scan(sequence: usize) -> ScanResult {
         .map(|(index, (bssid, ssid, frequency))| BssidObservation {
             bssid: (*bssid).to_string(),
             ssid: if index == 3 { String::new() } else { (*ssid).to_string() },
+            band: frequency_band(*frequency).to_string(),
             rssi: -42 - ((sequence * 3 + index * 11) % 25) as i32,
             frequency: *frequency,
         })
@@ -252,16 +265,21 @@ fn scan_hardware_once(on_request: impl FnOnce()) -> Result<ScanResult, String> {
     let bssids = scan
         .bss_list()
         .iter()
-        .map(|bss| BssidObservation {
-            bssid: bss
-                .bssid()
-                .iter()
-                .map(|byte| format!("{byte:02X}"))
-                .collect::<Vec<_>>()
-                .join(":"),
-            ssid: bss.ssid().unwrap_or_default().to_string(),
-            rssi: bss.signal_dbm(),
-            frequency: bss.frequency_mhz() * 1_000,
+        .map(|bss| {
+            let frequency = bss.frequency_mhz() * 1_000;
+
+            BssidObservation {
+                bssid: bss
+                    .bssid()
+                    .iter()
+                    .map(|byte| format!("{byte:02X}"))
+                    .collect::<Vec<_>>()
+                    .join(":"),
+                ssid: bss.ssid().unwrap_or_default().to_string(),
+                band: frequency_band(frequency).to_string(),
+                rssi: bss.signal_dbm(),
+                frequency,
+            }
         })
         .collect();
 
@@ -300,6 +318,17 @@ mod tests {
     }
 
     #[test]
+    fn frequency_band_maps_supported_ranges_and_unknown_frequencies() {
+        assert_eq!(frequency_band(2_400_000), "2.4 GHz");
+        assert_eq!(frequency_band(2_483_500), "2.4 GHz");
+        assert_eq!(frequency_band(5_150_000), "5 GHz");
+        assert_eq!(frequency_band(5_725_000), "5 GHz");
+        assert_eq!(frequency_band(5_945_000), "6 GHz");
+        assert_eq!(frequency_band(6_425_000), "6 GHz");
+        assert_eq!(frequency_band(5_800_000), "Unknown");
+    }
+
+    #[test]
     fn mock_scan_produces_a_realistic_snapshot() {
         let result = mock_scan(0);
 
@@ -307,6 +336,7 @@ mod tests {
         assert_eq!(result.bssids.len(), 4);
         assert_eq!(result.bssids[0].bssid, "02:00:00:00:00:01");
         assert_eq!(result.bssids[0].frequency, 2_412_000);
+        assert_eq!(result.bssids[0].band, "2.4 GHz");
         assert!(result.bssids[0].rssi < 0);
         assert_eq!(result.bssids[3].ssid, "");
     }
@@ -342,6 +372,7 @@ mod tests {
             bssids: vec![BssidObservation {
                 bssid: "AA:BB:CC:DD:EE:FF".to_string(),
                 ssid: "Example".to_string(),
+                band: "5 GHz".to_string(),
                 rssi: -58,
                 frequency: 5_180_000,
             }],
@@ -356,6 +387,7 @@ mod tests {
                 "bssids": [{
                     "bssid": "AA:BB:CC:DD:EE:FF",
                     "ssid": "Example",
+                    "band": "5 GHz",
                     "rssi": -58,
                     "frequency": 5_180_000
                 }]
