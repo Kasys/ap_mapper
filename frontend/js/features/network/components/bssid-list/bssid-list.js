@@ -174,7 +174,6 @@ class BssidList extends HTMLElement {
                 existing.entry.stale = false;
                 existing.lastSeen = now;
                 existing.stale = false;
-                existing.staleBadge.hidden = true;
             } else {
                 const wrapper = document.createElement("div");
                 wrapper.className = "wa-stack wa-gap-2xs observation";
@@ -183,19 +182,12 @@ class BssidList extends HTMLElement {
                 entry.setAttribute("view", "summary");
                 entry.bssid = data;
 
-                const staleBadge = document.createElement("wa-badge");
-                staleBadge.variant = "warning";
-                staleBadge.pill = true;
-                staleBadge.textContent = "Not seen recently";
-                staleBadge.hidden = true;
-
-                wrapper.append(entry, staleBadge);
+                wrapper.append(entry);
                 this._itemsElement.append(wrapper);
 
                 this._observations.set(key, {
                     entry,
                     wrapper,
-                    staleBadge,
                     lastSeen: now,
                     stale: false
                 });
@@ -208,7 +200,6 @@ class BssidList extends HTMLElement {
             if (!seen.has(key) && !item.stale) {
                 item.stale = true;
                 item.entry.stale = true;
-                item.staleBadge.hidden = false;
             }
         }
 
