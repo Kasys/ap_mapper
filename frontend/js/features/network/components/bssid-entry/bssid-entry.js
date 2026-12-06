@@ -19,7 +19,7 @@ class BssidEntry extends HTMLElement {
                 display: block;
                 min-width: 0;
                 container-type: inline-size;
-                color: var(--color-text, inherit);
+                color: var(--wa-color-text-normal, inherit);
                 font: inherit;
             }
 
@@ -37,9 +37,9 @@ class BssidEntry extends HTMLElement {
                 align-items: center;
                 gap: 1rem;
                 padding: .875rem 1rem;
-                border: 1px solid var(--color-border, currentColor);
+                border: 1px solid var(--wa-color-surface-border, currentColor);
                 border-radius: .5rem;
-                background: var(--color-surface, transparent);
+                background: var(--wa-color-surface-default, transparent);
             }
 
             .properties {
@@ -56,7 +56,7 @@ class BssidEntry extends HTMLElement {
             }
 
             .label {
-                color: var(--color-muted, currentColor);
+                color: var(--wa-color-text-quiet, currentColor);
                 font-size: .75rem;
             }
 
@@ -92,9 +92,9 @@ class BssidEntry extends HTMLElement {
                 justify-content: space-between;
                 gap: .55rem;
                 padding: .3rem .55rem;
-                border: 1px solid var(--color-border, currentColor);
+                border: 1px solid var(--wa-color-surface-border, currentColor);
                 border-radius: 999px;
-                background: var(--color-primary-subtle);
+                background: var(--wa-color-brand-fill-quiet);
                 font-size: .78rem;
                 white-space: nowrap;
             }
@@ -127,9 +127,9 @@ class BssidEntry extends HTMLElement {
                 justify-content: space-between;
                 gap: .55rem;
                 padding: .3rem .55rem;
-                border: 1px solid var(--color-border, currentColor);
+                border: 1px solid var(--wa-color-surface-border, currentColor);
                 border-radius: 999px;
-                background: var(--color-primary-subtle);
+                background: var(--wa-color-brand-fill-quiet);
                 font-size: .78rem;
                 white-space: nowrap;
             }
@@ -154,7 +154,7 @@ class BssidEntry extends HTMLElement {
                 display: inline-block;
                 padding: .25rem .5rem;
                 border-radius: .3rem;
-                background: var(--color-surface, transparent);
+                background: var(--wa-color-surface-default, transparent);
                 font: .85rem ui-monospace, SFMono-Regular, Consolas, monospace;
             }
 
@@ -168,24 +168,24 @@ class BssidEntry extends HTMLElement {
                 border: 0;
                 border-radius: .35rem;
                 background: transparent;
-                color: var(--color-muted, currentColor);
+                color: var(--wa-color-text-quiet, currentColor);
                 cursor: pointer;
                 touch-action: manipulation;
             }
 
             button:hover {
-                background: var(--color-surface-hover);
+                background: var(--wa-color-neutral-fill-quiet);
                 color: var(--color-text, currentColor);
             }
 
             button:focus-visible {
-                outline: 2px solid var(--color-accent, currentColor);
+                outline: 2px solid var(--wa-color-focus, currentColor);
                 outline-offset: 2px;
             }
 
             button.copied {
-                background: var(--color-success-subtle);
-                color: var(--color-success);
+                background: var(--wa-color-success-fill-quiet);
+                color: var(--wa-color-success-on-quiet);
             }
 
             button svg {
