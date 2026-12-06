@@ -173,11 +173,12 @@ alignment directly on those semantic elements; component-local CSS is limited
 to view-specific visibility, the full-view grid, and its container-width
 breakpoint.
 
-The `view` attribute is the single source of presentation state. CSS controls
-which fields and copy buttons are visible and how the shared markup is laid
-out. JavaScript handles BSSID data only: it updates field text, copy-button
-values, and disabled states. It does not construct, move, or toggle the
-visibility of elements. Stable `data-role`, `data-field`, and
+The `view` attribute is the single source of presentation state. When it is
+absent, CSS treats the host as the `full` view; an explicit `view="full"`
+selects the same presentation. CSS controls which fields and copy buttons are
+visible and how the shared markup is laid out. JavaScript handles BSSID data
+only: it updates field text, copy-button values, and disabled states. It does
+not construct, move, or toggle the visibility of elements. Stable `data-role`, `data-field`, and
 `data-copy-control` hooks connect the static markup to component-local CSS
 and JavaScript without becoming public configuration.
 
@@ -290,8 +291,10 @@ Its agreed visual design and detailed data contract are documented in
 
 The public interface is intentionally small:
 
-- The `view` attribute selects `full`, `summary`, or `tag`; it defaults
-  to `full`, and invalid values fall back to `full`.
+- The `view` attribute selects `full`, `summary`, or `tag`. When absent,
+  the full view is the implicit default and no attribute is added. Invalid
+  non-empty values fall back to `full`; removing the attribute restores the
+  implicit default.
 - The `bssid` JavaScript property receives a normalized object containing
   `mac`, `ssid`, `band`, and `frequency`.
 - Frequency is expressed in MHz.
