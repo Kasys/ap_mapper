@@ -15,7 +15,7 @@ The component supports three presentation views: `full`, `summary`, and `tag`. A
 
 The frequency is expressed in MHz. Consumers normalize backend data before assigning the property. Live scan observations include a `band` field alongside `bssid` and frequency in kHz. The scan consumer maps `bssid` to `mac`, passes through the backend-provided band, and converts frequency to MHz.
 
-The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is absent, the component uses the `full` view without adding an attribute to the element. Setting `view="full"` explicitly has the same presentation. Invalid non-empty values are normalized to `full`; removing the attribute restores the implicit default.
+The `view` attribute accepts `full`, `summary`, or `tag`. When the attribute is absent, the component uses the `full` view without adding an attribute to the element. Setting `view="full"` explicitly has the same presentation. Invalid non-empty values are normalized to `full`; removing the attribute restores the implicit default. The boolean `stale` attribute and property control the stale presentation independently of the selected view.
 
 ## Shared structure
 
@@ -67,6 +67,12 @@ All four values share a single horizontal row: SSID, MAC address, band, and freq
 ## Tag view
 
 The tag view displays only the MAC address inside the card. It has no additional properties or copy controls. The component host and card both shrink to the MAC address content width instead of occupying the full available row.
+
+## Stale presentation
+
+The boolean `stale` attribute is reflected by the JavaScript `stale` property. Setting it mutes the entry content and starts a red progress bar along the bottom edge of the card. The bar fills from left to right over ten seconds, matching the scan list's stale-retention period. Removing the attribute immediately hides and resets the bar so a later stale period starts from empty. The progress animation uses a CSS width transition; reduced-motion preferences disable the transition.
+
+The scan list owns the stale timing. When an observation is no longer present in a scan snapshot, it sets `entry.stale = true`; when the BSSID is seen again, it immediately clears the property. The entry owns only the visual presentation.
 
 ## Shared presentation behaviour
 
