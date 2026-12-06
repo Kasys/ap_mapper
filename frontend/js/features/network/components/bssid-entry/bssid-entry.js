@@ -15,6 +15,7 @@ class BssidEntry extends HTMLElement {
         this._bssid = null;
 
         this.shadowRoot.innerHTML = `
+            <link rel="stylesheet" href="/vendor/webawesome/dist-cdn/styles/utilities.css">
             <style>
                 :host { display: block; container-type: inline-size; }
 
@@ -78,96 +79,83 @@ class BssidEntry extends HTMLElement {
                     }
                 }
             </style>
+
             <wa-card aria-label="BSSID details">
-                <div class="content wa-cluster wa-gap-l"></div>
+                <div class="content wa-cluster wa-gap-l">
+                    <div class="wa-stack wa-gap-2xs" data-role="mac">
+                        <span class="label wa-caption-xs">MAC address</span>
+                        <span class="value wa-cluster wa-gap-xs">
+                            <code data-field="mac"></code>
+                            <span data-copy-control="mac">
+                                <wa-copy-button
+                                    data-copy="mac"
+                                    copy-label="Copy MAC address"
+                                    success-label="MAC address copied"
+                                    error-label="Could not copy mac address"
+                                    feedback-duration="2000"
+                                    tooltip="full"
+                                ></wa-copy-button>
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="wa-stack wa-gap-2xs" data-role="ssid">
+                        <span class="label wa-caption-xs">SSID</span>
+                        <span class="value wa-cluster wa-gap-xs">
+                            <span data-field="ssid"></span>
+                            <span data-copy-control="ssid">
+                                <wa-copy-button
+                                    data-copy="ssid"
+                                    copy-label="Copy SSID"
+                                    success-label="SSID copied"
+                                    error-label="Could not copy ssid"
+                                    feedback-duration="2000"
+                                    tooltip="full"
+                                ></wa-copy-button>
+                            </span>
+                        </span>
+                    </div>
+
+                    <div class="wa-stack wa-gap-xs wa-align-items-start" data-role="badges">
+                        <wa-badge class="wa-font-size-s" variant="brand" pill>
+                            <span data-field="band"></span>
+                            <span slot="end" data-copy-control="band">
+                                <wa-copy-button
+                                    data-copy="band"
+                                    copy-label="Copy band"
+                                    success-label="Band copied"
+                                    error-label="Could not copy band"
+                                    feedback-duration="2000"
+                                    tooltip="full"
+                                ></wa-copy-button>
+                            </span>
+                        </wa-badge>
+
+                        <wa-badge class="wa-font-size-s" variant="neutral" pill>
+                            <span data-field="frequency"></span>
+                            <span slot="end" data-copy-control="frequency">
+                                <wa-copy-button
+                                    data-copy="frequency"
+                                    copy-label="Copy frequency"
+                                    success-label="Frequency copied"
+                                    error-label="Could not copy frequency"
+                                    feedback-duration="2000"
+                                    tooltip="full"
+                                ></wa-copy-button>
+                            </span>
+                        </wa-badge>
+                    </div>
+                </div>
             </wa-card>
         `;
 
-        const utilities = document.createElement("link");
-        utilities.rel = "stylesheet";
-        utilities.href = "/vendor/webawesome/dist-cdn/styles/utilities.css";
-        this.shadowRoot.prepend(utilities);
-
-        const createCopyButton = (field, label) => {
-            const wrapper = document.createElement("span");
-            const button = document.createElement("wa-copy-button");
-
-            wrapper.dataset.copyControl = field;
-            button.dataset.copy = field;
-            button.setAttribute("copy-label", `Copy ${label}`);
-            button.setAttribute("success-label", `${label} copied`);
-            button.setAttribute("error-label", `Could not copy ${label.toLowerCase()}`);
-            button.setAttribute("feedback-duration", "2000");
-            button.setAttribute("tooltip", "full");
-
-            wrapper.append(button);
-            return wrapper;
+        this._fieldElements = {
+            mac: this.shadowRoot.querySelector('[data-field="mac"]'),
+            ssid: this.shadowRoot.querySelector('[data-field="ssid"]'),
+            band: this.shadowRoot.querySelector('[data-field="band"]'),
+            frequency: this.shadowRoot.querySelector('[data-field="frequency"]')
         };
-
-        const createProperty = (field, label, useCode = false) => {
-            const property = document.createElement("div");
-            property.className = "wa-stack wa-gap-2xs";
-            property.dataset.role = field;
-
-            const caption = document.createElement("span");
-            caption.className = "label wa-caption-xs";
-            caption.textContent = label;
-
-            const valueRow = document.createElement("span");
-            valueRow.className = "value wa-cluster wa-gap-xs";
-
-            const value = document.createElement(useCode ? "code" : "span");
-            value.dataset.field = field;
-
-            valueRow.append(value, createCopyButton(field, label));
-            property.append(caption, valueRow);
-            return property;
-        };
-
-        this._mac = createProperty("mac", "MAC address", true);
-        this._ssid = createProperty("ssid", "SSID");
-        this._band = this.createBadge("band", "Band", "brand");
-        this._frequency = this.createBadge("frequency", "Frequency", "neutral");
-
-        const content = this.shadowRoot.querySelector(".content");
-        const badges = document.createElement("div");
-        badges.className = "wa-stack wa-gap-xs wa-align-items-start";
-        badges.dataset.role = "badges";
-
-        content.append(this._mac, this._ssid, badges);
-        badges.append(this._band, this._frequency);
-
-        this._fieldElements = Object.fromEntries(
-            [...this.shadowRoot.querySelectorAll("[data-field]")]
-                .map(element => [element.dataset.field, element])
-        );
         this._copyButtons = [...this.shadowRoot.querySelectorAll("wa-copy-button")];
-    }
-
-    createBadge(field, label, variant) {
-        const badge = document.createElement("wa-badge");
-        badge.className = "wa-font-size-s";
-        badge.setAttribute("variant", variant);
-        badge.setAttribute("pill", "");
-
-        const value = document.createElement("span");
-        value.dataset.field = field;
-
-        const copyControl = document.createElement("span");
-        copyControl.slot = "end";
-        copyControl.dataset.copyControl = field;
-
-        const button = document.createElement("wa-copy-button");
-        button.dataset.copy = field;
-        button.setAttribute("copy-label", `Copy ${label.toLowerCase()}`);
-        button.setAttribute("success-label", `${label} copied`);
-        button.setAttribute("error-label", `Could not copy ${label.toLowerCase()}`);
-        button.setAttribute("feedback-duration", "2000");
-        button.setAttribute("tooltip", "full");
-
-        copyControl.append(button);
-        badge.append(value, copyControl);
-        return badge;
     }
 
     connectedCallback() {
@@ -193,8 +181,6 @@ class BssidEntry extends HTMLElement {
     }
 
     render() {
-        if (!this._fieldElements) return;
-
         const data = this._bssid ?? {};
         const hasMac = typeof data.mac === "string" && data.mac.trim().length > 0;
         const hasSsid = typeof data.ssid === "string" && data.ssid.trim().length > 0;
