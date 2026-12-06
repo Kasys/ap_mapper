@@ -10,7 +10,7 @@ try {
 
     $ArchivePath = Join-Path $TemporaryDirectory "webawesome.tgz"
     Write-Host "Downloading Web Awesome $Version..."
-    Invoke-WebRequest -Uri $PackageUrl -OutFile $ArchivePath
+    Invoke-WebRequest -UseBasicParsing -Uri $PackageUrl -OutFile $ArchivePath
 
     Write-Host "Extracting package..."
     & tar.exe -xzf $ArchivePath -C $TemporaryDirectory
