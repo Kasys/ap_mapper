@@ -25,12 +25,6 @@ tokens for concepts Web Awesome already provides. Do not add a custom brand
 override or another theme stylesheet unless a concrete requirement is agreed
 later. The current goal is to use the unmodified Default theme and palette.
 
-The Web Awesome stylesheet is loaded by each document from:
-
-~~~text
-/vendor/webawesome/dist-cdn/styles/webawesome.css
-~~~
-
 The root document carries wa-theme-default wa-palette-default. The app
 sets wa-light or wa-dark based on the theme selector or system preference.
 Web Awesome does not select the scheme from prefers-color-scheme on its own;
@@ -96,18 +90,22 @@ upstream license notice with the distributed package.
 Use the webawesome-design skill for page structure, layout utilities,
 theme selection, composition, and visual decisions. Use the webawesome
 skill for component APIs. Before using a component, read its component
-reference so attributes, slots, events, CSS parts, and custom properties are
-not guessed.
+reference so attributes, slots, events, CSS parts, and custom properties
+are not guessed.
 
-Prefer, in order:
+Our preferred approach is component-first:
 
-1. An existing AP Mapper composition or convention.
-2. A suitable Web Awesome component.
-3. A Web Awesome layout utility such as wa-stack, wa-cluster,
-   wa-grid, wa-flank, or wa-split.
-4. An existing semantic --wa-* token.
-5. A small amount of custom structural CSS when the library does not cover
-   the actual layout requirement.
+1. Reuse an existing AP Mapper composition or convention.
+2. Prefer a suitable Web Awesome component, especially inside AP Mapper
+   Web Components and their Shadow DOMs.
+3. Minimize custom CSS. Use Web Awesome component APIs and semantic tokens
+   for appearance and behavior whenever they cover the requirement.
+4. Keep custom CSS for structural requirements that Web Awesome components
+   do not cover adequately.
+5. Consider Web Awesome layout utility classes at the document/page level.
+   Ask before introducing layout utility classes instead of components.
+   Do not add layout utility stylesheet imports to component Shadow DOMs
+   merely to reproduce layouts that can be composed from components.
 
 Use semantic color tokens such as --wa-color-surface-default,
 --wa-color-surface-border, --wa-color-text-normal,
@@ -126,48 +124,48 @@ separate visual theme.
 
 ## Shadow DOM integration
 
-Web Awesome's document stylesheet does not automatically style elements
-inside a component's Shadow DOM. CSS custom properties such as --wa-*
-inherit across the shadow boundary, but ordinary selectors and component
-styles do not.
+Theme classes and token definitions remain on the document root. CSS custom
+properties inherit through the host into AP Mapper Shadow DOMs and onward
+into nested Web Awesome component Shadow DOMs. Components therefore consume
+the active theme without duplicating wa-light or wa-dark classes or loading
+another copy of the theme stylesheet in each component.
 
-The existing bssid-entry component still owns its internal markup and
-layout styles. Its shared colors now come from inherited Web Awesome semantic
-tokens. It does not yet embed Web Awesome components such as wa-badge or
-wa-copy-button inside its shadow root.
+Web Awesome's ordinary document selectors do not cross a Shadow DOM boundary.
+Import the Web Awesome component modules used by an AP Mapper Shadow DOM
+component directly from the self-hosted distribution. Each Web Awesome
+component encapsulates its own component styles, and its module imports any
+dependencies it requires.
 
-The exact approach for making Web Awesome component definitions and styles
-available inside AP Mapper Shadow DOM components is intentionally an open
-implementation topic. Investigate it separately before changing the BSSID
-component: consult both skills and the relevant component references, then
-test the supported self-hosted stylesheet and component-loading approaches.
-Do not assume the document-level stylesheet or loader automatically crosses
-a Shadow DOM boundary.
+The AP Mapper Shadow DOM still needs its own small structural styles for
+layout that is specific to its composition. Do not import the general layout
+utility stylesheet into a component Shadow DOM just to reproduce layout
+utilities; prefer Web Awesome components and ask before using layout utility
+classes in place of components.
+
+The BSSID entry uses Web Awesome card, badge, and copy-button components.
+It imports those component modules directly. Its component-local CSS is
+limited to the responsive arrangement of its content and uses inherited
+Web Awesome tokens.
 
 ## Playground
 
 The root page at frontend/index.html is the temporary component playground.
 It loads each demo in an isolated iframe. The current demos are:
 
-- BSSID entries: the existing AP Mapper BSSID Web Component in its
-  full, summary, and tag views.
+- BSSID entries: the AP Mapper BSSID Web Component in its full, summary,
+  and tag views, including narrow-width and hidden-SSID examples.
 - Web Awesome BSSID: a plain HTML composition using Web Awesome
   components, including a card, badges, copy buttons, divider, and callout.
-
-The temporary independent page at frontend/web-awesome-standalone.html has
-been removed now that the self-hosted loader works in the playground. The
-custom color-token demo has also been removed because Web Awesome's Default
-theme and palette are the baseline.
 
 The shell owns the theme selector and propagates explicit choices to each
 demo iframe through data-theme. Each demo applies the matching
 wa-light or wa-dark class and follows the operating-system preference
 when the shell is set to System.
 
-Because Axum serves the contents of `frontend/` at the URL root, use
-root-absolute paths (`/...`) for frontend assets, ES module imports, demo
-iframes, and fetch requests. Do not use document-relative paths (`./...` or
-`../...`); they break when the same page is reached through a different URL
+Because Axum serves the contents of frontend/ at the URL root, use
+root-absolute paths (/...) for frontend assets, ES module imports, demo
+iframes, and fetch requests. Do not use document-relative paths (./... or
+../...); they break when the same page is reached through a different URL
 path.
 
 ## AI documentation — required references
